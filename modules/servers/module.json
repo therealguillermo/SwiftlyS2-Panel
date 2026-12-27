@@ -1,0 +1,25 @@
+{
+  "id": "servers",
+  "name": "Servers",
+  "version": "0.1.0",
+  "description": "Server browser with live details, from the servers that run the Admins plugin.",
+  "icon": "hdd-stack-fill",
+  "requires": { "panel": ">=0.1", "php": ">=8.3", "modules": [] },
+  "plugin": {
+    "name": "Admins",
+    "ledger": "VersionInfo",
+    "minVersion": 20270218000000,
+    "tables": {
+      "servers": ["Id", "IP", "Port", "Hostname", "GUID", "LastSeenAt"],
+      "player_sessions": ["SteamId64", "PlayerName", "PlayerIp", "Server", "ConnectedAt", "LastSeenAt", "DisconnectedAt"]
+    }
+  },
+  "connections": { "admins": { "default": "admins", "label": "Admins database" } },
+  "settings": {
+    "a2s": { "type": "bool", "default": true, "label": "Ask the servers for map and player counts", "help": "Over UDP. Turn this off if the web host blocks outgoing UDP: players then come from the Admins sessions alone." },
+    "hideStaff": { "type": "bool", "default": false, "label": "Leave staff out of the player lists", "help": "Admins hidden in game are listed otherwise. They still count towards the number of players." },
+    "hideAfterDays": { "type": "int", "default": 30, "pattern": "^[0-9]+$", "label": "Hide a server after this many days without a report", "help": "0 shows every server Admins ever recorded." }
+  },
+  "nav": [{ "area": "public", "label": "nav.servers", "route": "servers.index", "icon": "hdd-stack-fill", "weight": 10 }],
+  "entry": "Modules\\Servers\\Module"
+}
