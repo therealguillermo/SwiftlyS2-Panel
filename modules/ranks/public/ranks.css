@@ -1,0 +1,6 @@
+.ranks-tier { display: inline-flex; align-items: center; gap: .4rem; font: 600 .8rem var(--sp-font-display); letter-spacing: var(--sp-track-caps); text-transform: uppercase; white-space: nowrap; color: var(--hue); }
+.ranks-tier::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--hue); }
+.ranks-dist { display: grid; grid-template-columns: 130px 1fr 54px; gap: .75rem; align-items: center; }
+.ranks-own { display: flex; align-items: center; gap: .75rem; }
+/* The theme stacks the podium at this width: first place belongs on top then. */
+@media (max-width: 575.98px) { .sp-podium-card.first { order: -1; } }

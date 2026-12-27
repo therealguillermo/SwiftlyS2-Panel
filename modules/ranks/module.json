@@ -1,0 +1,28 @@
+{
+  "id": "ranks",
+  "name": "Ranks",
+  "version": "0.1.0",
+  "description": "Leaderboards by season, the rank ladder and player statistics of the Ranks plugin. Read only.",
+  "icon": "trophy-fill",
+  "requires": { "panel": ">=0.1", "php": ">=8.3", "modules": [] },
+  "plugin": {
+    "name": "Ranks",
+    "ledger": "{affix:ranks_migrations}",
+    "minVersion": 202611072300,
+    "tables": {
+      "{affix:ranks_players}": ["steam_id", "name", "points", "kills", "deaths", "assists", "round_wins", "round_losses", "match_wins", "match_losses", "bombs_planted", "bombs_defused", "headshots", "hits", "misses", "playtime", "period"],
+      "{affix:ranks_players_history}": ["steam_id", "name", "points", "kills", "deaths", "assists", "round_wins", "round_losses", "match_wins", "match_losses", "bombs_planted", "bombs_defused", "headshots", "hits", "misses", "playtime", "period"]
+    }
+  },
+  "connections": { "ranks": { "default": "default", "label": "Ranks database (Database.Connection)" } },
+  "settings": {
+    "name": { "type": "string", "default": "Main", "pattern": "^.{1,40}$", "label": "Name of the ladder", "help": "Shown once there is more than one." },
+    "startPoints": { "type": "int", "default": 0, "label": "Rank.StartPoints", "help": "As in the plugin's config. All time counts it once instead of once per season." },
+    "tablePrefix": { "type": "string", "default": "", "pattern": "^[A-Za-z0-9_]{0,32}$", "label": "Database.TablePrefix" },
+    "tableSuffix": { "type": "string", "default": "", "pattern": "^[A-Za-z0-9_]{0,32}$", "label": "Database.TableSuffix" },
+    "tiers": { "type": "json", "default": [], "label": "Rank ladder", "help": "Paste the plugin's ranks.jsonc if you changed it. Empty: the ladder Ranks ships with." },
+    "ladders": { "type": "json", "default": [], "label": "Further ladders", "help": "For servers whose tables carry another prefix: [{\"id\": \"comp\", \"name\": \"5v5\", \"tablePrefix\": \"comp\", \"type\": \"elo\", \"startPoints\": 1000}]. Also: connection, tableSuffix, tiers. Type elo is for servers with Ranks_EloPoints." }
+  },
+  "nav": [{ "area": "public", "label": "ranks.leaderboard", "route": "ranks.index", "icon": "trophy-fill", "weight": 20 }],
+  "entry": "Modules\\Ranks\\Module"
+}
