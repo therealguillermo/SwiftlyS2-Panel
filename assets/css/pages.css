@@ -5,4 +5,11 @@ svg.sp-meter rect:not([fill]) { fill: var(--hue); }
 .sp-grid-300 { --min: 300px; }
 .sp-player-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.25rem; align-items: center; }
 .sp-stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; }
-@media (max-width: 767.98px) { .sp-player-head { grid-template-columns: 1fr; } .sp-topbar .sp-search { display: none; } }
+.sp-table .sp-player { max-width: 230px; }
+@media (max-width: 767.98px) {
+  .sp-player-head { grid-template-columns: 1fr; }
+  .sp-topbar .sp-search { display: none; }
+  /* On a phone the name matters more than its letter, and the last column has to stay in view. */
+  .sp-table .sp-player { max-width: 84px; }
+  .sp-table .sp-player .sp-avatar { display: none; }
+}
