@@ -19,4 +19,10 @@ final readonly class Raw implements Stringable
     {
         return $this->html;
     }
+
+    /** The text it stands for, for putting into other text that is escaped afterwards. */
+    public function plain(): string
+    {
+        return html_entity_decode($this->html, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
 }

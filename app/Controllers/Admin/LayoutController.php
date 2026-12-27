@@ -47,9 +47,15 @@ final class LayoutController extends Controller
     {
         $layout = $this->c->get(Layout::class);
         $before = $layout->get();
-        // Groups this page did not show keep their order, such as those of a module that is off.
-        $order = $request->post('reset') === '1' ? [] : $request->postArray('order') + $before['order'];
-        $layout->save($request->post('reset') === '1' ? [] : ['nav' => $request->post('nav'), 'width' => $request->post('width'), 'order' => $order]);
+        // Groups this page did not show stay as they are, such as those of a module that is off.
+        $order = $request->postArray('order');
+        $layout->save($request->post('reset') === '1' ? [] : [
+            'nav' => $request->post('nav'),
+            'width' => $request->post('width'),
+            'order' => $order + $before['order'],
+            'hidden' => $request->postArray('hidden') + array_diff_key($before['hidden'], $order), // an unticked box is not sent
+            'names' => $request->postArray('names') + $before['names'],
+        ]);
         $this->audit($request, 'panel.layout.update', 'layout', 'site', ['before' => $before, 'after' => $layout->get()]);
 
         return $this->to('admin.layout', flash: 'Layout saved. Every visitor gets it now.');

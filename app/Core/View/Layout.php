@@ -14,12 +14,13 @@ final readonly class Layout
 {
     public const array NAV = ['top', 'left', 'right'];
     public const array WIDTH = ['fixed', 'fluid'];
+    public const int NAME_LENGTH = 32;
 
     public function __construct(private Settings $settings)
     {
     }
 
-    /** @return array{nav: string, width: string, order: array<string, list<string>>} */
+    /** @return array{nav: string, width: string, order: array<string, list<string>>, hidden: array<string, list<string>>, names: array<string, string>} */
     public function get(): array
     {
         $saved = $this->settings->get('core', 'layout');
@@ -35,14 +36,15 @@ final readonly class Layout
 
     /**
      * @param array<array-key, mixed> $layout
-     * @return array{nav: string, width: string, order: array<string, list<string>>}
+     * @return array{nav: string, width: string, order: array<string, list<string>>, hidden: array<string, list<string>>, names: array<string, string>}
      */
     public static function clean(array $layout): array
     {
-        $order = [];
-        foreach (is_array($layout['order'] ?? null) ? $layout['order'] : [] as $group => $ids) {
-            if (is_string($group) && preg_match('/^[a-z.]{1,40}$/D', $group) && is_array($ids)) {
-                $order[$group] = array_values(array_unique(array_filter($ids, static fn (mixed $id): bool => is_string($id) && preg_match('/^[a-z0-9._-]{1,64}$/D', $id) === 1)));
+        $names = [];
+        foreach (is_array($layout['names'] ?? null) ? $layout['names'] : [] as $id => $name) {
+            $name = is_string($name) ? mb_substr(trim($name), 0, self::NAME_LENGTH) : '';
+            if ($name !== '' && self::isId($id)) {
+                $names[$id] = $name;
             }
         }
         $nav = $layout['nav'] ?? null;
@@ -51,8 +53,29 @@ final readonly class Layout
         return [
             'nav' => is_string($nav) && in_array($nav, self::NAV, true) ? $nav : 'top',
             'width' => is_string($width) && in_array($width, self::WIDTH, true) ? $width : 'fixed',
-            'order' => $order,
+            'order' => self::ids($layout['order'] ?? null),
+            'hidden' => self::ids($layout['hidden'] ?? null),
+            'names' => $names,
         ];
+    }
+
+    /** @return array<string, list<string>> group => ids */
+    private static function ids(mixed $groups): array
+    {
+        $out = [];
+        foreach (is_array($groups) ? $groups : [] as $group => $ids) {
+            if (is_string($group) && preg_match('/^[a-z.]{1,40}$/D', $group) && is_array($ids)) {
+                $out[$group] = array_values(array_unique(array_filter($ids, self::isId(...))));
+            }
+        }
+
+        return $out;
+    }
+
+    /** @phpstan-assert-if-true string $id */
+    private static function isId(mixed $id): bool
+    {
+        return is_string($id) && preg_match('/^[a-z0-9._-]{1,64}$/D', $id) === 1;
     }
 
     /** Classes for <html>, so the first paint is already in the right frame. */
@@ -82,6 +105,23 @@ final readonly class Layout
         }
 
         return [...$placed, ...array_values($byId)];
+    }
+
+    public function isHidden(string $group, string $id): bool
+    {
+        return in_array($id, $this->get()['hidden'][$group] ?? [], true);
+    }
+
+    /**
+     * As arrange(), without what the owner took off the site.
+     *
+     * @template T of object{id: string}
+     * @param list<T> $items
+     * @return list<T>
+     */
+    public function shown(string $group, array $items): array
+    {
+        return array_values(array_filter($this->arrange($group, $items), fn (object $item): bool => !$this->isHidden($group, $item->id)));
     }
 
     /**

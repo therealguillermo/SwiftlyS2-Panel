@@ -15,7 +15,7 @@ use App\Core\Module\{Hooks, ModuleManager};
 use App\Core\Query\A2S;
 use App\Core\Support\{Cache, Csrf, HttpClient, Log, RateLimit};
 use App\Core\Theme\Theme;
-use App\Core\View\{Chrome, Engine, Format, Layout, Raw};
+use App\Core\View\{Chrome, Engine, Format, Layout, Raw, Text};
 use DateTimeZone;
 use Throwable;
 
@@ -152,7 +152,10 @@ final class App
         $user = $c->get(Authenticator::class)->user();
         // $e escapes; $t translates and escapes. Printing anything else in a template is a bug.
         $views->share('e', $views->e(...));
-        $views->share('t', static fn (string $key, array $values = []): Raw => new Raw($views->e($c->get(Translator::class)->get($key, $values))));
+        $views->share('t', static fn (string|Text $key, array $values = []): Raw => new Raw($views->e($key instanceof Text ? $key->value : $c->get(Translator::class)->get(
+            $key,
+            array_map(static fn (mixed $v): mixed => $v instanceof Raw ? $v->plain() : $v, $values), // it is escaped as a whole
+        ))));
         $views->share('url', $this->router->url(...));
         $views->share('asset', fn (string $file): string => $this->router->asset($file) . '?v=' . SP_VERSION);
         $views->share('getForm', fn (string $route, array $params = [], string $class = ''): Raw => $this->router->getForm($route, $params, $class));

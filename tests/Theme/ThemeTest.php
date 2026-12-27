@@ -52,6 +52,11 @@ final class ThemeTest extends TestCase
     {
         self::assertSame([7, 5, 5, 7, 12, 12], Layout::spans(['wide', 'narrow', 'narrow', 'wide', 'wide', 'full']));
         self::assertSame([5, 7], array_slice(Layout::spans(['narrow', 'narrow', 'wide']), 1));
-        self::assertSame(['nav' => 'top', 'width' => 'fixed', 'order' => ['nav' => ['home']]], Layout::clean(['nav' => 'x', 'order' => ['nav' => ['home', 'home', '<b>', 3], 7 => []]]));
+        self::assertSame(['nav' => 'top', 'width' => 'fixed', 'order' => ['nav' => ['home']], 'hidden' => ['landing.widgets' => ['hero']], 'names' => ['shop.index' => 'Store']], Layout::clean([
+            'nav' => 'x',
+            'order' => ['nav' => ['home', 'home', '<b>', 3], 7 => []],
+            'hidden' => ['landing.widgets' => ['hero', '"'], 'x"' => ['home']],
+            'names' => ['shop.index' => ' Store ', 'home' => ' ', '<b>' => 'x', 'skins' => ['x']],
+        ]));
     }
 }
