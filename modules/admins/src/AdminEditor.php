@@ -97,11 +97,12 @@ final readonly class AdminEditor
         if (in_array($steamId, array_column($this->access->exclusions(), 'steamId'), true)) {
             throw new InvalidArgumentException('This player is excluded already.');
         }
+        $text = new TextColumns($this->db());
         $this->db()->insert('ip_ban_exclusions', [
             'SteamId64' => (int) $steamId,
-            'PlayerName' => mb_substr($name, 0, 128),
+            'PlayerName' => $text->name($name, 128),
             'AdminSteamId64' => (int) $user->steamId,
-            'AdminName' => mb_substr($this->access->admins()[$user->steamId ?? '']['name'] ?? $user->name, 0, 128),
+            'AdminName' => $text->name($this->access->admins()[$user->steamId ?? '']['name'] ?? $user->name, 128),
             'CreatedAt' => Time::nowMs(),
         ]);
     }
