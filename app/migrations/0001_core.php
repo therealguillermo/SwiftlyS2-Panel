@@ -6,7 +6,7 @@ use App\Core\Db\Schema;
 
 defined('SP_ROOT') || exit;
 
-/** The core tables of POC §7.2. sp_server_meta and sp_shop_items come with their modules. */
+/** The core tables of POC §7.2. sp_server_meta comes with its module. */
 return static function (Schema $schema): void {
     $schema->create('users', [
         'id' => 'id',

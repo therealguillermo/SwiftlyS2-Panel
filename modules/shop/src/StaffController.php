@@ -18,7 +18,7 @@ final class StaffController extends Controller
 {
     public function ledger(Request $request): Response
     {
-        $this->require('shop.manage');
+        $this->require('shop.ledger.view');
         $action = $request->query('action');
         $page = max(1, min(10_000, (int) $request->query('page')));
         $ledger = $this->c->get(Ledger::class);
@@ -64,7 +64,7 @@ final class StaffController extends Controller
 
     public function catalog(string $module = '', string $config = '', ?string $error = null): Response
     {
-        $this->require('shop.catalog.manage');
+        $this->require('shop.catalog');
         $catalog = $this->c->get(Catalog::class);
 
         return $this->view('shop::catalog', [
@@ -79,7 +79,7 @@ final class StaffController extends Controller
 
     public function saveCatalog(Request $request): Response
     {
-        $this->require('shop.catalog.manage');
+        $this->require('shop.catalog');
         $catalog = $this->c->get(Catalog::class);
         $module = trim($request->post('module'));
         $before = count($catalog->items());

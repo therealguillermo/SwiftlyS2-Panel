@@ -15,7 +15,7 @@ Simply drop all of the files from the latest release archive onto your host and 
 
 > [!NOTE]
 > This repo and the designs were created only a few hours ago, and I will add more details shortly.<br>
-> No PHP has been written yet: for now the repository holds the architecture document and clickable HTML mockups.
+> The core and the modules below are written in PHP; the architecture document and the clickable HTML mockups they follow are here too.
 
 > [!TIP]
 > :raised_hands: Any plugin support requests or customizability requests are welcome!
@@ -32,16 +32,19 @@ Supported by this panel out of the box from day one:
 - [Cookies](https://github.com/SwiftlyS2-Plugins/Cookies) (for user settings)
 - [WeaponSkins](https://github.com/samyycX/WeaponSkins) (WS)
 
-## Planned modules
+## Modules
+
+All seven are built and tested against the tables their plugins create, on MySQL or MariaDB,
+PostgreSQL and SQLite. None has run beside a live game server yet.
 
 | Module | Plugin tables it uses | Pages |
 |---|---|---|
 | Servers | Admins (`servers`, `player_sessions`), plus A2S queries | Server browser |
-| Admins | Admins | Public bans and comms; staff actions, admins and groups |
+| Admins | Admins | Public bans and comms; staff ban, gag, mute and silence, lift and change lengths, and edit admins, groups and IP ban exclusions |
 | Ranks | Ranks, WeaponStats, EloPoints, Prestige, CustomCombos | Leaderboards, rank ladder, player statistics |
 | WeaponSkins | WeaponSkins | Skin changer that honours the plugin's item permissions |
-| VIPCore | VIPCore | VIP badges and tiers; staff grants |
-| Economy | Economy | Balance leaderboards |
+| VIPCore | VIPCore | VIP badges and tiers; staff grant, extend and remove |
+| Economy | Economy | Balance leaderboards; staff add credits, and take them while the player is offline |
 | Shop | ShopCore and its modules: item state in Cookies' `PlayerCookies`, credits in Economy, `shopcore_ledger` | Shop with credits, inventory and history; buying and selling while off the servers; staff ledger, credits and catalog |
 
 ## Contents

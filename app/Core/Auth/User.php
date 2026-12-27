@@ -37,11 +37,11 @@ final readonly class User
         return array_values(array_unique(array_merge(...array_map(static fn (Role $r): array => $r->panel, $this->roles))));
     }
 
-    /** Can open at least one admin page: those of a module take a permission that ends in .manage. */
+    /** Can open at least one admin page: those of a module take one of these. */
     public function isStaff(): bool
     {
         foreach ($this->permissions() as $permission) {
-            if (preg_match('/^(\*|(panel|admins)\..+|.+\.(manage|\*))$/D', $permission) === 1) {
+            if (preg_match('/^(\*|(panel|admins)\..+|.+\.(manage|catalog|ledger\.view|\*))$/D', $permission) === 1) {
                 return true;
             }
         }
