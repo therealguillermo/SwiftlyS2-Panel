@@ -1,0 +1,26 @@
+{
+  "id": "vipcore",
+  "name": "VIP",
+  "version": "0.1.0",
+  "description": "The VIP groups of VIPCore and what they give; staff grant, extend and remove them.",
+  "icon": "gem",
+  "requires": { "panel": ">=0.1", "php": ">=8.3", "modules": [] },
+  "plugin": {
+    "name": "VIPCore",
+    "ledger": "__vipcore_version_info",
+    "minVersion": 4,
+    "tables": {
+      "vip_users": ["account_id", "name", "lastvisit", "sid", "group", "expires", "granted"],
+      "vip_servers": ["serverId", "serverIp", "port"]
+    }
+  },
+  "connections": { "vipcore": { "default": "default", "label": "VIPCore database (DatabaseConnection)" } },
+  "permissions": { "vipcore.manage": "See who has VIP; grant, extend and remove it" },
+  "settings": {
+    "groups": { "type": "json", "default": [], "label": "VIP groups", "help": "Paste the plugin's vip_groups.jsonc, and again whenever you change it: the website cannot read the file." },
+    "perks": { "type": "json", "default": [], "label": "What to say about each group", "help": "{\"GOLD\": \"Extra health and armour\"}. Empty: only the list of its features." },
+    "server": { "type": "int", "default": 0, "pattern": "^\\d{1,9}$", "label": "Server whose VIPs count on the website", "help": "Its serverId in vip_servers. 0: VIP on any server counts. Used for the badge, automatic roles and game permissions such as vip." }
+  },
+  "nav": [{ "area": "admin", "label": "vipcore.vips", "route": "vipcore.manage", "icon": "gem", "weight": 30, "permission": "vipcore.manage" }],
+  "entry": "Modules\\Vipcore\\Module"
+}
