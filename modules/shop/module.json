@@ -7,6 +7,8 @@
   "requires": { "panel": ">=0.1", "php": ">=8.3", "services": ["credits"] },
   "plugin": {
     "name": "Cookies",
+    "ledger": "VersionInfo",
+    "minVersion": 1793692800,
     "tables": { "PlayerCookies": ["Id", "SteamId64", "Data"] }
   },
   "connections": {
