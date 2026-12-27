@@ -44,12 +44,24 @@ final readonly class Sessions
 
     public function isOnline(string $steamId): bool
     {
+        return $this->db()->one("SELECT 1 AS n FROM {$this->open()} AND {$this->db()->quote('SteamId64')} = :id", ['id' => (int) $steamId, 'alive' => Time::nowMs() - self::ALIVE_MS]) !== null;
+    }
+
+    /** Where a player is connected from right now, or ''. */
+    public function address(string $steamId): string
+    {
+        return (string) $this->db()->value("SELECT {$this->db()->quote('PlayerIp')} FROM {$this->open()} AND {$this->db()->quote('SteamId64')} = :id ORDER BY {$this->db()->quote('Id')} DESC", ['id' => (int) $steamId, 'alive' => Time::nowMs() - self::ALIVE_MS]);
+    }
+
+    /** @return array<array-key, string> SteamID => name of everyone connected from an address right now */
+    public function onAddress(string $ip): array
+    {
         $q = $this->db()->quote(...);
 
-        return $this->db()->one(
-            "SELECT {$q('Id')} FROM {$q('player_sessions')} WHERE {$q('SteamId64')} = :id AND {$q('DisconnectedAt')} = 0 AND {$q('LastSeenAt')} > :alive",
-            ['id' => (int) $steamId, 'alive' => Time::nowMs() - self::ALIVE_MS],
-        ) !== null;
+        return array_map(strval(...), array_column($this->db()->all(
+            "SELECT {$q('SteamId64')} AS id, {$q('PlayerName')} AS name FROM {$this->open()} AND {$q('PlayerIp')} = :ip",
+            ['ip' => $ip, 'alive' => Time::nowMs() - self::ALIVE_MS],
+        ), 'name', 'id'));
     }
 
     /**
@@ -93,6 +105,14 @@ final readonly class Sessions
     public static function like(string $text): string
     {
         return '%' . strtr(mb_strtolower($text), ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+    }
+
+    /** The sessions of players who are on a server now. */
+    private function open(): string
+    {
+        $q = $this->db()->quote(...);
+
+        return "{$q('player_sessions')} WHERE {$q('DisconnectedAt')} = 0 AND {$q('LastSeenAt')} > :alive";
     }
 
     private function db(): Connection

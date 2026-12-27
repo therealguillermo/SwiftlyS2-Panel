@@ -8,3 +8,4 @@
   .admins-ends { min-width: 76px; }
   .sp-table .admins-kind { display: none; }
 }
+.admins-form { max-width: 760px; }

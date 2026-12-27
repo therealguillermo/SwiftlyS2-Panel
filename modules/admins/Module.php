@@ -22,6 +22,7 @@ final class Module implements ModuleInterface
         $this->c = $c;
         $c->set(Punishments::class, static fn (Container $c) => new Punishments($c->get(ModuleManager::class)->settings('admins')));
         $c->set(Sessions::class, static fn (Container $c) => new Sessions($c->get(ModuleManager::class)->settings('admins')));
+        $c->set(Penalties::class, static fn (Container $c) => new Penalties($c->get(ModuleManager::class)->settings('admins'), $c->get(AdminAccess::class), $c->get(Sessions::class), $c->get(Punishments::class)));
         $c->set(AdminAccess::class, static fn (Container $c) => new AdminAccess($c->get(ModuleManager::class)->settings('admins')));
     }
 
@@ -31,6 +32,10 @@ final class Module implements ModuleInterface
         foreach (['bans', 'comms'] as $list) {
             $r->get("admins.$list", "/$list", static fn (Request $q, array $p) => (new PunishmentsController($c))->index($q, $list));
             $r->get("admins.$list.show", "/$list/{id:\d+}", static fn (Request $q, array $p) => (new PunishmentsController($c))->show($list, (int) $p['id']));
+            $r->get("admins.$list.give", "/$list/new", static fn (Request $q, array $p) => (new PunishmentsController($c))->form($q, $list), "admins.$list.create");
+            $r->post("admins.$list.store", "/$list/new", static fn (Request $q, array $p) => (new PunishmentsController($c))->give($q, $list), "admins.$list.create");
+            $r->post("admins.$list.lift", "/$list/{id:\d+}/lift", static fn (Request $q, array $p) => (new PunishmentsController($c))->lift($q, $list, (int) $p['id']), "admins.$list.lift");
+            $r->post("admins.$list.length", "/$list/{id:\d+}/length", static fn (Request $q, array $p) => (new PunishmentsController($c))->length($q, $list, (int) $p['id']), "admins.$list.create");
         }
         $r->get('admins.list', '/admin/admins', static fn (Request $q, array $p) => (new AdminsController($c))->admins(), 'admins.admins.manage');
         $r->get('admins.groups', '/admin/groups', static fn (Request $q, array $p) => (new AdminsController($c))->groups(), 'admins.admins.manage');
@@ -51,6 +56,7 @@ final class Module implements ModuleInterface
         $h->on('profile.tabs', fn (string $id) => $this->mayRead() ? new Panel('punishments', 'admins.punishments', static fn () => $views->partial('admins::player', [
             'rows' => $c->get(Punishments::class)->ofPlayer($id),
             'servers' => $c->get(Punishments::class)->servers(),
+            'steamId' => $id,
         ])) : null, 40);
         $h->on('profile.tabs', static fn (string $id) => new Panel('sessions', 'admins.sessions', static fn () => $views->partial('admins::sessions', [
             'rows' => $c->get(Sessions::class)->ofPlayer($id),
