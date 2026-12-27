@@ -17,6 +17,8 @@ final class Ladders
     /** @var list<string> */
     private array $problems = [];
 
+    public readonly Prestige $prestige;
+
     /** @var non-empty-array<string, Ladder> */
     private readonly array $ladders;
 
@@ -44,6 +46,14 @@ final class Ladders
             }
         }
         $this->ladders = $ladders;
+        $levels = $settings->get('prestige');
+        try {
+            $prestige = Prestige::fromConfig(is_array($levels) ? $levels : []);
+        } catch (InvalidArgumentException $e) {
+            $this->problems[] = "Prestige is not shown: {$e->getMessage()}";
+            $prestige = Prestige::fromConfig([]);
+        }
+        $this->prestige = $prestige;
     }
 
     /** @return non-empty-array<string, Ladder> */

@@ -1,7 +1,7 @@
 {
   "id": "ranks",
   "name": "Ranks",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Leaderboards by season, the rank ladder and player statistics of the Ranks plugin. Read only.",
   "icon": "trophy-fill",
   "requires": { "panel": ">=0.1", "php": ">=8.3", "modules": [] },
@@ -21,6 +21,8 @@
     "tablePrefix": { "type": "string", "default": "", "pattern": "^[A-Za-z0-9_]{0,32}$", "label": "Database.TablePrefix" },
     "tableSuffix": { "type": "string", "default": "", "pattern": "^[A-Za-z0-9_]{0,32}$", "label": "Database.TableSuffix" },
     "tiers": { "type": "json", "default": [], "label": "Rank ladder", "help": "Paste the plugin's ranks.jsonc if you changed it. Empty: the ladder Ranks ships with." },
+    "prestige": { "type": "json", "default": [], "label": "Prestige levels", "help": "Paste the config of Ranks_Prestige if your servers run it. Empty: prestige is not shown." },
+    "combos": { "type": "json", "default": [], "label": "Combo names", "help": "For Ranks_CustomCombos: {\"noscope_hs\": \"No-scope headshot\"}. Its own combos already have names here." },
     "ladders": { "type": "json", "default": [], "label": "Further ladders", "help": "For servers whose tables carry another prefix: [{\"id\": \"comp\", \"name\": \"5v5\", \"tablePrefix\": \"comp\", \"type\": \"elo\", \"startPoints\": 1000}]. Also: connection, tableSuffix, tiers. Type elo is for servers with Ranks_EloPoints." }
   },
   "nav": [{ "area": "public", "label": "ranks.leaderboard", "route": "ranks.index", "icon": "trophy-fill", "weight": 20 }],

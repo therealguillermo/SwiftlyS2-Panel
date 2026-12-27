@@ -150,6 +150,23 @@ final class Leaderboard
         return $out;
     }
 
+    /** Whether these servers run Ranks_CustomCombos. */
+    public function hasCombos(): bool
+    {
+        return $this->has('ranks_combos', ['steam_id', 'combo_key', 'count']);
+    }
+
+    /** @return array<string, int> how often a player landed each, by key, most first */
+    public function combos(string $steamId): array
+    {
+        $count = $this->db->quote('count');
+
+        return array_map(intval(...), array_column($this->db->all(
+            "SELECT combo_key, $count AS landed FROM {$this->name('ranks_combos')} WHERE steam_id = :id AND $count > 0 ORDER BY $count DESC, combo_key",
+            ['id' => (int) $steamId],
+        ), 'landed', 'combo_key'));
+    }
+
     /** Whether these servers run Ranks_WeaponStats. */
     public function hasWeapons(): bool
     {

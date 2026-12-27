@@ -50,6 +50,10 @@ final class Module implements ModuleInterface
         $h->on('profile.overview', fn (string $id) => new Panel('ranks.rank', 'ranks.rank', fn () => $this->rank($id), Panel::FULL), 10);
         $h->on('profile.overview', fn (string $id) => new Panel('ranks.stats', 'ranks.stats', fn () => $views->partial('ranks::stats', ['s' => $this->main()->player($id, Leaderboard::ALL_TIME)]), Panel::FULL), 20);
         $h->on('profile.overview', fn (string $id) => new Panel('ranks.seasons', 'ranks.seasons', fn () => $views->partial('ranks::seasons', ['board' => $this->main(), 'rows' => $this->main()->seasons($id)]), Panel::WIDE), 30);
+        $h->on('profile.overview', fn (string $id) => $this->main()->hasCombos() ? new Panel('ranks.combos', 'ranks.combos', fn () => $views->partial('ranks::combos', [
+            'combos' => $this->main()->combos($id),
+            'names' => $this->c->get(ModuleManager::class)->settings('ranks')->get('combos'),
+        ]), Panel::NARROW) : null, 40);
         $h->on('profile.tabs', fn (string $id) => $this->main()->hasWeapons() ? new Panel('weapons', 'ranks.weapons', fn () => $views->partial('ranks::weapons', [
             'weapons' => $this->main()->weapons($id),
             'groups' => $this->main()->hitGroups($id),
@@ -103,6 +107,13 @@ final class Module implements ModuleInterface
         $cards = [];
         foreach (array_keys($ladders->all()) as $id) {
             $cards[] = $this->c->get(Chrome::class)->render(new Panel("ranks.rank.$id", 'ranks.rank', fn () => $this->card($ladders->board($id), $steamId, count($ladders->all()) > 1)));
+        }
+
+        if ($ladders->prestige->levels !== []) {
+            $cards[] = $this->c->get(Chrome::class)->render(new Panel('ranks.prestige', 'ranks.prestige', fn () => $this->c->get(Engine::class)->partial('ranks::prestige', [
+                'prestige' => $ladders->prestige,
+                'points' => (int) ($this->main()->player($steamId, Leaderboard::ALL_TIME)['points'] ?? 0),
+            ])));
         }
 
         return $this->c->get(Engine::class)->partial('ranks::rank', ['cards' => $cards]);

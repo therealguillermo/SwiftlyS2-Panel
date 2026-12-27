@@ -7,7 +7,7 @@ namespace Tests\Modules;
 use App\Core\Db\Connection;
 use App\Core\Module\{Health, ModuleSettings};
 use InvalidArgumentException;
-use Modules\Ranks\{Ladders, Leaderboard, Module, Tiers, Weapons};
+use Modules\Ranks\{Combos, Ladders, Leaderboard, Module, Prestige, Tiers, Weapons};
 use PHPUnit\Framework\Attributes\DataProvider;
 
 final class RanksTest extends PluginTestCase
@@ -127,5 +127,26 @@ final class RanksTest extends PluginTestCase
     public function testWeaponsHaveReadableNames(): void
     {
         self::assertSame(['M4A1-S', 'Knife Karambit', 'Fire', 'World'], array_map(Weapons::name(...), ['weapon_m4a1_silencer', 'weapon_knife_karambit', 'inferno', 'world']));
+    }
+
+    #[DataProvider('databases')]
+    public function testCombosAreListedByHowOftenTheyLanded(string $uri): void
+    {
+        $settings = $this->pluginModule($uri, 'ranks', 'default', 'ranks');
+        foreach (['knife_hs' => 2, 'my_own_combo' => 9, 'blind_nade' => 0] as $key => $count) {
+            $settings->connection('ranks')->insert('ranks_combos', ['steam_id' => (int) self::A, 'combo_key' => $key, 'count' => $count, 'last_at' => '2026-12-20 10:00:00']);
+        }
+        self::assertTrue($this->board($settings)->hasCombos());
+        self::assertSame(['my_own_combo' => 9, 'knife_hs' => 2], $this->board($settings)->combos(self::A));
+        self::assertSame(['Knife headshot', 'Shank', 'My own combo'], [Combos::name('knife_hs', []), Combos::name('knife_hs', ['knife_hs' => 'Shank']), Combos::name('my_own_combo', null)]);
+    }
+
+    public function testPrestigeFollowsFromThePoints(): void
+    {
+        $prestige = Prestige::fromConfig(['Main' => ['Levels' => [['Level' => 2, 'MinimumPoints' => 80000], ['Level' => 1, 'MinimumPoints' => 40000]]]]);
+        self::assertSame([[0, 40000], [1, 80000], [2, null]], array_map(static fn (int $p): array => [$prestige->level($p), $prestige->next($p)], [39999, 40000, 80000]));
+        self::assertSame([], Prestige::fromConfig([])->levels);
+        $this->expectException(InvalidArgumentException::class);
+        Prestige::fromConfig(['Levels' => [['Level' => 1]]]);
     }
 }

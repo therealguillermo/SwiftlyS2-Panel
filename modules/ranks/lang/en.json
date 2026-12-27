@@ -76,5 +76,7 @@
   "ranks.month.9": "September",
   "ranks.month.10": "October",
   "ranks.month.11": "November",
-  "ranks.month.12": "December"
+  "ranks.month.12": "December",
+  "ranks.prestige": "Prestige", "ranks.prestige.none": "None", "ranks.prestige.points": "{points} XP of all time", "ranks.prestige.highest": "Highest prestige reached", "ranks.prestige.togo": "{points} XP to the next level",
+  "ranks.combos": "Combos", "ranks.nocombos": "No combos landed yet."
 }
