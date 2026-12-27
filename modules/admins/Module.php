@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admins;
 
-use App\Core\Access\RoleSource;
+use App\Core\Access\{GamePermissions, RoleSource, Roles};
 use App\Core\Auth\Authenticator;
 use App\Core\Container;
 use App\Core\Http\{Request, Router};
@@ -23,6 +23,8 @@ final class Module implements ModuleInterface
         $c->set(Punishments::class, static fn (Container $c) => new Punishments($c->get(ModuleManager::class)->settings('admins')));
         $c->set(Sessions::class, static fn (Container $c) => new Sessions($c->get(ModuleManager::class)->settings('admins')));
         $c->set(Penalties::class, static fn (Container $c) => new Penalties($c->get(ModuleManager::class)->settings('admins'), $c->get(AdminAccess::class), $c->get(Sessions::class), $c->get(Punishments::class)));
+        $c->set(AccessPolicy::class, static fn (Container $c) => new AccessPolicy($c->get(AdminAccess::class), $c->get(Roles::class), $c->get(GamePermissions::class)));
+        $c->set(AdminEditor::class, static fn (Container $c) => new AdminEditor($c->get(ModuleManager::class)->settings('admins'), $c->get(AdminAccess::class), $c->get(Punishments::class), $c->get(AccessPolicy::class)));
         $c->set(AdminAccess::class, static fn (Container $c) => new AdminAccess($c->get(ModuleManager::class)->settings('admins')));
     }
 
@@ -40,6 +42,15 @@ final class Module implements ModuleInterface
         $r->get('admins.list', '/admin/admins', static fn (Request $q, array $p) => (new AdminsController($c))->admins(), 'admins.admins.manage');
         $r->get('admins.groups', '/admin/groups', static fn (Request $q, array $p) => (new AdminsController($c))->groups(), 'admins.admins.manage');
         $r->get('admins.exclusions', '/admin/exclusions', static fn (Request $q, array $p) => (new AdminsController($c))->exclusions(), 'admins.admins.manage');
+        $r->post('admins.exclusions.add', '/admin/exclusions', static fn (Request $q, array $p) => (new AdminsController($c))->exclude($q), 'admins.exclusions.manage');
+        $r->post('admins.exclusions.remove', '/admin/exclusions/remove', static fn (Request $q, array $p) => (new AdminsController($c))->removeExclusion($q), 'admins.exclusions.manage');
+        foreach (['admin' => ['admins', 'steamid', '\d+'], 'group' => ['groups', 'name', '.+']] as $type => [$path, $key, $pattern]) {
+            $r->get("admins.$type.new", "/admin/$path/new", static fn (Request $q, array $p) => (new AdminsController($c))->form($type, null), 'admins.admins.manage');
+            $r->post("admins.$type.create", "/admin/$path/new", static fn (Request $q, array $p) => (new AdminsController($c))->save($q, $type, null), 'admins.admins.manage');
+            $r->get("admins.$type.edit", "/admin/$path/edit/{{$key}:$pattern}", static fn (Request $q, array $p) => (new AdminsController($c))->form($type, $p[$key]), 'admins.admins.manage');
+            $r->post("admins.$type.save", "/admin/$path/edit/{{$key}:$pattern}", static fn (Request $q, array $p) => (new AdminsController($c))->save($q, $type, $p[$key]), 'admins.admins.manage');
+            $r->post("admins.$type.delete", "/admin/$path/delete/{{$key}:$pattern}", static fn (Request $q, array $p) => (new AdminsController($c))->delete($q, $type, $p[$key]), 'admins.admins.manage');
+        }
     }
 
     public function hooks(Hooks $h): void

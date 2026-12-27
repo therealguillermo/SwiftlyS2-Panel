@@ -15,10 +15,12 @@ abstract class PluginTestCase extends DatabaseTestCase
     /** @var list<array{Connection, string}> */
     private array $made = [];
 
+    protected Connection $panel;
+
     /** The module's settings on a database that holds the plugin's tables. */
     protected function pluginModule(string $uri, string $module, string $connection, string $plugin): ModuleSettings
     {
-        $panel = $this->migrated($uri);
+        $this->panel = $this->migrated($uri);
         $connections = new ConnectionManager(new Config(['connections' => ['default' => $uri, $connection => $uri]]));
         $db = $connections->get($connection);
         $id = $db->dialect() === Dialect::MySql ? 'BIGINT PRIMARY KEY AUTO_INCREMENT' : ($db->dialect() === Dialect::Sqlite ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'BIGSERIAL PRIMARY KEY');
@@ -38,7 +40,7 @@ abstract class PluginTestCase extends DatabaseTestCase
             $this->made[] = [$db, $table];
         }
 
-        return new ModuleSettings(Manifest::read(SP_ROOT . "/modules/$module"), new Settings($panel, $this->tables()), $connections);
+        return new ModuleSettings(Manifest::read(SP_ROOT . "/modules/$module"), new Settings($this->panel, $this->tables()), $connections);
     }
 
     protected function tearDown(): void
