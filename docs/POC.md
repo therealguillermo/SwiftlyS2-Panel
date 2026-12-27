@@ -674,10 +674,18 @@ game server, out of the panel's reach. Tables are WeaponPaints-compatible; ledge
 on those unique keys (`ON DUPLICATE KEY UPDATE` / `ON CONFLICT`). Numbers are written with the
 invariant culture (`0.1342`, never `0,1342`): the plugin tolerates legacy commas but should not have to.
 
-**Item permissions.** The plugin's `[Main.ItemPermissions]` — `WeaponSkins`, `KnifeSkins`,
+Choosing another finish changes `weapon_paint_id` alone; wear, seed, tag and stickers stay, as in the
+plugin's menu. A knife always gets a `wp_player_skins` row too, because the plugin drops one that has
+none. The game rewrites the whole row of a player who is online when a StatTrak kill is counted, so
+the panel writes the count only when the player changed it, and asks players who are online to type
+`!wp` at once. Souvenir has no column, so the web cannot offer it.
+
+**Item permissions.** The plugin's `Main.ItemPermissions` — `WeaponSkins`, `KnifeSkins`,
 `GloveSkins`, `Stickers`, `Keychains`, `Agents`, `MusicKits`, `Graffiti`, `Patches`, `Pins`,
-`Nametag`, `Wear`, `Seed` — are mirrored in the module settings with the same names and the same
-rule: empty = everyone, otherwise an in-game permission checked with SwiftlyS2's wildcard matching.
+`Nametag`, `Wear`, `Seed`, `StatTrak` — are read from its `config.jsonc`, pasted into the module's
+settings. Since 0.11 each is `{ "Enabled": true, "Permission": "" }`: not enabled = nobody, an empty
+permission = everyone, otherwise an in-game permission checked with SwiftlyS2's wildcard matching.
+The older form, only the permission, is understood too.
 The panel resolves the signed-in player's in-game permissions (§9.3), greys out what they lack and
 refuses to write it. The game re-applies its own rules when it loads the row, so the web can never
 grant more than the plugin allows — a mismatch only shows options that do nothing.
@@ -686,7 +694,8 @@ grant more than the plugin allows — a mismatch only shows options that do noth
 with rarity and float range, knives, gloves, agents, stickers, charms, music kits, pins, graffiti,
 patches) comes from [ByMykel/CSGO-API](https://github.com/ByMykel/CSGO-API) (MIT), currently served
 from `raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/{lang}/`. A staff action downloads
-it in chunks into `storage/cache/catalog/`; images are Steam CDN URLs (optionally mirrored locally).
+it, one list per request, into `storage/cache/catalog/`; images are Steam CDN URLs, or GitHub's for
+the newest items.
 Weapons are grouped exactly as WeaponSkins' menu groups them: Rifles, Pistols, SMGs, Shotguns,
 Snipers, Heavy, Other.
 
@@ -893,7 +902,7 @@ one syntax: an exact key, a key ending in `.*` granting everything below that pr
 | `panel.*` | `settings`, `theme`, `layout`, `modules`, `roles`, `users`, `audit` |
 | `admins.*` | `bans.create`, `bans.create.global`, `bans.lift`, `comms.create`, `comms.create.global`, `comms.lift`, `ip.view`, `sessions.view`, `admins.manage`, `exclusions.manage` |
 | `ranks.*` | `settings`, `reset` |
-| `weaponskins.*` | `use`, `manage`, `catalog` |
+| `weaponskins.*` | `use`, `catalog`; later `manage`, to edit another player's loadout |
 | `vipcore.*` | `manage` |
 | `economy.*` | `manage` |
 | `shop.*` | `use`, `ledger.view`, `credits.manage`, `items.manage`, `catalog` |
