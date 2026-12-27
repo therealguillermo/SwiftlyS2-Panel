@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core\Module;
+
+use Closure;
+use Throwable;
+
+defined('SP_ROOT') || exit;
+
+/**
+ * Where modules add to the panel (POC §6.3). Core never names a module: it asks a hook and uses what comes back.
+ *
+ * nav.public, nav.admin   () => NavEntry
+ * landing.widgets         () => Panel
+ * profile.tabs, .overview (string $steamId) => Panel
+ * profile.header          (string $steamId) => Raw
+ * player.search           (string $query) => list of [steamId, name]
+ * player.name             (list<string> $steamIds) => array steamId => name; the first module to know wins
+ * player.online           (string $steamId) => ?bool; null when unknown, which callers must not take for offline
+ * role.sources            () => RoleSource
+ * game.permissions        (string $steamId) => list<string>
+ * admin.dashboard         () => Panel
+ */
+final class Hooks
+{
+    /** @var array<string, list<array{int, int, string, Closure}>> */
+    private array $listeners = [];
+
+    private string $module = 'core';
+
+    private int $count = 0;
+
+    /** @param Closure(string, string, Throwable): void $onError module, hook, error */
+    public function __construct(private readonly Closure $onError)
+    {
+    }
+
+    /** Set by the module manager, so that a failure is reported against the right module. */
+    public function actAs(string $module): void
+    {
+        $this->module = $module;
+    }
+
+    /** Lower weights come first. */
+    public function on(string $hook, callable $listener, int $weight = 100): void
+    {
+        $this->listeners[$hook][] = [$weight, $this->count++, $this->module, $listener(...)];
+    }
+
+    /**
+     * Asks every listener. One that fails is logged and left out; the page goes on without it.
+     *
+     * @return list<mixed> in weight order, without nulls
+     */
+    public function collect(string $hook, mixed ...$args): array
+    {
+        return $this->ask($hook, $args)[0];
+    }
+
+    /**
+     * As collect(), for callers that must know when an answer is missing.
+     *
+     * @param array<array-key, mixed> $args
+     * @return array{list<mixed>, bool} the answers, and whether every listener gave one without failing
+     */
+    public function ask(string $hook, array $args = []): array
+    {
+        $listeners = $this->listeners[$hook] ?? [];
+        usort($listeners, static fn (array $a, array $b): int => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
+        $answers = [];
+        $complete = true;
+        foreach ($listeners as [, , $module, $listener]) {
+            try {
+                $answer = $listener(...$args);
+                if ($answer !== null) {
+                    $answers[] = $answer;
+                }
+            } catch (Throwable $e) {
+                $complete = false;
+                ($this->onError)($module, $hook, $e);
+            }
+        }
+
+        return [$answers, $complete];
+    }
+}
