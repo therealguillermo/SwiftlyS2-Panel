@@ -1,0 +1,35 @@
+{
+  "id": "admins",
+  "name": "Admins",
+  "version": "0.1.0",
+  "description": "Bans, gags and mutes, player sessions, admins and groups of the Admins plugin. Read only for now.",
+  "icon": "shield-fill-check",
+  "requires": { "panel": ">=0.1", "php": ">=8.3", "modules": [] },
+  "plugin": {
+    "name": "Admins",
+    "ledger": "VersionInfo",
+    "minVersion": 20270218000000,
+    "tables": {
+      "servers": ["GUID", "Hostname"],
+      "groups": ["Id", "Name", "Permissions", "Servers", "Immunity"],
+      "admins": ["Id", "SteamId64", "Username", "Permissions", "Groups", "Immunity", "Servers"],
+      "bans": ["Id", "SteamId64", "PlayerName", "PlayerIp", "BanType", "ExpiresAt", "Length", "Reason", "AdminSteamId64", "AdminName", "Server", "GlobalBan", "CreatedAt", "Status"],
+      "sanctions": ["Id", "SteamId64", "PlayerName", "PlayerIp", "SanctionType", "SanctionKind", "ExpiresAt", "Length", "Reason", "AdminSteamId64", "AdminName", "Server", "GlobalSanction", "CreatedAt", "Status"],
+      "player_sessions": ["Id", "SteamId64", "PlayerName", "PlayerIp", "Server", "ConnectedAt", "LastSeenAt", "DisconnectedAt"],
+      "ip_ban_exclusions": ["Id", "SteamId64", "PlayerName", "AdminName", "CreatedAt"]
+    }
+  },
+  "connections": { "admins": { "default": "admins", "label": "Admins database" } },
+  "permissions": {
+    "admins.ip.view": "See full IP addresses",
+    "admins.sessions.view": "See when and where players connected",
+    "admins.admins.manage": "See admins, groups and IP ban exclusions"
+  },
+  "settings": {
+    "public": { "type": "bool", "default": true, "label": "Everyone may see the punishments", "help": "Off: only staff see the pages, the landing panel and the tab on a player's page." },
+    "showStaff": { "type": "bool", "default": true, "label": "Mark staff on their player page" },
+    "gameServer": { "type": "string", "default": "", "pattern": "^[A-Za-z0-9-]{0,255}$", "label": "Server whose admins count on the website", "help": "Its GUID, from data/Admins/server_id.txt. Empty: an admin of any server counts. Used for automatic roles and for game permissions such as vip." }
+  },
+  "nav": [{ "area": "admin", "label": "admins.admins", "route": "admins.list", "icon": "shield-fill-check", "weight": 10, "permission": "admins.admins.manage" }],
+  "entry": "Modules\\Admins\\Module"
+}
