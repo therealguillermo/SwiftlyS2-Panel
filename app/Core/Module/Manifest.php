@@ -15,7 +15,7 @@ final readonly class Manifest
      * @param array{name: string, ledger: ?string, minVersion: ?int, tables: array<string, non-empty-list<string>>}|null $plugin
      * @param array<string, array{default: string, label: string}> $connections
      * @param array<string, string> $permissions key => what it allows
-     * @param array<string, array{type: string, default: mixed, pattern: ?string}> $settings
+     * @param array<string, array{type: string, default: mixed, pattern: ?string, label: string, help: string}> $settings
      * @param list<array{area: string, label: string, route: string, icon: string, weight: int, permission: ?string}> $nav
      */
     private function __construct(

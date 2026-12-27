@@ -6,6 +6,7 @@ namespace App\Core\Module;
 
 use App\Core\Db\{Connection, ConnectionManager};
 use App\Core\Settings;
+use App\Core\Support\Jsonc;
 use InvalidArgumentException;
 
 defined('SP_ROOT') || exit;
@@ -51,7 +52,7 @@ final readonly class ModuleSettings
             $typed = $spec === null ? null : match ($spec['type']) {
                 'int' => filter_var($value, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE),
                 'bool' => filter_var($value, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE),
-                'json' => is_string($value) ? json_decode($value, true) : $value,
+                'json' => is_string($value) ? self::json($value) : $value,
                 default => is_string($value) ? $value : null,
             };
             if ($spec === null || $typed === null) {
@@ -71,6 +72,16 @@ final readonly class ModuleSettings
         return $errors;
     }
 
+    /** Plain JSON, or a plugin's .jsonc file pasted with its comments. */
+    private static function json(string $value): mixed
+    {
+        try {
+            return json_decode($value, true) ?? Jsonc::decode($value);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
+    }
+
     /** The configured name for one of the manifest's connections. */
     public function connectionName(string $connection): string
     {
@@ -84,6 +95,11 @@ final readonly class ModuleSettings
         return $this->connections->get($this->connectionName($connection));
     }
 
+    public function connectionNamed(string $name): Connection
+    {
+        return $this->connections->get($name);
+    }
+
     /**
      * '{affix:ranks_players}' with the operator's tablePrefix and tableSuffix, exactly as Ranks' TableNames.Resolve
      * builds it: 'awp', 'awp_' and '_awp' give one name, and a name over 63 characters ends in a hash.
@@ -94,8 +110,14 @@ final readonly class ModuleSettings
             return $name;
         }
         $affix = fn (string $key): string => isset($this->manifest->settings[$key]) ? trim($this->string($key)) : '';
-        [$prefix, $suffix] = [$affix('tablePrefix'), $affix('tableSuffix')];
-        $full = ($prefix === '' ? '' : trim($prefix, '_') . '_') . $m[1] . ($suffix === '' ? '' : '_' . trim($suffix, '_'));
+
+        return self::affixed($m[1], $affix('tablePrefix'), $affix('tableSuffix'));
+    }
+
+    public static function affixed(string $name, string $prefix, string $suffix): string
+    {
+        [$prefix, $suffix] = [trim($prefix), trim($suffix)];
+        $full = ($prefix === '' ? '' : trim($prefix, '_') . '_') . $name . ($suffix === '' ? '' : '_' . trim($suffix, '_'));
 
         return strlen($full) <= 63 ? $full : substr($full, 0, 54) . '_' . substr(hash('sha256', $full), 0, 8);
     }

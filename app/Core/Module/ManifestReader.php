@@ -89,7 +89,7 @@ final readonly class ManifestReader
         return $out;
     }
 
-    /** @return array<string, array{type: string, default: mixed, pattern: ?string}> */
+    /** @return array<string, array{type: string, default: mixed, pattern: ?string, label: string, help: string}> */
     public function settings(): array
     {
         $out = [];
@@ -101,7 +101,7 @@ final readonly class ManifestReader
             if ($pattern !== null && (!is_string($pattern) || @preg_match(self::regex($pattern), '') === false)) {
                 throw new ManifestException("\"settings.$name.pattern\" is not a valid pattern.");
             }
-            $out[$name] = ['type' => $s['type'], 'default' => $s['default'] ?? null, 'pattern' => $pattern];
+            $out[$name] = ['type' => $s['type'], 'default' => $s['default'] ?? null, 'pattern' => $pattern, 'label' => is_string($s['label'] ?? null) ? $s['label'] : $name, 'help' => is_string($s['help'] ?? null) ? $s['help'] : ''];
         }
 
         return $out;
