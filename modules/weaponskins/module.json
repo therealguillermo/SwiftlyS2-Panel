@@ -30,6 +30,7 @@
     "catalog": { "type": "string", "default": "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en", "pattern": "^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~-]+)*$", "label": "Item catalog", "help": "Where Admin -> Skins downloads names and images from. The last part is the language." }
   },
   "nav": [
+    { "area": "public", "label": "weaponskins.skins", "route": "weaponskins.index", "icon": "crosshair", "weight": 40, "permission": "weaponskins.use" },
     { "area": "admin", "label": "weaponskins.skins", "route": "weaponskins.catalog", "icon": "crosshair", "weight": 30, "permission": "weaponskins.catalog" }
   ],
   "entry": "Modules\\WeaponSkins\\Module"
