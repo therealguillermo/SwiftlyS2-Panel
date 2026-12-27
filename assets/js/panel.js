@@ -2,6 +2,11 @@
 (() => {
   'use strict';
 
+  // Values that come from the data. The CSP forbids style attributes, but not setting a property from here.
+  for (const name of ['hue', 'lvl', 'share']) {
+    document.querySelectorAll(`[data-${name}]`).forEach((el) => el.style.setProperty(`--${name}`, el.dataset[name]));
+  }
+
   /** A .sp-table-wrap.fit hides its table's .opt-1, then .opt-2, then .opt-3 columns, only as far as it must to fit. */
   const fit = () => document.querySelectorAll('.sp-table-wrap.fit').forEach((wrap) => {
     wrap.classList.remove('sq-1', 'sq-2', 'sq-3');
