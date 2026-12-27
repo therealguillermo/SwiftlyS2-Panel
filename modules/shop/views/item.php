@@ -1,6 +1,6 @@
 <?php defined('SP_ROOT') || exit; $v->extend('layouts/public', ['title' => $item->name, 'active' => 'shop.index']); $has = $owned[$item->id] ?? null ?>
-<section class="sp-shell"><?= $v->partial('shop::head', ['title' => $item->name, 'tab' => 'items', 'steamId' => $steamId, 'balance' => $balance, 'owned' => $owned]) ?>
-<div class="sp-shell-body"><div class="row g-4"><div class="col-md-5"><div class="sp-panel text-center py-5"><?= $v->partial('shop::art', ['item' => $item]) ?><div class="sp-tile-type text-muted2 mt-3"><?= $t("shop.type.$item->type") ?></div><div class="sp-display fs-4"><?= $e($item->name) ?></div></div>
+<section class="sp-shell"><?= $v->partial('shop::head', ['title' => $item->name, 'tab' => 'items', 'steamId' => $steamId, 'balance' => $balance, 'owned' => $owned, 'allowsGifts' => $allowsGifts]) ?>
+<div class="sp-shell-body"><div class="row g-4"><div class="col-md-5"><div class="shop-hero tone-<?= $look->category($item->category)['tone'] ?>"><?= $v->partial('shop::art', ['item' => $item, 'look' => $look]) ?><div class="sp-tile-type text-muted2 mt-3"><?= $t("shop.type.$item->type") ?></div><div class="sp-display fs-4"><?= $e($item->name) ?></div></div>
   <div class="mt-3"><?= $v->partial('shop::wait', ['steamId' => $steamId, 'wait' => $wait]) ?></div></div>
 <div class="col-md-7"><dl class="sp-fields mb-3"><dt><?= $t('shop.price') ?></dt><dd><i class="bi bi-coin text-gold"></i> <?= $fmt->number($item->price) ?></dd>
   <dt><?= $t('shop.sellsfor') ?></dt><dd><?= $item->isKept() && $item->canBeSold ? $fmt->number($sellPrice) : $t('shop.cannotsell') ?></dd>

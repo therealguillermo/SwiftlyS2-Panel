@@ -6,7 +6,7 @@ namespace Modules\Shop;
 
 use App\Core\Db\Connection;
 use App\Core\Module\ModuleSettings;
-use App\Core\Support\{Log, Money};
+use App\Core\Support\{Log, Money, SteamId};
 use Throwable;
 
 defined('SP_ROOT') || exit;
@@ -83,14 +83,52 @@ final readonly class Ledger
         return $entries;
     }
 
-    /** @return array{rows: list<Entry>, hasMore: bool} everyone's; counting them all would read the whole table */
-    public function page(string $action, int $page): array
+    /** @return array{purchases: int, spent: int, given: int, web: int} since then, amounts in hundredths of a credit */
+    public function figures(int $since): array
+    {
+        [$q, $web] = [$this->db()->quote(...), self::WEB];
+        $out = ['purchases' => 0, 'spent' => 0, 'given' => 0, 'web' => 0];
+        foreach ($this->isKept() ? $this->db()->all(
+            "SELECT {$q('Action')} AS action, COUNT(*) AS n, SUM({$q('Amount')}) AS amount, SUM(CASE WHEN {$q('PlayerId')} = $web THEN 1 ELSE 0 END) AS web
+               FROM {$q('shopcore_ledger')} WHERE {$q('TimestampUnixSeconds')} > :since GROUP BY {$q('Action')}",
+            ['since' => $since],
+        ) : [] as $r) {
+            $out['web'] += (int) $r['web'];
+            if ($r['action'] === 'purchase') {
+                [$out['purchases'], $out['spent']] = [(int) $r['n'], Money::read($r['amount'])];
+            } elseif ($r['action'] === 'credits_add') {
+                $out['given'] = Money::read($r['amount']);
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param string $query a SteamID, or part of a player's name or an item
+     * @return array{rows: list<Entry>, hasMore: bool} everyone's; counting them all would read the whole table
+     */
+    public function page(string $action, int $page, string $query = '', bool $isWebOnly = false): array
     {
         if (!$this->isKept()) {
             return ['rows' => [], 'hasMore' => false];
         }
-        [$where, $params] = in_array($action, self::ACTIONS, true) ? ["WHERE {$this->db()->quote('Action')} = :action", ['action' => $action]] : ['', []];
-        $rows = $this->rows($where, $params, self::PER_PAGE + 1, max(0, $page - 1) * self::PER_PAGE);
+        $q = $this->db()->quote(...);
+        $only = $params = [];
+        if (in_array($action, self::ACTIONS, true)) {
+            [$only[], $params['action']] = ["{$q('Action')} = :action", $action];
+        }
+        if ($isWebOnly) {
+            $only[] = "{$q('PlayerId')} = " . self::WEB;
+        }
+        $steamId = SteamId::parse($query);
+        if ($steamId !== null) {
+            [$only[], $params['id']] = ["{$q('SteamId')} = :id", (int) $steamId];
+        } elseif ($query !== '') {
+            $only[] = '(' . implode(' OR ', array_map(static fn (string $c): string => "LOWER({$q($c)}) LIKE :$c ESCAPE '!'", ['PlayerName', 'ItemId', 'ItemDisplayName'])) . ')';
+            $params += array_fill_keys(['PlayerName', 'ItemId', 'ItemDisplayName'], '%' . strtr(mb_strtolower($query), ['!' => '!!', '%' => '!%', '_' => '!_']) . '%');
+        }
+        $rows = $this->rows($only === [] ? '' : 'WHERE ' . implode(' AND ', $only), $params, self::PER_PAGE + 1, max(0, $page - 1) * self::PER_PAGE);
 
         return ['rows' => array_slice($rows, 0, self::PER_PAGE), 'hasMore' => count($rows) > self::PER_PAGE];
     }

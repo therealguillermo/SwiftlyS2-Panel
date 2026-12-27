@@ -7,8 +7,9 @@ namespace Modules\Shop;
 use App\Controllers\{Controller, PlayerController};
 use App\Core\Http\{HttpException, Request, Response};
 use App\Core\I18n\Translator;
-use App\Core\Module\Hooks;
-use App\Core\Support\{Money, SteamId};
+use App\Core\Module\{Figure, Hooks};
+use App\Core\Site\{UploadException, Uploads};
+use App\Core\Support\{Cache, Money, SteamId};
 use InvalidArgumentException;
 
 defined('SP_ROOT') || exit;
@@ -22,7 +23,18 @@ final class StaffController extends Controller
         $page = max(1, min(10_000, (int) $request->query('page')));
         $ledger = $this->c->get(Ledger::class);
 
-        return $this->view('shop::ledger', $ledger->page($action, $page) + ['action' => $action, 'page' => $page, 'isKept' => $ledger->isKept()]);
+        $query = mb_substr(trim($request->query('q')), 0, 64);
+        $isWebOnly = $request->query('web') === '1';
+        $day = $this->c->get(Cache::class)->remember('shop.day', 60, static fn (): array => $ledger->figures(time() - 86_400));
+        $figure = static fn (string $key, string $icon, string $tone): array => [new Figure("shop.$key", "shop.day.$key", static fn (): int => 0, $icon, $tone), in_array($key, ['spent', 'given'], true) ? intdiv($day[$key], 100) : $day[$key], null];
+
+        return $this->view('shop::ledger', $ledger->page($action, $page, $query, $isWebOnly) + [
+            'action' => $action,
+            'page' => $page,
+            'filter' => array_filter(['q' => $query, 'web' => $isWebOnly ? '1' : '']),
+            'figures' => $ledger->isKept() ? [$figure('purchases', 'cart-fill', 'accent'), $figure('spent', 'coin', 'danger'), $figure('given', 'coin', 'gold'), $figure('web', 'globe2', 'info')] : [],
+            'isKept' => $ledger->isKept(),
+        ]);
     }
 
     public function adjust(Request $request): Response
@@ -69,6 +81,7 @@ final class StaffController extends Controller
         return $this->view('shop::catalog', [
             'sources' => $catalog->sources(),
             'items' => $catalog->items(),
+            'look' => $this->c->get(Look::class),
             'problems' => $catalog->problems(),
             'module' => $module,
             'config' => $config,
@@ -94,6 +107,50 @@ final class StaffController extends Controller
         $this->audit($request, 'shop.catalog', 'module', $module, ['do' => $request->post('do') ?: 'import', 'before' => $before, 'items' => count($catalog->items())]);
 
         return $this->to('shop.catalog', flash: 'Saved. The shop has ' . count($catalog->items()) . ' items.');
+    }
+
+    public function saveLook(Request $request): Response
+    {
+        $look = $this->c->get(Look::class);
+        $known = array_flip(array_column($this->c->get(Catalog::class)->items(), 'category'));
+        $before = $after = [];
+        foreach (array_intersect_key($request->postArray('look'), $known) as $name => $sent) {
+            $icon = is_array($sent) && is_string($sent['icon'] ?? null) ? trim($sent['icon']) : '';
+            $tone = is_array($sent) && is_string($sent['tone'] ?? null) ? $sent['tone'] : '';
+            if (!Look::isIcon($icon) || !in_array($tone, Look::TONES, true)) {
+                return $this->to('shop.catalog', flash: "The icon of $name is not a name from icons.getbootstrap.com, such as gem.", tone: 'danger');
+            }
+            $before[(string) $name] = $look->category((string) $name);
+            $after[(string) $name] = ['icon' => $icon, 'tone' => $tone];
+        }
+        $look->saveCategories($after);
+        $this->audit($request, 'shop.look', 'shop', 'categories', ['before' => $before, 'after' => $after]);
+
+        return $this->to('shop.catalog', flash: 'The look of the shop is saved.');
+    }
+
+    public function picture(Request $request): Response
+    {
+        $id = Catalog::id($request->post('id'));
+        $look = $this->c->get(Look::class);
+        $uploads = $this->c->get(Uploads::class);
+        $pictures = $look->pictures();
+        $old = $pictures[$id] ?? '';
+        $isDelete = $request->post('do') === 'delete';
+        $file = $request->file('picture');
+        if (!$isDelete && ($file === null || $this->c->get(Catalog::class)->item($id) === null)) {
+            return $this->to('shop.catalog', flash: 'Choose an item and a picture.', tone: 'danger');
+        }
+        try {
+            $new = $isDelete || $file === null ? '' : $uploads->store($file, 'shop', 640);
+        } catch (UploadException $e) {
+            return $this->to('shop.catalog', flash: $e->getMessage(), tone: 'danger');
+        }
+        $look->savePictures(array_filter([$id => $new] + $pictures, static fn (string $p): bool => $p !== ''));
+        $uploads->remove($old);
+        $this->audit($request, $isDelete ? 'shop.picture.delete' : 'shop.picture.update', 'item', $id, ['before' => $old, 'after' => $new]);
+
+        return $this->to('shop.catalog', flash: $isDelete ? 'The picture is removed.' : 'The item has its picture.');
     }
 
     private function player(Request $request): string

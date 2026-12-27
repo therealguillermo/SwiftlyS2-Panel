@@ -1,7 +1,7 @@
 {
   "id": "shop",
   "name": "Shop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "ShopCore on the web: players buy, sell and gift while they are off the servers; staff manage credits and items and see the history.",
   "icon": "cart-fill",
   "requires": { "panel": ">=0.1", "php": ">=8.3", "services": ["credits"] },
@@ -20,7 +20,7 @@
     "shop.ledger.view": "See everyone's items and shop history",
     "shop.credits.manage": "Give credits, and remove them while the player is offline",
     "shop.items.manage": "Grant and revoke items while the player is offline",
-    "shop.catalog": "Update the shop's items from the module configs"
+    "shop.catalog": "Update the shop's items from the module configs, and their icons and pictures"
   },
   "settings": {
     "config": { "type": "json", "default": [], "label": "ShopCore's shopcore.jsonc", "help": "Paste it so that the website keeps the same wallet, refunds and gift rules. Empty: ShopCore's defaults." },

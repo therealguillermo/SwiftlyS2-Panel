@@ -124,12 +124,14 @@ final class ShopController extends Controller
         return preg_match('/^[1-9]\d{0,8}$/D', trim($text)) === 1 ? (int) trim($text) : null;
     }
 
-    /** @return array{steamId: ?string, balance: ?string, owned: array<array-key, Owned>, wait: ?Refused} what every page of the shop shows about the player */
+    /** @return array{look: Look, allowsGifts: bool, steamId: ?string, balance: ?string, owned: array<array-key, Owned>, wait: ?Refused} what every page of the shop shows about the player */
     private function common(): array
     {
         $steamId = $this->user()->can(self::USE) ? $this->user()->steamId : null;
 
         return [
+            'look' => $this->c->get(Look::class),
+            'allowsGifts' => $this->c->get(Rules::class)->allowsGifts,
             'steamId' => $steamId,
             'balance' => $steamId === null ? null : Money::format($this->shop()->credits($steamId)),
             'owned' => $steamId === null ? [] : $this->c->get(Inventory::class)->of($steamId),
