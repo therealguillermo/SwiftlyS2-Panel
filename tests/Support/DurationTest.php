@@ -20,6 +20,16 @@ final class DurationTest extends TestCase
         }
     }
 
+    public function testALengthIsTypedAsInTheGame(): void
+    {
+        foreach ([['0', 0], ['30m', 1_800_000], [' 1D 12h ', 129_600_000], ['1d12h', 129_600_000], ['2w', 1_209_600_000], ['365000d', 31_536_000_000_000]] as [$text, $ms]) {
+            self::assertSame($ms, Duration::parse($text), $text);
+        }
+        foreach (['', '30', '0m', '-5m', '1y', 'm', '365001d', '1.5h', "30m\n1"] as $text) {
+            self::assertNull(Duration::parse($text), $text);
+        }
+    }
+
     public function testPlaytimeReadsAsRanksWritesIt(): void
     {
         foreach ([[363_000 + 1_800, '4d 5h 20m'], [19_800, '5h 30m'], [1_859, '30m'], [0, '0m'], [86_400, '1d 0h 0m']] as [$seconds, $text]) {
@@ -33,6 +43,12 @@ final class DurationTest extends TestCase
         self::assertSame(['0%', '33.3%', '50%'], [$fmt->percent(3, 0), $fmt->percent(1, 3), $fmt->percent(1, 2)]);
         self::assertSame(['7.00', '1.33'], [$fmt->kd(7, 0), $fmt->kd(4, 3)]);
         self::assertSame('2027-01-01 02:00', $fmt->date(1_798_761_600_000));
+    }
+
+    public function testAnAddressIsTakenWithoutItsPort(): void
+    {
+        self::assertSame(['1.2.3.4', '1.2.3.4', '::1', '::1'], [Ip::parse(' 1.2.3.4 '), Ip::parse('1.2.3.4:27005'), Ip::parse('::1'), Ip::parse('[::1]:27005')]);
+        self::assertSame([null, null, null], [Ip::parse('1.2.3'), Ip::parse('76561198000000001'), Ip::parse('')]);
     }
 
     public function testAMaskedAddressKeepsOnlyItsNetwork(): void

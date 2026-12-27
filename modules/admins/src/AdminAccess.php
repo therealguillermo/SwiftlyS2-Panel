@@ -62,10 +62,12 @@ final class AdminAccess
         return $this->admins;
     }
 
-    /** An admin somewhere, whichever server the website goes by. */
-    public function isAdmin(string $steamId): bool
+    /** An admin somewhere, whichever server the website goes by, or on one server. */
+    public function isAdmin(string $steamId, ?string $server = null): bool
     {
-        return ($this->admins()[$steamId]['servers'] ?? []) !== [];
+        $servers = $this->admins()[$steamId]['servers'] ?? [];
+
+        return $server === null ? $servers !== [] : in_array(self::fold($server), array_map(self::fold(...), $servers), true);
     }
 
     /** @return list<string> the groups that add something to this admin on the servers that count here */
@@ -85,12 +87,39 @@ final class AdminAccess
         return array_values(array_unique(array_merge($this->admins()[$steamId]['permissions'], ...array_column($this->applying($steamId, $scope), 'permissions'))));
     }
 
-    /** The highest they reach on any of their servers. */
-    public function immunity(string $steamId): int
+    /** The highest they reach on any of their servers, or what they have on one. Whoever is no admin there has none. */
+    public function immunity(string $steamId, ?string $server = null): int
     {
-        $admin = $this->admins()[$steamId];
+        $admin = $this->isAdmin($steamId, $server) ? $this->admins()[$steamId] : null;
+        if ($admin === null) {
+            return 0;
+        }
+        $scope = array_map(self::fold(...), $server === null ? $admin['servers'] : [$server]);
 
-        return max([$admin['immunity'], ...array_column($this->applying($steamId, array_map(self::fold(...), $admin['servers'])), 'immunity')]);
+        return max([$admin['immunity'], ...array_column($this->applying($steamId, $scope), 'immunity')]);
+    }
+
+    /**
+     * The plugin's CanTarget, with its ImmunityMode mirrored in the settings: everyone may act on themselves and on
+     * whoever is no admin there.
+     *
+     * @param ?string $server a GUID; null for all of them, where each side's highest immunity counts
+     */
+    public function canTarget(string $admin, string $target, ?string $server): bool
+    {
+        return $admin === $target || !$this->isAdmin($target, $server) || $this->outranks($this->immunity($admin, $server), $this->immunity($target, $server));
+    }
+
+    /** By ImmunityMode; one the plugin does not know lets nobody through, as there. */
+    public function outranks(int $own, int $other): bool
+    {
+        return match ($this->settings->int('immunityMode')) {
+            0 => true,
+            1 => $own >= $other,
+            2 => $own > $other,
+            3 => $own > $other || ($own === 0 && $other === 0),
+            default => false,
+        };
     }
 
     /** @return list<array{steamId: string, name: string, admin: string, createdAt: int}> */
