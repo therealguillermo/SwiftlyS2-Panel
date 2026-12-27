@@ -1,0 +1,8 @@
+{
+  "weaponskins.skins": "Skins",
+  "weaponskins.catalog.title": "Item catalog", "weaponskins.catalog.note": "Names, rarities and image addresses of the game's items. Update it after a game update brings new ones; what players have chosen is not touched.",
+  "weaponskins.catalog.source": "Source", "weaponskins.catalog.list": "List", "weaponskins.catalog.items": "Items", "weaponskins.catalog.updated": "Updated", "weaponskins.catalog.ago": "{ago} ago", "weaponskins.catalog.never": "never", "weaponskins.catalog.update": "Update", "weaponskins.catalog.all": "Update everything", "weaponskins.catalog.busy": "Downloading…", "weaponskins.catalog.failed": "Failed",
+  "weaponskins.catalog.done": "The list is updated: {count} items.",
+  "weaponskins.kind.weapons": "Weapons, knives and gloves", "weaponskins.kind.finishes": "Finishes", "weaponskins.kind.stickers": "Stickers", "weaponskins.kind.charms": "Charms", "weaponskins.kind.agents": "Agents", "weaponskins.kind.patches": "Patches", "weaponskins.kind.music": "Music kits", "weaponskins.kind.graffiti": "Graffiti", "weaponskins.kind.pins": "Pins",
+  "weaponskins.items": "Item permissions", "weaponskins.items.note": "from the config.jsonc pasted in the module's settings", "weaponskins.items.everyone": "Everyone", "weaponskins.items.nobody": "Nobody"
+}

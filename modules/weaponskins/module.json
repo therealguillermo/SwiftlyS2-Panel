@@ -1,0 +1,36 @@
+{
+  "id": "weaponskins",
+  "name": "WeaponSkins",
+  "version": "0.1.0",
+  "description": "Skin changer on the tables of the WeaponSkins plugin: weapons, knives, gloves, agents, music kits, graffiti and pins, with the plugin's item permissions.",
+  "icon": "crosshair",
+  "requires": { "panel": ">=0.1", "php": ">=8.3", "modules": [] },
+  "plugin": {
+    "name": "WeaponSkins",
+    "ledger": "__weaponskins_version_info",
+    "minVersion": 7,
+    "tables": {
+      "wp_player_skins": ["steamid", "weapon_team", "weapon_defindex", "weapon_paint_id", "weapon_wear", "weapon_seed", "weapon_nametag", "weapon_stattrak", "weapon_stattrak_count", "weapon_sticker_0", "weapon_sticker_1", "weapon_sticker_2", "weapon_sticker_3", "weapon_sticker_4", "weapon_sticker_5", "weapon_keychain"],
+      "wp_player_knife": ["steamid", "weapon_team", "knife"],
+      "wp_player_gloves": ["steamid", "weapon_team", "weapon_defindex"],
+      "wp_player_agents": ["steamid", "weapon_team", "agent_index"],
+      "wp_player_agent_patches": ["steamid", "weapon_team", "slot", "patch_id"],
+      "wp_player_music": ["steamid", "weapon_team", "music_id"],
+      "wp_player_pins": ["steamid", "weapon_team", "id"],
+      "wp_player_graffiti": ["steamid", "graffiti_id", "tint_id"]
+    }
+  },
+  "connections": { "weaponskins": { "default": "weaponskins", "label": "WeaponSkins database" } },
+  "permissions": {
+    "weaponskins.use": "Use the skin changer",
+    "weaponskins.catalog": "Update the item catalog"
+  },
+  "settings": {
+    "config": { "type": "json", "default": [], "label": "The plugin's config.jsonc", "help": "Paste addons/swiftlys2/configs/plugins/WeaponSkins/config.jsonc (WeaponSkins 0.11 or later). Its ItemPermissions then hold on the website too. Empty: everyone may choose everything, and the game still hides what a player may not use." },
+    "catalog": { "type": "string", "default": "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en", "pattern": "^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~-]+)*$", "label": "Item catalog", "help": "Where Admin -> Skins downloads names and images from. The last part is the language." }
+  },
+  "nav": [
+    { "area": "admin", "label": "weaponskins.skins", "route": "weaponskins.catalog", "icon": "crosshair", "weight": 30, "permission": "weaponskins.catalog" }
+  ],
+  "entry": "Modules\\WeaponSkins\\Module"
+}
