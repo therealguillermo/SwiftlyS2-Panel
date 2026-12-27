@@ -1,0 +1,16 @@
+# nginx ignores .htaccess: put this in the server block, and adjust the PHP socket.
+index index.php;
+
+location ~ ^/(app|config|storage|tests|vendor|docs|design)(/|$) { return 403; }
+location ~ ^/modules/[^/]+/(?!public/)                          { return 403; }
+location ~ /\.(?!well-known/)                                   { return 403; }
+location ~ ^/uploads/.*\.(php\d?|phtml|phar)$                   { return 403; }
+
+location / { try_files $uri /index.php$is_args$args; }
+
+location ~ ^/(index|cron|install/index)\.php$ {
+    include fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+    fastcgi_pass unix:/run/php/php-fpm.sock;
+}
+location ~ \.php$ { return 403; }

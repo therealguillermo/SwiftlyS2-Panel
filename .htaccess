@@ -1,0 +1,26 @@
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Private folders, for hosts that ignore the .htaccess inside them
+    RewriteRule ^(app|config|storage|tests|vendor|docs|design)(/|$) - [F,L]
+    # Of a module, only public/ is served
+    RewriteRule ^modules/[^/]+/(?!public/) - [F,L]
+    RewriteRule (^|/)\.(?!well-known/) - [F,L]
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+<FilesMatch "^(composer\.(json|lock)|phpunit\.xml|phpstan\.neon|nginx\.conf\.example)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    <FilesMatch "\.(css|js|woff2?|svg|png|webp|jpg)$">
+        Header set Cache-Control "public, max-age=604800"
+    </FilesMatch>
+</IfModule>
