@@ -38,7 +38,7 @@ $held = $role->panel ?? []; $known = []; $ro = $editable ? '' : ' disabled'; ?>
 </form>
 <?php if ($editable && $role !== null && !$role->isSystem): ?><form method="post" id="delete-role" data-confirm="<?= $t('roles.delete.confirm', ['name' => $role->name]) ?>" action="<?= $e($url('admin.roles.delete')) ?>"><?= $csrf() ?><input type="hidden" name="id" value="<?= $role->id ?>"></form><?php endif ?>
 <h2 class="sp-section-title mt-4"><?= $t('roles.tester') ?> <small><?= $t('roles.tester.note') ?></small></h2>
-<form method="get" class="sp-panel" action="<?= $e($url('admin.roles')) ?>"><?php if (str_contains($url('admin.roles'), 'index.php')): ?><input type="hidden" name="r" value="/admin/roles"><?php endif ?><input type="hidden" name="role" value="<?= $role?->id ?>">
+<?= $getForm('admin.roles', [], 'sp-panel') ?><input type="hidden" name="role" value="<?= $role?->id ?>">
   <div class="input-group"><input class="form-control mono" name="test" aria-label="SteamID" placeholder="76561198…" value="<?= $e($tested) ?>"><button class="btn btn-primary"><?= $t('roles.test') ?></button></div>
   <?php if ($tester !== null): ?><div class="mt-3 d-flex flex-wrap gap-2"><?php foreach ($tester['roles'] as $r): ?><span class="sp-badge role-<?= $r->id ?> role-name"><?= $e($r->name) ?></span><?php endforeach ?></div>
     <div class="mono fs-8 text-muted2 mt-2"><?= $e(implode(', ', array_unique(array_merge(...array_map(fn ($r) => $r->panel, $tester['roles']))))) ?></div>

@@ -7,6 +7,8 @@ namespace App\Core\View;
 use App\Core\Auth\Authenticator;
 use App\Core\Http\Router;
 use App\Core\Module\{Hooks, ModuleManager, NavEntry, Panel};
+use App\Core\Support\Log;
+use Throwable;
 
 defined('SP_ROOT') || exit;
 
@@ -19,6 +21,8 @@ final readonly class Chrome
         private Layout $layout,
         private Router $router,
         private Authenticator $auth,
+        private Engine $views,
+        private Log $log,
     ) {
     }
 
@@ -87,6 +91,26 @@ final readonly class Chrome
         $spans = Layout::spans(array_column($panels, 'size'));
 
         return array_map(static fn (Panel $p, int $i): array => [$p, $spans[$i]], $panels, array_keys($panels));
+    }
+
+    /** A panel that fails says so in its own place; the rest of the page goes on without it. */
+    public function render(Panel $panel): Raw
+    {
+        try {
+            return ($panel->render)();
+        } catch (Throwable $e) {
+            $this->log->error("panel $panel->id", $e);
+
+            return $this->views->partial('partials/unavailable', ['label' => $panel->label]);
+        }
+    }
+
+    /** The first tab of a player's page, made of the profile.overview panels; null when no module adds one. */
+    public function overview(string $steamId): ?Panel
+    {
+        $panels = $this->panels('profile.overview', $steamId);
+
+        return $panels === [] ? null : new Panel('overview', 'player.overview', fn (): Raw => $this->views->partial('partials/panels', ['panels' => $panels]));
     }
 
     /** @return list<Panel> */

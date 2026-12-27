@@ -2,7 +2,7 @@
 $icon = ['ok' => 'check-circle-fill text-success2', 'warn' => 'exclamation-triangle-fill text-gold', 'fail' => 'x-octagon-fill text-danger2'] ?>
 <div class="row g-4">
 <?php foreach ($panels as [$panel, $span]): ?>
-  <div class="col-12<?= $span < 12 ? " col-xl-$span" : '' ?>"><?= ($panel->render)() ?></div>
+  <div class="col-12<?= $span < 12 ? " col-xl-$span" : '' ?>"><?= $chrome->render($panel) ?></div>
 <?php endforeach ?>
 <?php if ($checks !== []): ?>
   <div class="col-lg-6"><h2 class="sp-section-title"><?= $t('dashboard.checks') ?></h2><div class="sp-panel">

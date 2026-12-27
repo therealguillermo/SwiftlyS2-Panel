@@ -34,5 +34,11 @@
   "layout.nav.top": "Top bar", "layout.nav.left": "Side bar, left", "layout.nav.right": "Side bar, right",
   "layout.width": "Content width", "layout.width.fixed": "Centred", "layout.width.fixed.note": "At most 1,360 px wide", "layout.width.fluid": "Full width", "layout.width.fluid.note": "Edge to edge",
   "layout.menu": "Menu order", "layout.menu.note": "drag, or use the arrows; Admin always comes last", "layout.panels.note": "a wide panel next to a narrow one share a row",
-  "layout.group.landing": "Landing page", "layout.size.wide": "Wide", "layout.size.narrow": "Narrow", "layout.size.full": "Full width", "layout.up": "Move {name} up", "layout.down": "Move {name} down"
+  "layout.group.landing": "Landing page", "layout.size.wide": "Wide", "layout.size.narrow": "Narrow", "layout.size.full": "Full width", "layout.up": "Move {name} up", "layout.down": "Move {name} down",
+  "layout.group.tabs": "Player page: tabs", "layout.group.overview": "Player page: overview",
+  "players.search": "Find a player", "players.title": "Players", "players.matching": "Players matching “{query}”",
+  "players.none": "No player found. A SteamID64, STEAM_0:… or [U:1:…] also works.", "players.short": "Type at least two characters, or a SteamID.", "players.incomplete": "One source did not answer, so players may be missing.",
+  "player.title": "Player", "player.you": "you", "player.overview": "Overview", "player.steam": "Steam profile", "player.copy": "Copy", "player.nothing": "No enabled module knows anything about this player.",
+  "hero.profile": "My profile", "hero.play": "Play now",
+  "unavailable.title": "{label} is unavailable", "unavailable.note": "Its database did not answer. Nothing is lost; try again in a minute."
 }
