@@ -5,29 +5,42 @@ declare(strict_types=1);
 namespace Tests\View;
 
 use PHPUnit\Framework\TestCase;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
-use SplFileInfo;
 
 final class TranslationsTest extends TestCase
 {
+    /** @return array<string, string> file => its source, for the templates of the core and of every module */
+    private function templates(): array
+    {
+        $files = [];
+        foreach (['app/views/*.php', 'app/views/*/*.php', 'modules/*/views/*.php'] as $pattern) {
+            array_push($files, ...(glob(SP_ROOT . "/$pattern") ?: []));
+        }
+
+        return array_combine($files, array_map(static fn (string $f): string => (string) file_get_contents($f), $files));
+    }
+
+    /** @return array<string, string> */
+    private function english(string $folder): array
+    {
+        return json_decode((string) file_get_contents("$folder/en.json"), true, flags: JSON_THROW_ON_ERROR);
+    }
+
     public function testEveryKeyATemplateUsesHasEnglishText(): void
     {
-        $english = json_decode((string) file_get_contents(SP_ROOT . '/app/lang/en.json'), true, flags: JSON_THROW_ON_ERROR);
+        $core = $this->english(SP_ROOT . '/app/lang');
         $missing = [];
-        /** @var SplFileInfo $file */
-        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(SP_ROOT . '/app/views', RecursiveDirectoryIterator::SKIP_DOTS)) as $file) {
-            preg_match_all('/\$t\(\'([a-z.]+)\'/', (string) file_get_contents($file->getPathname()), $m);
-            $missing = [...$missing, ...array_diff($m[1], array_keys($english))];
+        foreach ($this->templates() as $file => $source) {
+            $module = preg_match('#^(.*/modules/[a-z0-9]+)/#', $file, $m) ? $this->english("$m[1]/lang") : [];
+            preg_match_all('/\$t\(\'([a-z0-9.]+)\'/', $source, $m);
+            $missing = [...$missing, ...array_diff($m[1], array_keys($core + $module))];
         }
         self::assertSame([], $missing);
     }
 
     public function testNoTemplateNeedsAnInlineStyleOrScript(): void
     {
-        /** @var SplFileInfo $file */
-        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(SP_ROOT . '/app/views', RecursiveDirectoryIterator::SKIP_DOTS)) as $file) {
-            self::assertDoesNotMatchRegularExpression('/\sstyle="|<style|<script(?![^>]*\ssrc=)|\son[a-z]+="/', (string) file_get_contents($file->getPathname()), $file->getFilename());
+        foreach ($this->templates() as $file => $source) {
+            self::assertDoesNotMatchRegularExpression('/\sstyle="|<style|<script(?![^>]*\ssrc=)|\son[a-z]+="/', $source, $file);
         }
     }
 }

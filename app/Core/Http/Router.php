@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Http;
 
+use App\Core\View\Raw;
 use Closure;
 use InvalidArgumentException;
 
@@ -86,6 +87,21 @@ final class Router
         }
 
         return $this->base . $path . ($query === [] ? '' : '?' . http_build_query($query));
+    }
+
+    /**
+     * The opening tag of a GET form. Browsers drop the query of its action, so without rewriting the route has to be a field.
+     *
+     * @param array<string, string|int> $params
+     */
+    public function getForm(string $name, array $params = [], string $class = ''): Raw
+    {
+        $e = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
+        [$action, $query] = explode('?', $this->url($name, $params), 2) + [1 => ''];
+        parse_str($query, $fields);
+        $route = is_string($fields['r'] ?? null) ? '<input type="hidden" name="r" value="' . $e($fields['r']) . '">' : '';
+
+        return new Raw('<form method="get" action="' . $e($action) . '" class="' . $e($class) . '">' . $route);
     }
 
     /** A file on disk, which never goes through index.php. */

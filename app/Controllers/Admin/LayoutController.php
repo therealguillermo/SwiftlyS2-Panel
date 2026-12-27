@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers\Admin;
 
-use App\Controllers\{Controller, HomeController};
+use App\Controllers\{Controller, HomeController, PlayerController};
 use App\Core\Http\{Request, Response};
 use App\Core\Module\Hooks;
 use App\Core\View\{Chrome, Engine, Layout};
@@ -13,17 +13,27 @@ defined('SP_ROOT') || exit;
 
 final class LayoutController extends Controller
 {
-    /** The groups whose panels do not depend on a player. Profile groups join them with the player page. */
-    private const array GROUPS = [HomeController::GROUP => 'layout.group.landing'];
+    private const array GROUPS = [
+        HomeController::GROUP => 'layout.group.landing',
+        PlayerController::TABS => 'layout.group.tabs',
+        PlayerController::OVERVIEW => 'layout.group.overview',
+    ];
+
+    /** Panels are only listed here and never rendered, so which player they are for does not matter. */
+    private const string ANYONE = '76561197960265729';
 
     public function show(): Response
     {
         HomeController::addHero($this->c->get(Hooks::class), $this->c->get(Engine::class));
         $layout = $this->c->get(Layout::class);
         $chrome = $this->c->get(Chrome::class);
+        $this->c->get(Hooks::class)->on(PlayerController::TABS, static fn (string $id) => $chrome->overview($id), 0);
         $groups = [];
         foreach (self::GROUPS as $group => $label) {
-            $groups[$group] = ['label' => $label, 'panels' => $layout->arrange($group, $chrome->allPanels($group))];
+            $panels = $layout->arrange($group, $chrome->allPanels($group, ...($group === HomeController::GROUP ? [] : [self::ANYONE])));
+            if ($panels !== []) {
+                $groups[$group] = ['label' => $label, 'panels' => $panels];
+            }
         }
 
         return $this->view('admin/layout', [

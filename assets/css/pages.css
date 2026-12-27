@@ -1,0 +1,8 @@
+/* Public pages: the mockups' <style> blocks, and what a strict CSP makes their style="" attributes into. */
+svg.sp-meter { display: block; width: 100%; }
+svg.sp-meter rect { transition: width var(--sp-med); }
+svg.sp-meter rect:not([fill]) { fill: var(--hue); }
+.sp-grid-300 { --min: 300px; }
+.sp-player-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.25rem; align-items: center; }
+.sp-stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; }
+@media (max-width: 767.98px) { .sp-player-head { grid-template-columns: 1fr; } .sp-topbar .sp-search { display: none; } }
