@@ -161,6 +161,7 @@ final class WeaponSkinsTest extends PluginTestCase
         yield 'wear that is no number' => [['wear' => ''], 'weaponskins.error.wear'];
         yield 'seed' => [['seed' => '1000'], 'weaponskins.error.seed'];
         yield 'long tag' => [['nametag' => str_repeat('ä', 33)], 'weaponskins.error.nametag'];
+        yield 'tag with emoji' => [['nametag' => 'Rosie 🌹'], 'weaponskins.error.emoji'];
         yield 'tag that is not UTF-8' => [['nametag' => "\xff"], 'weaponskins.error.nametag'];
         yield 'kills' => [['kills' => '-1'], 'weaponskins.error.kills'];
         yield 'finish of another weapon' => [['paint' => 38], 'weaponskins.error.finish'];
