@@ -130,4 +130,26 @@ final class AdminsTest extends PluginTestCase
         self::assertEquals([self::PLAYER => 'New', self::OTHER => 'oldXname'], $sessions->names([self::PLAYER, self::OTHER, '76561198000000009']));
         self::assertSame([true, false], array_column($sessions->ofPlayer(self::PLAYER), 'online'));
     }
+
+    #[DataProvider('databases')]
+    public function testImmunityIsComparedAsThePluginDoes(string $uri): void
+    {
+        $settings = $this->pluginModule($uri, 'admins', 'admins', 'admins');
+        $db = $settings->connection('admins');
+        $db->insert('groups', ['Name' => 'Senior', 'Permissions' => '[]', 'Servers' => '["awp"]', 'Immunity' => 60]);
+        $admin = static fn (string $id, int $immunity, string $groups, string $servers) => $db->insert('admins', ['SteamId64' => (int) $id, 'Username' => $id, 'Permissions' => '[]', 'Groups' => $groups, 'Immunity' => $immunity, 'Servers' => $servers]);
+        $admin(self::PLAYER, 50, '["senior"]', '["AWP","dm"]');
+        $admin(self::OTHER, 50, '[]', '["awp","dm"]');
+        $admin('76561198000000003', 0, '[]', '["dm"]');
+        $access = new AdminAccess($settings);
+        self::assertSame([60, 60, 50, 0], [$access->immunity(self::PLAYER), $access->immunity(self::PLAYER, 'awp'), $access->immunity(self::PLAYER, 'dm'), $access->immunity(self::PLAYER, 'elsewhere')]);
+        $can = static fn (string $a, string $b, ?string $server): bool => $access->canTarget($a, $b, $server);
+        $third = '76561198000000003';
+        self::assertSame([true, false, true, true], [$can(self::PLAYER, self::OTHER, 'awp'), $can(self::OTHER, self::PLAYER, 'awp'), $can(self::OTHER, self::PLAYER, 'dm'), $can('76561198000000009', self::PLAYER, 'elsewhere')]);
+        self::assertFalse($can(self::OTHER, self::PLAYER, null), 'A global one goes by the highest of each');
+        foreach ([[0, true, true], [2, false, false], [3, false, true]] as [$mode, $equal, $zero]) {
+            $settings->save(['immunityMode' => $mode]);
+            self::assertSame([true, $equal, $zero], [$can(self::OTHER, self::OTHER, 'dm'), $can(self::PLAYER, self::OTHER, 'dm'), $can('76561198000000009', $third, 'dm')], "mode $mode");
+        }
+    }
 }

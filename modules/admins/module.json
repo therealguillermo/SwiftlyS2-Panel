@@ -28,7 +28,8 @@
   "settings": {
     "public": { "type": "bool", "default": true, "label": "Everyone may see the punishments", "help": "Off: only staff see the pages, the landing panel and the tab on a player's page." },
     "showStaff": { "type": "bool", "default": true, "label": "Mark staff on their player page" },
-    "gameServer": { "type": "string", "default": "", "pattern": "^[A-Za-z0-9-]{0,255}$", "label": "Server whose admins count on the website", "help": "Its GUID, from data/Admins/server_id.txt. Empty: an admin of any server counts. Used for automatic roles and for game permissions such as vip." }
+    "gameServer": { "type": "string", "default": "", "pattern": "^[A-Za-z0-9-]{0,255}$", "label": "Server whose admins count on the website", "help": "Its GUID, from data/Admins/server_id.txt. Empty: an admin of any server counts. Used for automatic roles and for game permissions such as vip." },
+    "immunityMode": { "type": "int", "default": 1, "pattern": "^[0-3]$", "label": "ImmunityMode", "help": "As in the plugin's config. 0: ignored. 1: staff may act on admins with immunity up to their own. 2: only on lower. 3: as 2, but two admins without any may act on each other." }
   },
   "nav": [{ "area": "admin", "label": "admins.admins", "route": "admins.list", "icon": "shield-fill-check", "weight": 10, "permission": "admins.admins.manage" }],
   "entry": "Modules\\Admins\\Module"

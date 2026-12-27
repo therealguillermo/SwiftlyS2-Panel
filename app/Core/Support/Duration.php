@@ -24,6 +24,30 @@ final class Duration
         return $parts === [] ? '0s' : implode(' ', array_slice($parts, 0, 2));
     }
 
+    /**
+     * A typed length as the plugins' commands take it: 30m, 12h, 7d, 1d 12h; 0 is permanent. Up to 1000 years, past
+     * which the plugins cannot show the end as a date.
+     *
+     * @return ?int milliseconds; null when it is not a length
+     */
+    public static function parse(string $text): ?int
+    {
+        $text = strtolower(trim($text));
+        if ($text === '0') {
+            return 0;
+        }
+        if (!preg_match('/^(\d{1,9}\s*[smhdw]\s*)+$/D', $text)) {
+            return null;
+        }
+        preg_match_all('/(\d+)\s*([smhdw])/', $text, $parts, PREG_SET_ORDER);
+        $seconds = 0;
+        foreach ($parts as [, $count, $unit]) {
+            $seconds += (int) $count * ['s' => 1, 'm' => 60, 'h' => 3600, 'd' => 86400, 'w' => 604_800][$unit];
+        }
+
+        return $seconds > 0 && $seconds <= 365 * 1000 * 86400 ? $seconds * 1000 : null;
+    }
+
     /** Ranks' PlaytimeFormatter: 4d 5h 30m, 5h 30m or 30m. */
     public static function playtime(int $seconds): string
     {
