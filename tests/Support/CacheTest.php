@@ -49,6 +49,19 @@ final class CacheTest extends TestCase
         }
     }
 
+    public function testWhatNobodyReadsIsCleared(): void
+    {
+        $cache = new Cache($this->folder);
+        $cache->remember('old', 60, static fn (): int => 1);
+        foreach (glob("$this->folder/*") ?: [] as $file) {
+            touch($file, time() - 90_000);
+        }
+        $cache->remember('new', 60, static fn (): int => 2);
+        $cache->sweep();
+        self::assertSame([null, 2], [$cache->last('old'), $cache->last('new')]);
+        self::assertCount(2, glob("$this->folder/*") ?: [], 'The new value and its lock');
+    }
+
     public function testADamagedFileOrAReadOnlyFolderOnlyCostsTime(): void
     {
         $cache = new Cache($this->folder);

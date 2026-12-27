@@ -12,6 +12,8 @@ defined('SP_ROOT') || exit;
 /** storage/logs/panel-YYYY-MM-DD.log, which no visitor can read. */
 final readonly class Log
 {
+    private const int KEEP_DAYS = 30;
+
     public function __construct(private string $folder)
     {
     }
@@ -31,8 +33,22 @@ final readonly class Log
     {
         // One entry, one line: a player's name cannot forge another.
         $line = sprintf("%s %s [%s] %s\n", gmdate('Y-m-d\TH:i:s\Z'), $level, $where, preg_replace('/\s+/', ' ', $message));
-        if (@file_put_contents("$this->folder/panel-" . gmdate('Y-m-d') . '.log', $line, FILE_APPEND | LOCK_EX) === false) {
+        $file = "$this->folder/panel-" . gmdate('Y-m-d') . '.log';
+        $isNew = !is_file($file);
+        if (@file_put_contents($file, $line, FILE_APPEND | LOCK_EX) === false) {
             error_log("SwiftlyS2 Panel: $line");
+        } elseif ($isNew) {
+            $this->rotate();
+        }
+    }
+
+    private function rotate(): void
+    {
+        $oldest = 'panel-' . gmdate('Y-m-d', time() - self::KEEP_DAYS * 86_400) . '.log';
+        foreach (glob("$this->folder/panel-????-??-??.log") ?: [] as $file) {
+            if (basename($file) < $oldest) {
+                @unlink($file);
+            }
         }
     }
 }
