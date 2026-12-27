@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Modules;
 
 use App\Core\Db\Connection;
+use App\Core\Module\ModuleSettings;
 use App\Core\Support\Time;
-use Modules\Admins\{AdminAccess, Punishment, Punishments, Sessions};
+use InvalidArgumentException;
+use Modules\Admins\{AdminAccess, Penalties, Punishment, Punishments, Sessions};
 use PHPUnit\Framework\Attributes\DataProvider;
 
 final class AdminsTest extends PluginTestCase
@@ -151,5 +153,95 @@ final class AdminsTest extends PluginTestCase
             $settings->save(['immunityMode' => $mode]);
             self::assertSame([true, $equal, $zero], [$can(self::OTHER, self::OTHER, 'dm'), $can(self::PLAYER, self::OTHER, 'dm'), $can('76561198000000009', $third, 'dm')], "mode $mode");
         }
+    }
+
+    private function penalties(ModuleSettings $settings): Penalties
+    {
+        return new Penalties($settings, new AdminAccess($settings), new Sessions($settings), new Punishments($settings));
+    }
+
+    /** @param array<string, mixed> $change */
+    private function session(Connection $db, string $steamId, string $ip, array $change = []): void
+    {
+        $now = Time::nowMs();
+        $db->insert('player_sessions', $change + ['SteamId64' => (int) $steamId, 'PlayerName' => "π $steamId", 'PlayerIp' => $ip, 'Server' => 'awp', 'ConnectedAt' => $now, 'LastSeenAt' => $now, 'DisconnectedAt' => 0]);
+    }
+
+    #[DataProvider('databases')]
+    public function testAPunishmentIsWrittenAsThePluginWritesIt(string $uri): void
+    {
+        $settings = $this->pluginModule($uri, 'admins', 'admins', 'admins');
+        $db = $settings->connection('admins');
+        foreach (['awp', 'dm'] as $guid) {
+            $db->insert('servers', ['IP' => '', 'Port' => 0, 'Hostname' => $guid, 'GUID' => $guid, 'LastSeenAt' => 0]);
+        }
+        $db->insert('admins', ['SteamId64' => (int) self::OTHER, 'Username' => 'Boss', 'Permissions' => '[]', 'Groups' => '[]', 'Immunity' => 5, 'Servers' => '["awp"]']);
+        $this->session($db, self::PLAYER, '1.2.3.4');
+        $settings->save(['homeServer' => 'dm']);
+        $penalties = $this->penalties($settings);
+        $boss = ['id' => self::OTHER, 'name' => 'web name'];
+
+        $before = Time::nowMs();
+        $ban = $penalties->give('ban', 'STEAM_0:1:19867136', 3_600_000, ' Aimbot ', 'awp', $boss, false);
+        $row = $db->one("SELECT * FROM {$db->quote('bans')}") ?? [];
+        self::assertGreaterThanOrEqual($before, $row['CreatedAt']);
+        self::assertSame([$row['CreatedAt'], $row['CreatedAt'] + 3_600_000], [$row['UpdatedAt'], $row['ExpiresAt']]);
+        self::assertEquals(
+            ['SteamId64' => self::PLAYER, 'PlayerName' => 'π ' . self::PLAYER, 'PlayerIp' => '1.2.3.4', 'Length' => 3_600_000, 'Reason' => 'Aimbot', 'AdminSteamId64' => self::OTHER, 'AdminName' => 'Boss', 'Server' => 'awp', 'Status' => 0, 'BanType' => 1, 'GlobalBan' => 0],
+            array_diff_key($row, ['Id' => 1, 'CreatedAt' => 1, 'UpdatedAt' => 1, 'ExpiresAt' => 1]),
+        );
+
+        $silence = $penalties->give('silence', '76561198000000009', 0, 'Spam', null, ['id' => '76561198000000008', 'name' => 'web name'], false);
+        self::assertSame(['silence', 2, 'Unknown', 'web name', '', 'dm', true, 'active'], [$silence->kind, count($silence->ids), $silence->name(), $silence->adminName, $silence->ip, $silence->server, $silence->global, $silence->status()]);
+
+        self::assertTrue($penalties->changeLength($silence, 60_000));
+        $silence = (new Punishments($settings))->find('comms', $silence->ids[1]) ?? self::fail();
+        self::assertSame(['silence', 60_000], [$silence->kind, $silence->length], 'Both halves change together');
+        self::assertTrue($penalties->lift($silence));
+        self::assertSame('lifted', (new Punishments($settings))->find('comms', $silence->ids[0])?->status());
+        self::assertSame([false, false], [$penalties->lift($silence), $penalties->changeLength($silence, 0)], 'What has ended stays as it ended');
+        self::assertSame('active', (new Punishments($settings))->find('bans', $ban->ids[0])?->status());
+    }
+
+    #[DataProvider('databases')]
+    public function testAnAddressHoldsWhoeverIsOnItAndImmunityStopsBoth(string $uri): void
+    {
+        $settings = $this->pluginModule($uri, 'admins', 'admins', 'admins');
+        $db = $settings->connection('admins');
+        $db->insert('servers', ['IP' => '', 'Port' => 0, 'Hostname' => 'awp', 'GUID' => 'awp', 'LastSeenAt' => 0]);
+        $db->insert('admins', ['SteamId64' => (int) self::OTHER, 'Username' => 'Boss', 'Permissions' => '[]', 'Groups' => '[]', 'Immunity' => 5, 'Servers' => '["awp"]']);
+        $mod = ['id' => '76561198000000008', 'name' => 'Mod'];
+        $penalties = $this->penalties($settings);
+
+        $nobody = $penalties->give('ban', '9.9.9.9:27005', 0, 'x', 'awp', $mod, false);
+        self::assertSame([false, '9.9.9.9', true], [$nobody->hasPlayer(), $nobody->ip, $nobody->isByIp()]);
+
+        $this->session($db, self::PLAYER, '1.2.3.4');
+        $this->session($db, '76561198000000007', '1.2.3.4', ['DisconnectedAt' => 5]);
+        self::assertSame(self::PLAYER, $penalties->give('ban', '1.2.3.4', 0, 'x', 'awp', $mod, false)->steamId, 'The one player on it is named');
+
+        $this->session($db, self::OTHER, '1.2.3.4');
+        $count = static fn (): int => (int) $db->value("SELECT COUNT(*) FROM {$db->quote('bans')}");
+        $stored = $count();
+        foreach ([[self::OTHER, 'awp'], [self::OTHER, null], ['1.2.3.4', 'awp']] as [$target, $server]) {
+            try {
+                $penalties->give('ban', $target, 0, 'x', $server, $mod, false);
+                self::fail('Immunity did not stop it');
+            } catch (InvalidArgumentException $e) {
+                self::assertStringStartsWith('Boss is an admin', $e->getMessage());
+            }
+        }
+        foreach ([['nonsense', 'x', 'awp'], [self::PLAYER, ' ', 'awp'], [self::PLAYER, 'x', 'gone']] as [$target, $reason, $server]) {
+            try {
+                $penalties->give('ban', $target, 0, $reason, $server, $mod, false);
+                self::fail("$target, $reason, $server went through");
+            } catch (InvalidArgumentException) {
+            }
+        }
+        self::assertSame($stored, $count());
+        self::assertSame(self::OTHER, $penalties->give('ban', self::OTHER, 0, 'x', 'awp', $mod, true)->steamId, 'Nothing stops an owner');
+
+        $db->insert('ip_ban_exclusions', ['SteamId64' => (int) self::OTHER, 'PlayerName' => '', 'AdminSteamId64' => 0, 'AdminName' => '', 'CreatedAt' => 1]);
+        self::assertSame(self::PLAYER, $penalties->give('ban', '1.2.3.4', 0, 'x', 'awp', $mod, false)->steamId, 'An IP ban does not hold whoever is excluded');
     }
 }
