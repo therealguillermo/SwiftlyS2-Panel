@@ -42,6 +42,11 @@ summary.sp-section-title { cursor: pointer; }
 .sp-sort-item { display: flex; align-items: center; gap: .6rem; min-height: 44px; padding: .3rem .4rem .3rem .65rem; background: var(--sp-surface-row); border: 1px solid transparent; border-radius: var(--sp-radius); cursor: grab; user-select: none; }
 .sp-sort-item:hover { border-color: var(--sp-edge); }
 .sp-sort-item.dragging { opacity: .5; border: 1px dashed var(--sp-accent-half); }
+.sp-sort-item:has(.sp-sort-hide :checked) > :not(.btn) { opacity: .45; }
+.sp-sort-hide .bi-eye-slash, .sp-sort-hide :checked ~ .bi-eye { display: none; }
+.sp-sort-hide :checked ~ .bi-eye-slash { display: inline; color: var(--sp-caution); }
+.sp-sort-hide:has(:focus-visible) { outline: 2px solid var(--sp-accent); }
+.sp-sort-name { width: 11rem; max-width: 34%; height: 32px; }
 .sp-sort-item .handle { color: var(--sp-text-faint); }
 
 @media (max-width: 575.98px) { .sp-module { grid-template-columns: auto minmax(0, 1fr); } .sp-module > :last-child { grid-column: 1 / -1; } }

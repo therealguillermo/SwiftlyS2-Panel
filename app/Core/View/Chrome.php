@@ -29,7 +29,10 @@ final readonly class Chrome
     /** @return list<NavEntry> without Admin, which always comes last and only staff see */
     public function menu(): array
     {
-        return $this->allowed($this->layout->arrange('nav', $this->entries('public')));
+        $names = $this->layout->get()['names'];
+        $entries = $this->allowed($this->layout->shown('nav', $this->entries('public')));
+
+        return array_map(static fn (NavEntry $n): NavEntry => isset($names[$n->id]) ? $n->renamed($names[$n->id]) : $n, $entries);
     }
 
     /**
@@ -86,7 +89,7 @@ final readonly class Chrome
      */
     public function panels(string $group, mixed ...$args): array
     {
-        $panels = $this->allowed($this->layout->arrange($group, $this->allPanels($group, ...$args)));
+        $panels = $this->allowed($this->layout->shown($group, $this->allPanels($group, ...$args)));
 
         $spans = Layout::spans(array_column($panels, 'size'));
 
