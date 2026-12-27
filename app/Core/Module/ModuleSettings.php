@@ -72,9 +72,12 @@ final readonly class ModuleSettings
         return $errors;
     }
 
-    /** Plain JSON, or a plugin's .jsonc file pasted with its comments. */
+    /** Plain JSON, or a plugin's .jsonc file pasted with its comments. An emptied field is an empty list. */
     private static function json(string $value): mixed
     {
+        if (trim($value) === '') {
+            return [];
+        }
         try {
             return json_decode($value, true) ?? Jsonc::decode($value);
         } catch (InvalidArgumentException) {
