@@ -1,7 +1,7 @@
 parameters:
     level: 8
     phpVersion: { min: 80300, max: 80500 }
-    paths: [app, index.php]
-    excludePaths: [app/views]
+    paths: [app, modules, index.php]
+    excludePaths: [app/views, modules/*/views]
     bootstrapFiles: [tests/bootstrap.php]
     treatPhpDocTypesAsCertain: false

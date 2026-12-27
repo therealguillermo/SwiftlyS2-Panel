@@ -1,0 +1,14 @@
+{
+  "nav.servers": "Servers",
+  "servers.title": "Server browser", "servers.live": "Live servers", "servers.all": "All servers", "servers.server": "Server",
+  "servers.up": "{up}/{all} online", "servers.playing": "{count} playing", "servers.filter": "Hostname, map or player",
+  "servers.online": "Online", "servers.full": "Full", "servers.offline": "Offline", "servers.connect": "Connect",
+  "servers.players": "Players", "servers.bots": "+{count} bots", "servers.more": "+{count} more", "servers.address": "Address", "servers.noaddress": "no address yet",
+  "servers.copy": "Copy address", "servers.copycommand": "Copy console command", "servers.nomap": "Map unknown",
+  "servers.lastseen": "last seen {ago} ago", "servers.never": "never reported", "servers.ago": "{ago} ago", "servers.asof": "as of {ago} ago", "servers.report": "Last report",
+  "servers.source": "Status source", "servers.source.a2s": "A2S", "servers.source.a2s.note": "Asked the server directly",
+  "servers.source.last": "sessions", "servers.source.last.note": "Players from open sessions; the map is the last one known",
+  "servers.source.sessions": "sessions", "servers.source.sessions.note": "Players from open sessions; no answer from the server itself",
+  "servers.onserver": "On the server", "servers.sessions": "{count} with a live session", "servers.nobody": "Nobody with a recorded session right now.",
+  "servers.none": "No server has reported yet. Servers appear once they run the Admins plugin.", "servers.nomatch": "No server matches."
+}

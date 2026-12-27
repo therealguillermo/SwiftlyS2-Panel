@@ -1,0 +1,5 @@
+.sp-server .sp-map { aspect-ratio: 16 / 6.2; }
+.sp-stack { display: flex; }
+.sp-stack .sp-avatar { margin-left: -6px; border: 2px solid var(--sp-tile-deep); }
+.sp-stack .sp-avatar:first-child { margin-left: 0; }
+.sp-server[hidden] { display: none; }

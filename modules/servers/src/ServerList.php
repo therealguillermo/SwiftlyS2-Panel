@@ -1,0 +1,139 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Servers;
+
+use App\Core\Module\ModuleSettings;
+use App\Core\Query\A2S;
+use App\Core\Support\{Cache, Time};
+
+defined('SP_ROOT') || exit;
+
+/**
+ * Which servers are up comes from Admins' heartbeat, map and counts from A2S, and who is on from Admins' open
+ * sessions (POC §13).
+ */
+final readonly class ServerList
+{
+    /** Admins' own test for "online": 2.5 times its 60 second heartbeat. */
+    private const int HEARTBEAT_MS = 150_000;
+
+    public const int REFRESH_SECONDS = 30;
+
+    public function __construct(private ModuleSettings $settings, private A2S $a2s, private Cache $cache)
+    {
+    }
+
+    /** @return list<Server> those that are up first, the fullest at the top */
+    public function all(): array
+    {
+        $db = $this->settings->connection('admins');
+        $now = Time::nowMs();
+        $rows = $db->all(sprintf(
+            'SELECT %s FROM %s',
+            implode(', ', array_map($db->quote(...), ['GUID', 'IP', 'Port', 'Hostname', 'LastSeenAt'])),
+            $db->quote('servers'),
+        ));
+        $days = $this->settings->int('hideAfterDays');
+        if ($days > 0) {
+            $rows = array_filter($rows, static fn (array $r): bool => (int) $r['LastSeenAt'] > $now - $days * 86_400_000);
+        }
+        $isUp = static fn (array $r): bool => (int) $r['LastSeenAt'] > $now - self::HEARTBEAT_MS;
+        $live = $this->live(array_values(array_map(
+            static fn (array $r): string => "{$r['IP']}:{$r['Port']}",
+            array_filter($rows, static fn (array $r): bool => $isUp($r) && filter_var($r['IP'], FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false),
+        )));
+        [$sessions, $staff] = [$this->sessions($now), $this->staff()];
+
+        $servers = [];
+        foreach ($rows as $r) {
+            $answer = $live["{$r['IP']}:{$r['Port']}"] ?? null;
+            $on = $isUp($r) ? $sessions[(string) $r['GUID']] ?? [] : [];
+            $servers[] = new Server(
+                (string) $r['GUID'],
+                (string) $r['IP'],
+                (int) $r['Port'],
+                (string) $r['Hostname'],
+                (int) $r['LastSeenAt'],
+                $isUp($r),
+                $answer['info'] ?? null,
+                $answer['at'] ?? 0,
+                array_values(array_diff_key($on, $staff)),
+                count($on),
+            );
+        }
+        usort($servers, static fn (Server $a, Server $b): int => [$b->online, $b->count(), $a->hostname] <=> [$a->online, $a->count(), $b->hostname]);
+
+        return $servers;
+    }
+
+    public function find(string $guid): ?Server
+    {
+        foreach ($this->all() as $server) {
+            if ($server->guid === $guid) {
+                return $server;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Asked at most every 30 seconds, whoever is looking. A server that does not answer keeps its last answer, with
+     * the time it is from.
+     *
+     * @param list<string> $addresses
+     * @return array<string, array{at: int, info: array{map: string, players: int, max: int, bots: int}}>
+     */
+    private function live(array $addresses): array
+    {
+        if ($addresses === [] || $this->settings->get('a2s') !== true) {
+            return [];
+        }
+
+        return $this->cache->remember('servers.a2s', self::REFRESH_SECONDS, function () use ($addresses): array {
+            $last = $this->cache->last('servers.a2s');
+            $known = array_intersect_key(is_array($last) ? $last : [], array_flip($addresses));
+            foreach ($this->a2s->info($addresses) as $address => $info) {
+                $known[$address] = ['at' => time(), 'info' => $info];
+            }
+
+            return $known;
+        });
+    }
+
+    /** @return array<string, array<array-key, array{steamId: string, name: string, ip: string, since: int}>> GUID => SteamID => session */
+    private function sessions(int $now): array
+    {
+        $db = $this->settings->connection('admins');
+        $q = $db->quote(...);
+        $rows = $db->all(
+            "SELECT {$q('SteamId64')}, {$q('PlayerName')}, {$q('PlayerIp')}, {$q('Server')}, {$q('ConnectedAt')} FROM {$q('player_sessions')}
+              WHERE {$q('DisconnectedAt')} = 0 AND {$q('LastSeenAt')} > :alive ORDER BY {$q('ConnectedAt')}",
+            ['alive' => $now - self::HEARTBEAT_MS],
+        );
+        $out = [];
+        foreach ($rows as $r) {
+            $out[(string) $r['Server']][(string) $r['SteamId64']] = [
+                'steamId' => (string) $r['SteamId64'],
+                'name' => (string) $r['PlayerName'],
+                'ip' => (string) $r['PlayerIp'],
+                'since' => (int) $r['ConnectedAt'],
+            ];
+        }
+
+        return $out;
+    }
+
+    /** @return array<array-key, int> the SteamIDs to leave out, as keys */
+    private function staff(): array
+    {
+        if ($this->settings->get('hideStaff') !== true) {
+            return [];
+        }
+        $db = $this->settings->connection('admins');
+
+        return array_flip(array_map(strval(...), array_column($db->all("SELECT {$db->quote('SteamId64')} FROM {$db->quote('admins')}"), 'SteamId64')));
+    }
+}

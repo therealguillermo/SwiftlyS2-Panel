@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Modules;
+
+use App\Core\{Config, Settings};
+use App\Core\Db\{Connection, ConnectionManager, Dialect};
+use App\Core\Module\{Manifest, ModuleSettings};
+use Tests\Db\DatabaseTestCase;
+
+/** A module against the tables its plugin makes, which carry the plugin's own names. */
+abstract class PluginTestCase extends DatabaseTestCase
+{
+    /** @var list<array{Connection, string}> */
+    private array $made = [];
+
+    /** The module's settings on a database that holds the plugin's tables. */
+    protected function pluginModule(string $uri, string $module, string $connection, string $plugin): ModuleSettings
+    {
+        $panel = $this->migrated($uri);
+        $connections = new ConnectionManager(new Config(['connections' => ['default' => $uri, $connection => $uri]]));
+        $db = $connections->get($connection);
+        $id = $db->dialect() === Dialect::MySql ? 'BIGINT PRIMARY KEY AUTO_INCREMENT' : ($db->dialect() === Dialect::Sqlite ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'BIGSERIAL PRIMARY KEY');
+        foreach (require __DIR__ . "/../fixtures/plugins/$plugin.php" as $table => $columns) {
+            $defs = array_map(static fn (string $c, string $type): string => $db->quote($c) . ' ' . ($type === 'id' ? $id : "$type NOT NULL"), array_keys($columns), $columns);
+            // No IF NOT EXISTS and no DROP before it: on a database with a real plugin this must stop here.
+            $db->execute("CREATE TABLE {$db->quote($table)} (" . implode(', ', $defs) . ')' . ($db->dialect() === Dialect::MySql ? ' DEFAULT CHARSET=utf8mb4' : ''));
+            $this->made[] = [$db, $table];
+        }
+
+        return new ModuleSettings(Manifest::read(SP_ROOT . "/modules/$module"), new Settings($panel, $this->tables()), $connections);
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->made as [$db, $table]) {
+            $db->execute("DROP TABLE {$db->quote($table)}");
+        }
+        $this->made = [];
+        parent::tearDown();
+    }
+}
