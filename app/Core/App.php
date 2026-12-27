@@ -12,7 +12,8 @@ use App\Core\Db\{ConnectionManager, DbException, Migrator, PanelTables};
 use App\Core\Http\{HttpException, Request, Response, Router};
 use App\Core\I18n\Translator;
 use App\Core\Module\{Hooks, ModuleManager};
-use App\Core\Support\{Csrf, HttpClient, Log};
+use App\Core\Query\A2S;
+use App\Core\Support\{Cache, Csrf, HttpClient, Log};
 use App\Core\Theme\Theme;
 use App\Core\View\{Chrome, Engine, Format, Layout, Raw};
 use DateTimeZone;
@@ -36,6 +37,8 @@ final class App
         $c->set(Config::class, static fn () => $config);
         $c->set(Router::class, fn () => $this->router);
         $c->set(Log::class, static fn () => new Log(SP_ROOT . '/storage/logs'));
+        $c->set(Cache::class, static fn () => new Cache(SP_ROOT . '/storage/cache'));
+        $c->set(A2S::class, static fn () => new A2S());
         $c->set(ConnectionManager::class, static fn () => new ConnectionManager($config));
         $c->set(PanelTables::class, static fn () => new PanelTables($config->string('table_prefix', 'sp_')));
         $c->set(Migrator::class, static fn (Container $c) => new Migrator($c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class), SP_ROOT . '/storage/locks/migrate.lock'));

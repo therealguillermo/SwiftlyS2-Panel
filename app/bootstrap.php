@@ -24,7 +24,7 @@ set_error_handler(static function (int $level, string $message, string $file, in
 require SP_ROOT . '/app/version.php';
 require SP_ROOT . '/app/autoload.php';
 
-foreach (['logs', 'sessions', 'locks'] as $folder) {
+foreach (['logs', 'sessions', 'locks', 'cache'] as $folder) {
     is_dir(SP_ROOT . "/storage/$folder") || @mkdir(SP_ROOT . "/storage/$folder", 0755, true);
 }
 unset($folder);

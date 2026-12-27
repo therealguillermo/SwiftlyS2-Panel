@@ -37,9 +37,9 @@ final class DashboardController extends Controller
     {
         $check = static fn (string $level, string $title, string $detail = ''): array => compact('level', 'title', 'detail');
         $checks = [$check('ok', 'PHP ' . PHP_VERSION, 'Minimum 8.3')];
-        $storage = array_filter(['logs', 'sessions', 'locks'], static fn (string $d): bool => !is_writable(SP_ROOT . "/storage/$d"));
+        $storage = array_filter(['logs', 'sessions', 'locks', 'cache'], static fn (string $d): bool => !is_writable(SP_ROOT . "/storage/$d"));
         $checks[] = $storage === []
-            ? $check('ok', 'storage/ is writable', 'logs, sessions, locks')
+            ? $check('ok', 'storage/ is writable', 'logs, sessions, locks, cache')
             : $check('fail', 'storage/ is not writable', 'Make these writable: ' . implode(', ', $storage));
         $checks[] = is_dir(SP_ROOT . '/install')
             ? $check('warn', 'install/ still exists', 'It is locked, but delete it over SFTP: it should not stay online.')
