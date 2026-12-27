@@ -7,6 +7,7 @@ namespace Tests\Module;
 use App\Core\{Config, Container, Settings};
 use App\Core\Db\{Connection, ConnectionManager};
 use App\Core\Http\Router;
+use App\Core\I18n\Translator;
 use App\Core\Module\{Hooks, ModuleManager};
 use App\Core\Support\{Log, Time};
 use App\Core\View\Engine;
@@ -46,6 +47,7 @@ final class ModuleManagerTest extends DatabaseTestCase
             $this->migrator($db),
             $this->hooks,
             new Engine(__DIR__),
+            new Translator(SP_ROOT . '/app/lang', new Log(sys_get_temp_dir())),
             new Log(sys_get_temp_dir()),
         );
     }

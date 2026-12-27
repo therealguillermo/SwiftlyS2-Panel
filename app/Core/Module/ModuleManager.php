@@ -7,6 +7,7 @@ namespace App\Core\Module;
 use App\Core\Container;
 use App\Core\Db\{Connection, ConnectionManager, DbException, Migrator, PanelTables, ProbeResult, SchemaProbe};
 use App\Core\Http\Router;
+use App\Core\I18n\Translator;
 use App\Core\Settings;
 use App\Core\Support\{Log, Time};
 use App\Core\View\Engine;
@@ -42,6 +43,7 @@ final class ModuleManager
         private readonly Migrator $migrator,
         private readonly Hooks $hooks,
         private readonly Engine $views,
+        private readonly Translator $translator,
         private readonly Log $log,
     ) {
     }
@@ -124,6 +126,7 @@ final class ModuleManager
                 $this->migrator->migrate($id, "$manifest->path/migrations");
                 $module = $this->instantiate($manifest);
                 $this->views->addNamespace($id, "$manifest->path/views");
+                $this->translator->addFolder("$manifest->path/lang");
                 $this->hooks->actAs($id);
                 $module->register($container);
                 $module->routes($router);
