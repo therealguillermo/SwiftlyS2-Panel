@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Admins;
 
-use App\Core\Access\{GamePermissions, Permissions, Roles};
+use App\Core\Access\{GamePermissions, Permissions, RolePolicy, Roles};
 use App\Core\Auth\User;
 
 defined('SP_ROOT') || exit;
@@ -66,21 +66,6 @@ final readonly class AccessPolicy
             }
         }
 
-        return $this->higherRole($user, ['admins.group' => $groups, 'admins.permission' => $folded($given)]);
-    }
-
-    /** @param array<string, array<string>> $given role source => folded values */
-    private function higherRole(User $user, array $given): ?string
-    {
-        $mine = array_column($user->roles, 'id');
-        foreach ($this->roles->all() as $role) {
-            foreach ($role->links as $link) {
-                if ($role->weight >= $user->weight() && !in_array($role->id, $mine, true) && in_array(AdminAccess::fold($link['value']), $given[$link['source']] ?? [], true)) {
-                    return "That would give the website role $role->name, which is not below your own.";
-                }
-            }
-        }
-
-        return null;
+        return RolePolicy::rulesRefusal($user, $this->roles->all(), ['admins.group' => $groups, 'admins.permission' => $given]);
     }
 }
