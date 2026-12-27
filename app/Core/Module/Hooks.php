@@ -18,7 +18,8 @@ defined('SP_ROOT') || exit;
  * profile.header          (string $steamId) => Raw
  * player.search           (string $query) => list of [steamId, name]
  * player.name             (list<string> $steamIds) => array steamId => name; the first module to know wins
- * player.online           (string $steamId) => ?bool; null when unknown, which callers must not take for offline
+ * player.online           (string $steamId) => ?bool; true until half a minute after they left, when plugins have saved
+ *                         them; null when unknown. Whoever needs them gone asks Access\Presence
  * role.sources            () => RoleSource
  * game.permissions        (string $steamId) => list<string>
  * admin.dashboard         () => Panel

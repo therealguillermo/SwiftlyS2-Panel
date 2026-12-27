@@ -76,7 +76,7 @@ final class Module implements ModuleInterface
 
         $h->on('player.name', $this->names(...), 20);
         $h->on('player.search', static fn (string $query) => $c->get(Sessions::class)->search($query));
-        $h->on('player.online', static fn (string $id) => $c->get(Sessions::class)->isOnline($id));
+        $h->on('player.online', static fn (string $id) => $c->get(Sessions::class)->isOnline($id, Sessions::SAVING_MS));
 
         $access = static fn (): AdminAccess => $c->get(AdminAccess::class);
         $h->on('game.permissions', static fn (string $id) => $access()->permissions($id));

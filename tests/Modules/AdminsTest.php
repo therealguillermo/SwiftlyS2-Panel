@@ -128,6 +128,9 @@ final class AdminsTest extends PluginTestCase
         }
         $sessions = new Sessions($settings);
         self::assertSame([true, false], [$sessions->isOnline(self::PLAYER), $sessions->isOnline(self::OTHER)]);
+        $gone = '76561198000000005';
+        $db->insert('player_sessions', ['SteamId64' => (int) $gone, 'PlayerName' => 'Gone', 'PlayerIp' => '', 'Server' => 'awp', 'ConnectedAt' => $now - 90_000, 'LastSeenAt' => $now - 10_000, 'DisconnectedAt' => $now - 10_000]);
+        self::assertSame([false, true, false], [$sessions->isOnline($gone), $sessions->isOnline($gone, Sessions::SAVING_MS), $sessions->isOnline($gone, 5_000)], 'Just left: the plugins may still be saving');
         self::assertSame([[self::PLAYER, 'New']], $sessions->search('OLD_N'), 'The underscore is no wildcard, and an old name finds the current one');
         self::assertEquals([self::PLAYER => 'New', self::OTHER => 'oldXname'], $sessions->names([self::PLAYER, self::OTHER, '76561198000000009']));
         self::assertSame([true, false], array_column($sessions->ofPlayer(self::PLAYER), 'online'));
