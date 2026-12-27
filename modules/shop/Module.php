@@ -53,11 +53,11 @@ final class Module implements ModuleInterface
         $r->post('shop.sell', '/shop/sell', static fn (Request $q, array $p) => (new ShopController($c))->sell($q), 'shop.use');
         $r->post('shop.gift', '/shop/gift', static fn (Request $q, array $p) => (new ShopController($c))->gift($q), 'shop.use');
 
-        $r->get('shop.ledger', '/admin/shop', static fn (Request $q, array $p) => (new StaffController($c))->ledger($q), 'shop.manage');
+        $r->get('shop.ledger', '/admin/shop', static fn (Request $q, array $p) => (new StaffController($c))->ledger($q), 'shop.ledger.view');
         $r->post('shop.adjust', '/admin/shop/credits', static fn (Request $q, array $p) => (new StaffController($c))->adjust($q), 'shop.credits.manage');
         $r->post('shop.grant', '/admin/shop/items', static fn (Request $q, array $p) => (new StaffController($c))->item($q), 'shop.items.manage');
-        $r->get('shop.catalog', '/admin/shop/catalog', static fn (Request $q, array $p) => (new StaffController($c))->catalog(), 'shop.catalog.manage');
-        $r->post('shop.catalog.save', '/admin/shop/catalog', static fn (Request $q, array $p) => (new StaffController($c))->saveCatalog($q), 'shop.catalog.manage');
+        $r->get('shop.catalog', '/admin/shop/catalog', static fn (Request $q, array $p) => (new StaffController($c))->catalog(), 'shop.catalog');
+        $r->post('shop.catalog.save', '/admin/shop/catalog', static fn (Request $q, array $p) => (new StaffController($c))->saveCatalog($q), 'shop.catalog');
     }
 
     public function hooks(Hooks $h): void
@@ -66,7 +66,7 @@ final class Module implements ModuleInterface
         $views = $c->get(Engine::class);
         $h->on('profile.tabs', static function (string $id) use ($c, $views): ?Panel {
             $user = $c->get(Authenticator::class)->user();
-            $isStaff = $user->can('shop.manage') || $user->can('shop.credits.manage') || $user->can('shop.items.manage');
+            $isStaff = $user->can('shop.ledger.view') || $user->can('shop.credits.manage') || $user->can('shop.items.manage');
 
             return $isStaff ? new Panel('shop', 'shop.shop', static fn () => $views->partial('shop::player', [
                 'steamId' => $id,

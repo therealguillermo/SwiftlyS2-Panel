@@ -15,10 +15,10 @@
   },
   "permissions": {
     "shop.use": "Buy, sell and gift on the website",
-    "shop.manage": "See everyone's items and shop history",
+    "shop.ledger.view": "See everyone's items and shop history",
     "shop.credits.manage": "Give credits, and remove them while the player is offline",
     "shop.items.manage": "Grant and revoke items while the player is offline",
-    "shop.catalog.manage": "Update the shop's items from the module configs"
+    "shop.catalog": "Update the shop's items from the module configs"
   },
   "settings": {
     "config": { "type": "json", "default": [], "label": "ShopCore's shopcore.jsonc", "help": "Paste it so that the website keeps the same wallet, refunds and gift rules. Empty: ShopCore's defaults." },
@@ -27,8 +27,8 @@
   },
   "nav": [
     { "area": "public", "label": "shop.shop", "route": "shop.index", "icon": "cart-fill", "weight": 45 },
-    { "area": "admin", "label": "shop.history", "route": "shop.ledger", "icon": "journal-text", "weight": 50, "permission": "shop.manage" },
-    { "area": "admin", "label": "shop.catalog", "route": "shop.catalog", "icon": "box-seam-fill", "weight": 51, "permission": "shop.catalog.manage" }
+    { "area": "admin", "label": "shop.history", "route": "shop.ledger", "icon": "journal-text", "weight": 50, "permission": "shop.ledger.view" },
+    { "area": "admin", "label": "shop.catalog", "route": "shop.catalog", "icon": "box-seam-fill", "weight": 51, "permission": "shop.catalog" }
   ],
   "entry": "Modules\\Shop\\Module"
 }

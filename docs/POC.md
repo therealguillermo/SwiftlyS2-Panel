@@ -332,7 +332,7 @@ Shown on the dashboard and before a module can be enabled:
 | `weaponskins` | Skin changer, profile loadout, item permissions, catalog | `wp_player_*` | `wp_player_*` |
 | `vipcore` | Profile badge, VIP tiers, staff: grant / extend / remove | `vip_users`, `vip_servers` | `vip_users` |
 | `economy` | Balances leaderboard per wallet | `balance` | adjustments: additions any time, removals offline only |
-| `shop` | Shop (buy, inventory, history, gifts), profile inventory, landing showcase; staff: ledger, credits, item grants, catalog import | `PlayerCookies` (`shopcore:item:*`), `balance` (ShopCore's wallet), `shopcore_ledger`, imported module configs | `PlayerCookies` keys, `balance`, `shopcore_ledger` — offline only, except credits added (§8.6); `sp_shop_items` |
+| `shop` | Shop (buy, inventory, history, gifts), staff: a player's inventory, ledger, credits, item grants, catalog import | `PlayerCookies` (`shopcore:item:*`), `balance` (ShopCore's wallet), `shopcore_ledger`, imported module configs | `PlayerCookies` keys, `balance`, `shopcore_ledger` — offline only, except credits added (§8.6); its own settings |
 
 Later candidates: **maps** (MapChooser pool — config, not database), **pages** (rules, FAQ),
 **discord** (webhooks for bans and VIP).
@@ -515,27 +515,6 @@ CREATE TABLE sp_server_meta (
   hidden       TINYINT(1) NOT NULL DEFAULT 0,
   query_host   VARCHAR(255) NULL                   -- when the public address differs from servers.IP
 );
-
--- owned by the shop module: ShopCore's catalog, imported from the modules' item configs (§8.6)
-CREATE TABLE sp_shop_items (
-  item_id             VARCHAR(128) PRIMARY KEY,    -- ShopItemDefinition.Id, lowercased like ShopCore's cookie keys
-  module              VARCHAR(64) NOT NULL,        -- Shop_Tracers …
-  source_file         VARCHAR(128) NOT NULL,       -- tracers_config.jsonc …
-  display_name        VARCHAR(128) NOT NULL,       -- as the module builds it in the server's language
-  category            VARCHAR(128) NOT NULL,       -- full path, "Visuals/Tracers"
-  price               INT NOT NULL,                -- whole credits, as ShopCore requires
-  sell_price          INT NULL,                    -- NULL: DefaultSellRefundRatio × price
-  duration_seconds    INT NOT NULL DEFAULT 0,      -- 0: no expiry
-  type                VARCHAR(16) NOT NULL,        -- Passive, Consumable, Temporary, Permanent
-  team                VARCHAR(8) NOT NULL DEFAULT 'Any',
-  enabled             TINYINT(1) NOT NULL DEFAULT 1,
-  can_be_sold         TINYINT(1) NOT NULL DEFAULT 1,
-  is_equipable        TINYINT(1) NOT NULL DEFAULT 1,
-  image_key           VARCHAR(160) NULL,           -- panorama/images/econ path, as the module would set ImageKey
-  required_permission VARCHAR(128) NULL,           -- checked in game by the module's purchase hook
-  extra               MEDIUMTEXT NULL,             -- JSON: Color, ModelPath, BaseWeapon, GrantedPermission …
-  imported_at         DATETIME NOT NULL
-);
 ```
 
 Rate limits, A2S results, the module manifest cache and the item catalog live in `storage/cache`,
@@ -606,6 +585,10 @@ settings (the plugin's config file is not readable from the web): 0 ignore, 1 hi
 **In game**: bans and comms reach online players within `Bans/Comms.DatabaseSyncIntervalSeconds`
 (30 s) and new connections at once; admins and groups within `Admins.DatabaseSyncIntervalSeconds`
 (60 s) or `!reloadadmins`.
+
+**Staff on the web.** Immunity is compared as the plugin does (`ImmunityMode`). A ban, gag or mute for
+all servers takes the `.create.global` permission, also to lift it or change its length. Whoever edits
+admins cannot change someone who outranks them, nor give more immunity or permissions than they have.
 
 ### 8.2 Ranks and its modules
 
@@ -724,6 +707,10 @@ Groups and their perks live in `vip_groups.jsonc`; the module settings mirror na
 an operator-written perk description. With several groups, the highest `Weight` wins, and a local
 grant beats a global one of equal weight. **In game**: players already online may need to reconnect.
 
+**Differences from the plugin.** Adding time to a permanent group makes it a timed one in VIPCore;
+the web refuses that and asks to remove it first. `vip_groups.jsonc` is pasted into the settings,
+which gives the weights, the tiers on `/vip` and the group picker; without it groups are typed.
+
 ### 8.5 Economy
 
 Table `balance`: unique `(steam_id, wallet_kind)`, `balance DECIMAL(18,2)`; wallets are the
@@ -740,7 +727,8 @@ has no row), and **removed only while the player is offline**, as one conditiona
 `UPDATE balance SET balance = balance − :n … WHERE steam_id = :sid AND wallet_kind = :w AND balance >= :n`,
 where 0 affected rows means "not enough". (A staff removal that may clamp to the balance reads it
 under a row lock instead, §8.6.) Offline means no open Admins session and none closed in
-the last 30 seconds, so Economy's save on the way out lands first. The module also shows each
+the last 30 seconds, so Economy's save on the way out lands first; when no module can tell, the
+player counts as playing (`Access\Presence`). The module also shows each
 wallet as a leaderboard.
 
 ### 8.6 ShopCore
@@ -750,7 +738,7 @@ register items, ShopCore sells them, keeps who owns what in Cookies and the cred
 
 | What | Where | Panel |
 |---|---|---|
-| Catalog | Nowhere persistent: each module registers `ShopItemDefinition`s at load, from its config file | Imported into `sp_shop_items` |
+| Catalog | Nowhere persistent: each module registers `ShopItemDefinition`s at load, from its config file | Those files, pasted by staff and kept in the module's settings |
 | Who owns what | The player's `PlayerCookies` row, Cookies' connection `cookies` | Read; written while offline |
 | Credits | Economy's `balance`, wallet `Main.Credits.WalletName` (`credits`) | As §8.5 |
 | History | `shopcore_ledger`, only with `Main.Ledger.Persistence` on MySQL or PostgreSQL (by default the ledger is in memory; with persistence on and the default provider, an SQLite file in the plugin's folder) | Read; web rows added |
@@ -771,13 +759,14 @@ import reads that shape, with a small adapter per bundled module for the rest:
 
 Names are built as the module builds them, category paths are split like ShopCore's
 `ParseCategoryPath` (first segment the category, the rest the subcategory, empty → `Misc`), and
-items sort as the in-game menus do: categories A–Z, then price, then name. The import shows what
-changed before saving; re-import after editing the files on the server. A module the panel does
+items sort as the in-game menus do: categories A–Z, then price, then name. The files themselves are
+kept, so a better reading applies without a new import, and what a module would skip is listed with
+the reason; paste a file again after editing it on the server. A module the panel does
 not know is read by the shared shape and is not sold on the web until the operator turns it on.
 **A small ShopCore change would do better**: mirror every registered item into a table, which
 would also cover items modules register at runtime.
 
-**Item art.** An `ImageKey` (set by Shop_PlayerModels, Shop_CustomWeapon, Shop_Healthshot and
+**Item art.** *(Images are not built yet: colours and icons are.)* An `ImageKey` (set by Shop_PlayerModels, Shop_CustomWeapon, Shop_Healthshot and
 Shop_DecoyTeleport) is matched to the cached item catalog's image. Colour items draw their colour:
 `Color` as RGB, or a .NET named colour, which CSS shares; `Rainbow`, `Team` and `Random` have their
 own looks. Everything else shows its module's icon.
@@ -891,6 +880,8 @@ server staff manage the web through the tables they already maintain: put someon
 group `moderator` and they are a web moderator within ten minutes. Sources come from modules
 (`role.sources`): `steamid`, `admins.group`, `admins.permission`, `vipcore.group`,
 `authenticated`, `anonymous`. Roles are resolved at sign-in and cached in the session for ten minutes.
+Writing to a plugin can therefore give a role, so nobody may give an Admins group, an in-game
+permission or a VIP group that a role follows, unless that role is below their own or theirs already.
 
 ### 9.3 Permissions
 
@@ -913,7 +904,8 @@ modules' `RequiredPermission` check (`vip`, …). The panel cannot ask a running
 
 1. **Admins** — the admin's own `Permissions` plus their groups' (only for servers in scope; the
    module setting chooses "any server" or one GUID).
-2. **Roles** — `kind = 'game'` rows, which stand in for SwiftlyS2's `permissions.jsonc` entries
+2. **VIPCore** — what VIP_Flags gives the group in force, from the pasted `vip_groups.jsonc`.
+3. **Roles** — `kind = 'game'` rows, which stand in for SwiftlyS2's `permissions.jsonc` entries
    the web cannot read (typically the VIP role → `vip`).
 
 The roles page includes a tester: pick a player, see their roles, panel permissions, game
@@ -1022,13 +1014,15 @@ only** in v1.
 | `/leaderboard`, `/leaderboard/{ladder}` | ranks | everyone | `leaderboard.html` |
 | `/player/{steamid}`, `/players?q=` | core + all | everyone (private profiles: owner and staff) | `profile.html` |
 | `/skins` | weaponskins | signed in, `weaponskins.use` | `skins.html` |
-| `/shop`, `/shop/inventory`, `/shop/history` | shop | everyone browses; signed in with `shop.use` to buy, sell and gift | `shop.html` |
+| `/shop`, `/shop/item?id=`, `/shop/inventory`, `/shop/credits` | shop | everyone browses; signed in with `shop.use` to buy, sell and gift | `shop.html` |
 | `/vip` | vipcore | everyone | landing section |
 | `/auth/steam`, `/auth/steam/callback`, `/logout` | core | — | — |
 | `/admin` | core | staff | `admin.html` |
 | `/admin/roles`, `/admin/theme`, `/admin/layout`, `/admin/settings`, `/admin/audit`, `/admin/modules` | core | `panel.*` | `admin-roles.html`, `admin-theme.html`, `admin-layout.html`, `admin.html` |
 | `/admin/admins`, `/admin/groups`, `/admin/exclusions` | admins | `admins.admins.manage` | `admin-admins.html` |
-| `/admin/shop` | shop | `shop.ledger.view`, `shop.credits.manage`, `shop.items.manage`, `shop.catalog` | `admin-shop.html` |
+| `/admin/shop`, `/admin/shop/catalog` | shop | `shop.ledger.view`; `shop.catalog`. Credits and items are managed on the player's page, with `shop.credits.manage` and `shop.items.manage` | `admin-shop.html` |
+| `/wealth`, `/wealth/{wallet}` | economy | everyone (setting) | — |
+| `/admin/vip`, `/admin/economy` | vipcore, economy | `vipcore.manage`; `economy.manage` | — |
 | `/api/…` | modules | as the page | JSON for the skin changer and htmx fragments |
 | `/theme.css`, `/cron.php` | core | — | — |
 

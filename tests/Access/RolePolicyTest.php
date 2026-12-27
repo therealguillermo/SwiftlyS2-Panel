@@ -62,7 +62,9 @@ final class RolePolicyTest extends TestCase
     public function testWhoeverManagesAModuleIsStaff(): void
     {
         $staff = static fn (string ...$panel): bool => (new User(1, '1', 'x', null, [self::role(1, array_values($panel))]))->isStaff();
-        self::assertSame([true, true, true, true, true], [$staff('*'), $staff('panel.audit'), $staff('admins.bans.create'), $staff('vipcore.manage'), $staff('shop.*')]);
+        foreach (['*', 'panel.audit', 'admins.bans.create', 'vipcore.manage', 'shop.*', 'shop.ledger.view', 'weaponskins.catalog'] as $permission) {
+            self::assertTrue($staff($permission), $permission);
+        }
         self::assertFalse($staff('public.view', 'weaponskins.use', 'shop.use', 'profile.edit'));
     }
 
