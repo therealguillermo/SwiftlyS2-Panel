@@ -12,5 +12,5 @@ $sort = static function (string $group, array $items) use ($e, $t, $current): vo
   <div class="sp-picks mb-4"><?php foreach (App\Core\View\Layout::WIDTH as $id): ?><label class="sp-pick"><input type="radio" class="visually-hidden" name="width" value="<?= $id ?>"<?= $current['width'] === $id ? ' checked' : '' ?>><span class="sp-display fs-6"><?= $t("layout.width.$id") ?></span><span class="fs-8 text-faint"><?= $t("layout.width.$id.note") ?></span></label><?php endforeach ?></div>
   <h2 class="sp-section-title"><?= $t('layout.menu') ?> <small><?= $t('layout.menu.note') ?></small></h2>
   <div class="mb-4"><?php $sort('nav', $menu) ?></div>
-  <?php foreach ($groups as $id => $group): ?><h2 class="sp-section-title"><?= $t($group['label']) ?> <small><?= $t('layout.panels.note') ?></small></h2><div class="mb-4"><?php $sort($id, $group['panels']) ?></div><?php endforeach ?>
+  <?php foreach ($groups as $id => $group): ?><h2 class="sp-section-title"><?= $t($group['label']) ?> <?php if ($id !== 'footer'): ?><small><?= $t('layout.panels.note') ?></small><?php endif ?></h2><div class="mb-4"><?php $sort($id, $group['panels']) ?></div><?php endforeach ?>
 </form>

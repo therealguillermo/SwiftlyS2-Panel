@@ -4,15 +4,16 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-use App\Controllers\{AuthController, HomeController, PlayerController, ThemeCssController};
-use App\Controllers\Admin\{AuditController, DashboardController, LayoutController, ModulesController, RolesController, SettingsController, ThemeController};
+use App\Controllers\{AuthController, HomeController, PageController, PlayerController, ThemeCssController};
+use App\Controllers\Admin\{AuditController, ContentController, DashboardController, LayoutController, ModulesController, RolesController, SettingsController, ThemeController};
 use App\Core\Access\{GamePermissions, Presence, Roles};
 use App\Core\Auth\{Authenticator, Session, SteamOpenId, User};
 use App\Core\Db\{ConnectionManager, DbException, Migrator, PanelTables};
 use App\Core\Http\{HttpException, Request, Response, Router};
 use App\Core\I18n\Translator;
-use App\Core\Module\{Hooks, ModuleManager};
+use App\Core\Module\{Hooks, ModuleManager, NavEntry, Panel};
 use App\Core\Query\A2S;
+use App\Core\Site\{Address, Markup, Pages, Site, Uploads};
 use App\Core\Support\{Cache, Csrf, HttpClient, Log, RateLimit};
 use App\Core\Theme\Theme;
 use App\Core\View\{Chrome, Engine, Format, Layout, Raw, Text};
@@ -59,7 +60,11 @@ final class App
         $c->set(GamePermissions::class, static fn (Container $c) => new GamePermissions($c->get(Hooks::class)));
         $c->set(Authenticator::class, static fn (Container $c) => new Authenticator($c->get(Session::class), $c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class), $c->get(Roles::class)));
         $c->set(Format::class, static fn (Container $c) => new Format(new DateTimeZone($c->get(Settings::class)->string('core', 'time_zone', 'UTC'))));
-        $c->set(Theme::class, static fn (Container $c) => new Theme($c->get(Settings::class), $c->get(Roles::class), $base));
+        $c->set(Site::class, static fn (Container $c) => new Site($c->get(Settings::class)));
+        $c->set(Pages::class, static fn (Container $c) => new Pages($c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class)));
+        $c->set(Markup::class, fn () => new Markup($this->router));
+        $c->set(Uploads::class, static fn () => new Uploads(SP_ROOT . '/uploads'));
+        $c->set(Theme::class, static fn (Container $c) => new Theme($c->get(Settings::class), $c->get(Roles::class), $c->get(Site::class), $base));
         $c->set(Layout::class, static fn (Container $c) => new Layout($c->get(Settings::class)));
         $c->set(Chrome::class, static fn (Container $c) => new Chrome($c->get(Hooks::class), $c->get(ModuleManager::class), $c->get(Layout::class), $c->get(Router::class), $c->get(Authenticator::class), $c->get(Engine::class), $c->get(Log::class)));
         $c->set(ModuleManager::class, static fn (Container $c) => new ModuleManager(
@@ -83,6 +88,7 @@ final class App
             $this->container->get(Translator::class)->setLocale($this->container->get(Settings::class)->string('core', 'locale', 'en'));
             $this->coreRoutes();
             $this->container->get(ModuleManager::class)->boot($this->container, $this->router);
+            $this->ownContent();
             $this->shareWithViews();
 
             [$route, $params] = $this->router->match($this->request);
@@ -139,9 +145,38 @@ final class App
         $r->post('admin.theme.save', '/admin/theme', static fn (Request $q, array $p) => (new ThemeController($c))->save($q), 'panel.theme');
         $r->get('admin.layout', '/admin/layout', static fn (Request $q, array $p) => (new LayoutController($c))->show(), 'panel.layout');
         $r->post('admin.layout.save', '/admin/layout', static fn (Request $q, array $p) => (new LayoutController($c))->save($q), 'panel.layout');
+        $r->get('page', '/page/{slug:[a-z0-9-]+}', static fn (Request $q, array $p) => (new PageController($c))->show($p['slug']));
+        $r->get('admin.content', '/admin/content', static fn (Request $q, array $p) => (new ContentController($c))->show(), 'panel.content');
+        $r->post('admin.content.save', '/admin/content', static fn (Request $q, array $p) => (new ContentController($c))->save($q), 'panel.content');
+        $r->post('admin.content.link', '/admin/content/links', static fn (Request $q, array $p) => (new ContentController($c))->saveLink($q), 'panel.content');
+        $r->get('admin.content.page', '/admin/content/pages/{id:new|\d+}', static fn (Request $q, array $p) => (new ContentController($c))->page($p['id']), 'panel.content');
+        $r->post('admin.content.page.save', '/admin/content/pages/{id:new|\d+}', static fn (Request $q, array $p) => (new ContentController($c))->savePage($q, $p['id']), 'panel.content');
+        $r->post('admin.content.page.delete', '/admin/content/pages/{id:\d+}/delete', static fn (Request $q, array $p) => (new ContentController($c))->deletePage($q, (int) $p['id']), 'panel.content');
         $r->get('admin.settings', '/admin/settings', static fn (Request $q, array $p) => (new SettingsController($c))->show(), 'panel.settings');
         $r->post('admin.settings.save', '/admin/settings', static fn (Request $q, array $p) => (new SettingsController($c))->save($q), 'panel.settings');
         $r->get('admin.audit', '/admin/audit', static fn (Request $q, array $p) => (new AuditController($c))->show($q), 'panel.audit');
+    }
+
+    /** The owner's pages and links join the menus and the home page as a module's would, so the layout arranges them too. */
+    private function ownContent(): void
+    {
+        $c = $this->container;
+        $hooks = $c->get(Hooks::class);
+        foreach ($c->get(Pages::class)->all() as $page) {
+            $title = new Text($page['title']);
+            if ($page['menu'] !== '') {
+                $hooks->on("nav.$page[menu]", fn (): NavEntry => new NavEntry("page.$page[id]", $title, $this->router->url('page', ['slug' => $page['slug']]), $page['icon'] ?: 'file-text-fill', 200), 200);
+            }
+            if ($page['home'] !== '') {
+                $hooks->on(HomeController::GROUP, static fn (): Panel => new Panel("page.$page[id]", $title, static fn (): Raw => $c->get(Engine::class)->partial('partials/own', [
+                    'page' => $page,
+                    'body' => $c->get(Markup::class)->render($c->get(Pages::class)->find($page['id'])['body'] ?? ''),
+                ]), $page['home']), 200);
+            }
+        }
+        foreach ($c->get(Pages::class)->links() as $link) {
+            $hooks->on("nav.$link[area]", fn (): NavEntry => new NavEntry("link.$link[id]", new Text($link['label']), Address::url($link['url'], $this->router), $link['icon'] ?: 'link-45deg', 210, opensNewTab: $link['newTab']), 210);
+        }
     }
 
     private function shareWithViews(): void
@@ -165,6 +200,7 @@ final class App
         $views->share('layout', $c->get(Layout::class));
         $views->share('locale', $c->get(Translator::class)->locale());
         $views->share('community', $settings->string('core', 'community', 'SwiftlyS2'));
+        $views->share('site', $c->get(Site::class)->all());
         $views->share('themeUrl', $this->router->url('theme.css', [], ['v' => $c->get(Theme::class)->hash()]));
         $views->share('csrf', static fn (): Raw => new Raw('<input type="hidden" name="' . Csrf::FIELD . '" value="' . $c->get(Csrf::class)->token() . '">'));
         $views->share('flash', $user->isGuest() ? null : $c->get(Session::class)->pull('flash'));

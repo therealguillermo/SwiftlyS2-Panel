@@ -7,7 +7,7 @@ namespace App\Controllers\Admin;
 use App\Controllers\{Controller, HomeController, PlayerController};
 use App\Core\Http\{Request, Response};
 use App\Core\Module\Hooks;
-use App\Core\View\{Chrome, Engine, Layout};
+use App\Core\View\{Chrome, Layout};
 
 defined('SP_ROOT') || exit;
 
@@ -24,7 +24,7 @@ final class LayoutController extends Controller
 
     public function show(): Response
     {
-        HomeController::addHero($this->c->get(Hooks::class), $this->c->get(Engine::class));
+        HomeController::addHero($this->c);
         $layout = $this->c->get(Layout::class);
         $chrome = $this->c->get(Chrome::class);
         $this->c->get(Hooks::class)->on(PlayerController::TABS, static fn (string $id) => $chrome->overview($id), 0);
@@ -34,6 +34,11 @@ final class LayoutController extends Controller
             if ($panels !== []) {
                 $groups[$group] = ['label' => $label, 'panels' => $panels];
             }
+        }
+
+        $footer = $chrome->entries('footer');
+        if ($footer !== []) {
+            $groups['footer'] = ['label' => 'layout.group.footer', 'panels' => $layout->arrange('footer', $footer)];
         }
 
         return $this->view('admin/layout', [

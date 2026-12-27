@@ -1,6 +1,6 @@
 <?php defined('SP_ROOT') || exit;
 if ($user->isGuest()): ?>
-<a class="btn btn-steam btn-sm<?= $placement === 'top' ? '' : ' w-100' ?>" href="<?= $e($url('auth.steam')) ?>"><i class="bi bi-steam me-1"></i> <?= $t('auth.signin') ?></a>
+<a class="btn btn-steam btn-sm<?= $placement === 'top' ? '' : ' w-100' ?>" href="<?= $e($url('auth.steam')) ?>"><i class="bi bi-steam"></i> <span class="sp-signin"><?= $t('auth.signin') ?></span></a>
 <?php return; endif; $role = $user->topRole() ?>
 <div class="<?= $placement === 'top' ? 'dropdown' : 'dropup' ?>">
   <a class="sp-user" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
