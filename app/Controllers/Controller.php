@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\{Audit, Container};
+use App\Core\Auth\{Authenticator, Session, User};
+use App\Core\Http\{Request, Response, Router};
+use App\Core\View\Engine;
+
+defined('SP_ROOT') || exit;
+
+abstract class Controller
+{
+    public function __construct(protected readonly Container $c)
+    {
+    }
+
+    /** @param array<string, mixed> $data */
+    protected function view(string $template, array $data = [], int $status = 200): Response
+    {
+        return new Response($this->c->get(Engine::class)->render($template, $data), $status);
+    }
+
+    protected function user(): User
+    {
+        return $this->c->get(Authenticator::class)->user();
+    }
+
+    /** @param array<string, string> $params */
+    protected function to(string $route, array $params = [], string $flash = '', string $tone = 'success'): Response
+    {
+        if ($flash !== '') {
+            $this->c->get(Session::class)->set('flash', ['message' => $flash, 'tone' => $tone]);
+        }
+
+        return Response::redirect($this->c->get(Router::class)->url($route, $params));
+    }
+
+    /** @param array<string, mixed> $details */
+    protected function audit(Request $request, string $action, string $type, string $id, array $details = []): void
+    {
+        $this->c->get(Audit::class)->record($this->user(), $request->ip(), $action, $type, $id, $details);
+    }
+}
