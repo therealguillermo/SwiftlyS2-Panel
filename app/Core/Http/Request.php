@@ -13,6 +13,7 @@ final readonly class Request
      * @param array<array-key, mixed> $post
      * @param array<string, mixed> $server
      * @param array<array-key, mixed> $cookies
+     * @param array<array-key, mixed> $files
      */
     public function __construct(
         public string $method,
@@ -21,6 +22,7 @@ final readonly class Request
         public array $post = [],
         public array $server = [],
         public array $cookies = [],
+        public array $files = [],
     ) {
     }
 
@@ -42,7 +44,7 @@ final readonly class Request
         $query = $_GET;
         unset($query['r']);
 
-        return new self(strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')), self::normalise($path), $query, $_POST, $_SERVER, $_COOKIE);
+        return new self(strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')), self::normalise($path), $query, $_POST, $_SERVER, $_COOKIE, $_FILES);
     }
 
     /**
@@ -88,6 +90,17 @@ final readonly class Request
         $value = $this->post[$key] ?? null;
 
         return is_array($value) ? $value : [];
+    }
+
+    /** @return array{tmp_name: string, error: int, size: int}|null null when none was chosen */
+    public function file(string $key): ?array
+    {
+        $file = $this->files[$key] ?? null;
+        if (!is_array($file) || !is_string($file['tmp_name'] ?? null) || !is_int($file['error'] ?? null) || $file['error'] === UPLOAD_ERR_NO_FILE) {
+            return null;
+        }
+
+        return ['tmp_name' => $file['tmp_name'], 'error' => $file['error'], 'size' => (int) ($file['size'] ?? 0)];
     }
 
     public function header(string $name): string
