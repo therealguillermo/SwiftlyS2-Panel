@@ -12,6 +12,12 @@
   document.fonts?.ready.then(fit);
   fit();
 
+  // Where the side menu is a scrolling row, start at the open page.
+  document.querySelectorAll('.sp-side').forEach((side) => {
+    const open = side.querySelector('.active');
+    if (open) side.scrollLeft = open.offsetLeft - side.offsetLeft - (side.clientWidth - open.offsetWidth) / 2;
+  });
+
   document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((el) => bootstrap.Tooltip.getOrCreateInstance(el));
   document.querySelectorAll('[data-toast]').forEach((el) => {
     // Errors stay until they are read.
