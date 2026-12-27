@@ -105,6 +105,18 @@ final class Leaderboard
         return 1 + (int) $this->db->value("SELECT COUNT(*) FROM ($sql) r WHERE r.$by > :own", $params + ['own' => $own]);
     }
 
+    /** @return list<array<string, int|string>> a player's seasons, newest first */
+    public function seasons(string $steamId): array
+    {
+        $columns = $this->columns();
+
+        return array_map(self::row(...), $this->db->all(
+            "SELECT $columns, period FROM {$this->players()} WHERE steam_id = :id
+             UNION ALL SELECT $columns, period FROM {$this->history()} WHERE steam_id = :same ORDER BY period DESC",
+            ['id' => (int) $steamId, 'same' => (int) $steamId],
+        ));
+    }
+
     /** @return list<int> how many players are in each tier, lowest first */
     public function distribution(int|string $period): array
     {
@@ -136,6 +148,33 @@ final class Leaderboard
         }
 
         return $out;
+    }
+
+    /** Whether these servers run Ranks_WeaponStats. */
+    public function hasWeapons(): bool
+    {
+        return $this->has('ranks_weapon_stats', ['steam_id', 'weapon', 'shots', 'hits', 'misses', 'damage', 'kills', 'headshots'])
+            && $this->has('ranks_hit_stats', ['steam_id', 'hitgroup', 'hits']);
+    }
+
+    /** @return list<array{weapon: string, shots: int, hits: int, misses: int, damage: int, kills: int, headshots: int}> of all time */
+    public function weapons(string $steamId): array
+    {
+        return array_map(static fn (array $r): array => [
+            'weapon' => (string) $r['weapon'], 'shots' => (int) $r['shots'], 'hits' => (int) $r['hits'], 'misses' => (int) $r['misses'],
+            'damage' => (int) $r['damage'], 'kills' => (int) $r['kills'], 'headshots' => (int) $r['headshots'],
+        ], $this->db->all(
+            "SELECT weapon, shots, hits, misses, damage, kills, headshots FROM {$this->name('ranks_weapon_stats')} WHERE steam_id = :id ORDER BY kills DESC, damage DESC",
+            ['id' => (int) $steamId],
+        ));
+    }
+
+    /** @return array<int, int> hits by HitGroup_t, most first */
+    public function hitGroups(string $steamId): array
+    {
+        $rows = $this->db->all("SELECT hitgroup, hits FROM {$this->name('ranks_hit_stats')} WHERE steam_id = :id AND hits > 0 ORDER BY hits DESC", ['id' => (int) $steamId]);
+
+        return array_map(intval(...), array_column($rows, 'hits', 'hitgroup'));
     }
 
     /**

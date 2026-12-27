@@ -7,7 +7,7 @@ namespace Tests\Modules;
 use App\Core\Db\Connection;
 use App\Core\Module\{Health, ModuleSettings};
 use InvalidArgumentException;
-use Modules\Ranks\{Ladders, Leaderboard, Module, Tiers};
+use Modules\Ranks\{Ladders, Leaderboard, Module, Tiers, Weapons};
 use PHPUnit\Framework\Attributes\DataProvider;
 
 final class RanksTest extends PluginTestCase
@@ -58,6 +58,7 @@ final class RanksTest extends PluginTestCase
         // 5000 + 9000 + 1200 with the 1000 that each season starts from counted once.
         $all = $board->player(self::A, Leaderboard::ALL_TIME);
         self::assertSame([13200, 16, 5000], [$all['points'] ?? null, $all['kills'] ?? null, $all['rank_points'] ?? null]);
+        self::assertSame([$dec, $nov, $oct], array_column($board->seasons(self::A), 'period'));
         self::assertNull($board->player(self::C, $dec));
         self::assertSame([1, 1, 0, 0, 0, 0, 0], [...array_slice($board->distribution($nov), 0, 2), 0, 0, 0, 0, 0]);
         self::assertSame([self::A], array_column($board->page($dec, 'points; DROP TABLE x', 1, 1), 'steam_id'), 'An unknown column is points');
@@ -99,6 +100,8 @@ final class RanksTest extends PluginTestCase
         $db->insert('ranks_elopoints', ['steam_id' => (int) self::A, 'period' => 5, 'rating' => '1250.5000', 'matches' => 12, 'abandons' => 1, 'updated_at' => '2026-12-20 10:00:00']);
         self::assertEquals([self::A => ['rating' => 1250.5, 'matches' => 12, 'abandons' => 1]], $elo->ratings([self::A, self::B]));
         self::assertSame('Level 6', $elo->ladder->tiers->of(1251)['name']);
+        self::assertTrue($elo->hasWeapons());
+        self::assertFalse($ladders->board()?->hasWeapons(), 'Servers without the add-on have no weapons tab');
 
         self::assertSame([], $settings->save(['tiers' => '']), 'Clearing the field brings the shipped ladder back');
         self::assertTrue((new Ladders($settings))->all()['main']->tiers->isPremier);
@@ -119,5 +122,10 @@ final class RanksTest extends PluginTestCase
         self::assertSame('Purple', Tiers::premier()->of(19_999)['name']);
         $this->expectException(InvalidArgumentException::class);
         Tiers::fromConfig(['Ladder' => ['Tiers' => []]]);
+    }
+
+    public function testWeaponsHaveReadableNames(): void
+    {
+        self::assertSame(['M4A1-S', 'Knife Karambit', 'Fire', 'World'], array_map(Weapons::name(...), ['weapon_m4a1_silencer', 'weapon_knife_karambit', 'inferno', 'world']));
     }
 }
