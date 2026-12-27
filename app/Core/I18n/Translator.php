@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core\I18n;
+
+use App\Core\Support\Log;
+
+defined('SP_ROOT') || exit;
+
+/** lang/<locale>.json of the core and of each module, falling back to English (POC §17). */
+final class Translator
+{
+    private const string FALLBACK = 'en';
+
+    /** @var list<string> */
+    private array $folders = [];
+
+    /** @var array<string, array<string, string>> locale => key => text */
+    private array $loaded = [];
+
+    /** @var array<string, true> */
+    private array $reported = [];
+
+    public function __construct(string $coreFolder, private readonly Log $log, private string $locale = self::FALLBACK)
+    {
+        $this->folders[] = $coreFolder;
+    }
+
+    public function addFolder(string $folder): void
+    {
+        $this->folders[] = $folder;
+        $this->loaded = [];
+    }
+
+    public function setLocale(string $locale): void
+    {
+        $this->locale = isset($this->available()[$locale]) ? $locale : self::FALLBACK;
+    }
+
+    public function locale(): string
+    {
+        return $this->locale;
+    }
+
+    /** @return array<string, string> locale => its own name */
+    public function available(): array
+    {
+        $locales = [];
+        foreach (glob("{$this->folders[0]}/*.json") ?: [] as $file) {
+            $locale = basename($file, '.json');
+            $locales[$locale] = $this->load($locale)['lang.name'] ?? $locale;
+        }
+
+        return $locales;
+    }
+
+    /**
+     * Text with {name} placeholders filled in. Not escaped: templates do that when they print it.
+     *
+     * @param array<string, string|int> $values
+     */
+    public function get(string $key, array $values = []): string
+    {
+        $text = $this->load($this->locale)[$key] ?? null;
+        if ($text === null) {
+            if (!isset($this->reported[$key])) {
+                $this->reported[$key] = true;
+                $this->log->warning('i18n', "No $this->locale text for $key.");
+            }
+            $text = $this->load(self::FALLBACK)[$key] ?? $key;
+        }
+
+        return strtr($text, array_combine(array_map(static fn (string $k): string => '{' . $k . '}', array_keys($values)), array_map(strval(...), $values)));
+    }
+
+    /** @return array<string, string> */
+    private function load(string $locale): array
+    {
+        if (!isset($this->loaded[$locale])) {
+            $texts = [];
+            foreach ($this->folders as $folder) {
+                $json = is_file("$folder/$locale.json") ? json_decode((string) file_get_contents("$folder/$locale.json"), true) : [];
+                $texts += is_array($json) ? array_filter($json, is_string(...)) : []; // core's keys win
+            }
+            $this->loaded[$locale] = $texts;
+        }
+
+        return $this->loaded[$locale];
+    }
+}
