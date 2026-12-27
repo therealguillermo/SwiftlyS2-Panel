@@ -53,11 +53,9 @@ final class Engine
         $this->layout = null;
         try {
             $html = $this->capture($template, $data);
-            while (!$fragment && $this->layout !== null) {
-                [$layout, $layoutData] = $this->layout;
-                $this->layout = null;
+            while (!$fragment && ($layout = $this->takeLayout()) !== null) {
                 $this->content = $html;
-                $html = $this->capture($layout, $layoutData);
+                $html = $this->capture(...$layout);
             }
 
             return $html;
@@ -92,6 +90,18 @@ final class Engine
         }
 
         return htmlspecialchars(is_scalar($value) || $value instanceof \Stringable ? (string) $value : '', ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
+    }
+
+    /**
+     * The layout the last template asked for, if any; asked once.
+     *
+     * @return array{string, array<string, mixed>}|null
+     */
+    private function takeLayout(): ?array
+    {
+        [$layout, $this->layout] = [$this->layout, null];
+
+        return $layout;
     }
 
     /** @param array<string, mixed> $__data */
