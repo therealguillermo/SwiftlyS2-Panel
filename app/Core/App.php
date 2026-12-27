@@ -14,7 +14,8 @@ use App\Core\I18n\Translator;
 use App\Core\Module\{Hooks, ModuleManager};
 use App\Core\Support\{Csrf, HttpClient, Log};
 use App\Core\Theme\Theme;
-use App\Core\View\{Chrome, Engine, Layout, Raw};
+use App\Core\View\{Chrome, Engine, Format, Layout, Raw};
+use DateTimeZone;
 use Throwable;
 
 defined('SP_ROOT') || exit;
@@ -51,6 +52,7 @@ final class App
         $c->set(Csrf::class, static fn (Container $c) => new Csrf($c->get(Session::class)));
         $c->set(Roles::class, static fn (Container $c) => new Roles($c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class), $c->get(Hooks::class), $c->get(Log::class)));
         $c->set(Authenticator::class, static fn (Container $c) => new Authenticator($c->get(Session::class), $c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class), $c->get(Roles::class)));
+        $c->set(Format::class, static fn (Container $c) => new Format(new DateTimeZone($c->get(Settings::class)->string('core', 'time_zone', 'UTC'))));
         $c->set(Theme::class, static fn (Container $c) => new Theme($c->get(Settings::class), $c->get(Roles::class), $base));
         $c->set(Layout::class, static fn (Container $c) => new Layout($c->get(Settings::class)));
         $c->set(Chrome::class, static fn (Container $c) => new Chrome($c->get(Hooks::class), $c->get(ModuleManager::class), $c->get(Layout::class), $c->get(Router::class), $c->get(Authenticator::class)));
@@ -145,6 +147,7 @@ final class App
         $views->share('t', static fn (string $key, array $values = []): Raw => new Raw($views->e($c->get(Translator::class)->get($key, $values))));
         $views->share('url', $this->router->url(...));
         $views->share('asset', fn (string $file): string => $this->router->asset($file) . '?v=' . SP_VERSION);
+        $views->share('fmt', $c->get(Format::class));
         $views->share('user', $user);
         $views->share('chrome', $c->get(Chrome::class));
         $views->share('layout', $c->get(Layout::class));
