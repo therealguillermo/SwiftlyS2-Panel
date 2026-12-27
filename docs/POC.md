@@ -296,8 +296,9 @@ interface ModuleInterface
 
 | Hook | Called for | Example |
 |---|---|---|
-| `nav.public`, `nav.admin` | Building menus, after permission filtering | Leaderboard, Admins & groups |
+| `nav.public`, `nav.admin`, `nav.footer` | Building menus, after permission filtering | Leaderboard, Admins & groups |
 | `landing.widgets` | Landing page panels, each with an id, a default position and a width | Live servers, season podium, recent punishments |
+| `landing.figures`, `admin.figures` | A number with a label and an icon, under the landing page's headline or on the dashboard | Playing now, active bans |
 | `profile.header` | Badges on a player's header | VIP GOLD · 23d left, Staff, Banned |
 | `profile.tabs` | Tabs on a player's page, each with its own permission | Overview, Weapons, Loadout, Inventory, Punishments, Sessions |
 | `profile.overview` | Panels on a player's Overview tab, like `landing.widgets` | Rank summary, statistics, seasons, combos |
@@ -309,7 +310,7 @@ interface ModuleInterface
 | `admin.dashboard` | Dashboard widgets | Active bans, VIP expiring this week |
 | `cron` | Scheduled tasks with an interval | Refresh A2S, refresh Steam names, catalog |
 
-`nav.public`, `landing.widgets`, `profile.tabs` and `profile.overview` are arrangeable: the saved
+`nav.public`, `landing.widgets`, `landing.figures`, `admin.figures`, `profile.tabs` and `profile.overview` are arrangeable: the saved
 layout (§10.2) orders their contributions by id, and any it does not name yet (a module enabled
 later) follow, in their default order.
 
@@ -506,6 +507,18 @@ CREATE TABLE sp_nav_links (                        -- operator links: Discord, r
   permission VARCHAR(128) NULL
 );
 
+CREATE TABLE sp_pages (                            -- the owner's own pages: rules, a guide
+  id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  slug       VARCHAR(48) NOT NULL,
+  title      VARCHAR(64) NOT NULL,
+  body       MEDIUMTEXT NOT NULL,
+  icon       VARCHAR(48) NOT NULL DEFAULT '',
+  menu       VARCHAR(16) NOT NULL DEFAULT '',      -- 'public', 'footer' or none
+  home_size  VARCHAR(8) NOT NULL DEFAULT '',       -- wide, narrow or full; '' is not on the landing page
+  updated_at DATETIME NOT NULL,
+  UNIQUE KEY ux_sp_pages_slug (slug)
+);
+
 CREATE TABLE sp_cron_runs (
   task        VARCHAR(64) PRIMARY KEY,
   last_run_at DATETIME NULL,
@@ -516,14 +529,15 @@ CREATE TABLE sp_cron_runs (
 -- owned by the servers module
 CREATE TABLE sp_server_meta (
   server_guid  VARCHAR(36) PRIMARY KEY,            -- Admins' servers.GUID
-  display_name VARCHAR(96) NULL,
-  mode         VARCHAR(32) NULL,                   -- 5v5, AWP, Retakes … for filter chips
-  sort_order   INT NOT NULL DEFAULT 0,
-  map_image    VARCHAR(255) NULL,
+  display_name VARCHAR(96) NOT NULL DEFAULT '',
+  mode         VARCHAR(32) NOT NULL DEFAULT '',    -- 5v5, AWP, Retakes … for filter chips
+  sort_order   INT NOT NULL DEFAULT 0,             -- 0 comes after those that have a place
   hidden       TINYINT(1) NOT NULL DEFAULT 0,
-  query_host   VARCHAR(255) NULL                   -- when the public address differs from servers.IP
+  query_host   VARCHAR(64) NOT NULL DEFAULT ''     -- when the public address differs from servers.IP
 );
 ```
+
+Map pictures belong to a map, not to a server: their paths are in `sp_settings` (`servers` / `maps`).
 
 Rate limits, A2S results, the module manifest cache and the item catalog live in `storage/cache`,
 not in tables: they are disposable and hot.
@@ -776,7 +790,7 @@ not know is read by the shared shape and is not sold on the web until the operat
 **A small ShopCore change would do better**: mirror every registered item into a table, which
 would also cover items modules register at runtime.
 
-**Item art.** *(Images are not built yet: colours and icons are.)* An `ImageKey` (set by Shop_PlayerModels, Shop_CustomWeapon, Shop_Healthshot and
+**Item art.** Staff can upload a picture per item (§10.3). *(Matching `ImageKey` to the catalog is not built yet.)* An `ImageKey` (set by Shop_PlayerModels, Shop_CustomWeapon, Shop_Healthshot and
 Shop_DecoyTeleport) is matched to the cached item catalog's image. Colour items draw their colour:
 `Color` as RGB, or a .NET named colour, which CSS shares; `Rainbow`, `Team` and `Random` have their
 own looks. Everything else shows its module's icon.
@@ -901,8 +915,9 @@ Upper and lower case are the same (SwiftlyS2 1.4.14 and later, `PermissionManage
 
 | Prefix | Keys |
 |---|---|
-| `panel.*` | `settings`, `theme`, `layout`, `modules`, `roles`, `users`, `audit` |
+| `panel.*` | `settings`, `content`, `theme`, `layout`, `modules`, `roles`, `users`, `audit` |
 | `admins.*` | `bans.create`, `bans.create.global`, `bans.lift`, `comms.create`, `comms.create.global`, `comms.lift`, `ip.view`, `sessions.view`, `admins.manage`, `exclusions.manage` |
+| `servers.*` | `manage` |
 | `ranks.*` | `settings`, `reset` |
 | `weaponskins.*` | `use`, `catalog`; later `manage`, to edit another player's loadout |
 | `vipcore.*` | `manage` |
@@ -1043,12 +1058,15 @@ only** in v1.
 | `/skins` | weaponskins | signed in, `weaponskins.use` | `skins.html` |
 | `/shop`, `/shop/item?id=`, `/shop/inventory`, `/shop/credits` | shop | everyone browses; signed in with `shop.use` to buy, sell and gift | `shop.html` |
 | `/vip` | vipcore | everyone | landing section |
+| `/page/{slug}` | core | everyone; the owner's own pages (§10.3) | — |
 | `/auth/steam`, `/auth/steam/callback`, `/logout` | core | — | — |
 | `/admin` | core | staff | `admin.html` |
-| `/admin/roles`, `/admin/theme`, `/admin/layout`, `/admin/settings`, `/admin/audit`, `/admin/modules` | core | `panel.*` | `admin-roles.html`, `admin-theme.html`, `admin-layout.html`, `admin.html` |
+| `/admin/roles`, `/admin/content`, `/admin/theme`, `/admin/layout`, `/admin/settings`, `/admin/audit`, `/admin/modules` | core | `panel.*` | `admin-roles.html`, `admin-theme.html`, `admin-layout.html`, `admin.html` |
+| `/admin/servers` | servers | `servers.manage` | — |
 | `/admin/admins`, `/admin/groups`, `/admin/exclusions` | admins | `admins.admins.manage` | `admin-admins.html` |
 | `/admin/shop`, `/admin/shop/catalog` | shop | `shop.ledger.view`; `shop.catalog`. Credits and items are managed on the player's page, with `shop.credits.manage` and `shop.items.manage` | `admin-shop.html` |
 | `/wealth`, `/wealth/{wallet}` | economy | everyone (setting) | — |
+| `/admin/skins` | weaponskins | `weaponskins.catalog` | — |
 | `/admin/vip`, `/admin/economy` | vipcore, economy | `vipcore.manage`; `economy.manage` | — |
 | `/api/…` | modules | as the page | JSON for the skin changer and htmx fragments |
 | `/theme.css`, `/cron.php` | core | — | — |
@@ -1238,8 +1256,9 @@ Planned above and **not built yet**:
 | WeaponSkins and Shop (§12.2) | Staff editing of a loadout; the rows about to be written, on both pages | |
 | Pages (§4, §12.1) | htmx and `/api/…` | Pages load whole; the skin changer gets JSON from its own addresses |
 | Install and update (§16) | `config.php` above the document root, `web.config`, `robots.txt`, the maintenance page, the updater | Migrations do run by themselves, one request at a time |
-| Translations (§17) | Every language but English. The short messages after a staff action, validation errors, and the labels in `module.json` are still written in the code, not in `lang/` | The rest of every page is in `app/lang/en.json`, and a test says what a new language lacks |
-| Quality (§18) | PHP-CS-Fixer, Playwright tests; the GitHub workflow is written but has not run yet | PHPUnit and PHPStan can also be run by hand |
+| Shop (§8.6) | Item pictures from the item catalog, by `ImageKey` | Staff upload pictures; the rest show their colour or icon |
+| Translations (§17) | Every language but English. The short messages after an action, error pages, validation errors, and the labels in `module.json` are still written in the code, not in `lang/` | The rest of every page is in `app/lang/en.json`, and a test says what a new language lacks |
+| Quality (§18) | PHP-CS-Fixer, Playwright tests | PHPUnit and PHPStan run on GitHub for every pull request, and by hand |
 
 The files follow §5, with fewer of them: a module's classes lie directly in `src/`, and what §5 splits
 over several files is often one, such as `Db\Dialect`.
