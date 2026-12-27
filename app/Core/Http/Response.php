@@ -8,9 +8,13 @@ defined('SP_ROOT') || exit;
 
 final class Response
 {
-    /** No inline script or style anywhere, so an injected one never runs (POC §15). data: is Bootstrap's own SVGs. */
+    /**
+     * No inline script or style anywhere, so an injected one never runs (POC §15). data: is Bootstrap's own SVGs. The hosts
+     * serve avatars and item images; the last one the newest items', which Steam's CDN does not have yet.
+     */
     private const string CSP = "default-src 'self'; img-src 'self' data: https://avatars.steamstatic.com https://community.akamai.steamstatic.com"
-        . " https://community.cloudflare.steamstatic.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https://steamcommunity.com";
+        . " https://community.cloudflare.steamstatic.com https://cdn.steamstatic.com https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none';"
+        . " form-action 'self' https://steamcommunity.com";
 
     /** @param array<string, string> $headers */
     public function __construct(
