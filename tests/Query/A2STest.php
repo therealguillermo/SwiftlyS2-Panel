@@ -20,7 +20,7 @@ final class A2STest extends TestCase
             $start = microtime(true);
             $answers = (new A2S())->info([$up, (string) stream_socket_get_name($silent, false)], 0.5);
             self::assertLessThan(1.5, microtime(true) - $start);
-            self::assertSame([$up => ['name' => 'Karma 1v1', 'map' => 'awp_lego_2', 'players' => 8, 'max' => 16, 'bots' => 2]], $answers);
+            self::assertSame([$up => ['name' => 'Arena 1v1', 'map' => 'awp_lego_2', 'players' => 8, 'max' => 16, 'bots' => 2]], $answers);
         } finally {
             proc_terminate($server);
             proc_close($server);
