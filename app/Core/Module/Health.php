@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Core\Module;
 
+use LogicException;
+
 defined('SP_ROOT') || exit;
 
 /** The result of a module's checks. A failure keeps the module from being enabled; a warning does not. */
@@ -11,6 +13,16 @@ final class Health
 {
     /** @var list<array{level: 'ok'|'warn'|'fail', message: string}> */
     private array $checks = [];
+
+    public function __construct(private readonly ?ModuleSettings $settings = null)
+    {
+    }
+
+    /** The module's own, for its health(), which also runs before register(): while the module is still off. */
+    public function settings(): ModuleSettings
+    {
+        return $this->settings ?? throw new LogicException('There is no such module.');
+    }
 
     public function ok(string $message): void
     {

@@ -144,8 +144,8 @@ final class ModuleManager
     /** The checks of POC §6.4: connection, tables with their columns, ledger, then the module's own. */
     public function health(string $id): Health
     {
-        $health = new Health();
         $manifest = $this->all()[$id] ?? null;
+        $health = new Health($manifest === null ? null : $this->settings($id));
         if ($manifest === null) {
             $health->fail($this->invalid[$id] ?? 'Its folder is gone from modules/.');
 

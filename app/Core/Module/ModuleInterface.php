@@ -24,6 +24,6 @@ interface ModuleInterface
     /** What the module adds to the menu, the landing page, player pages and roles. See Hooks. */
     public function hooks(Hooks $h): void;
 
-    /** Checks beyond the manifest's tables, which the panel probes itself. */
+    /** Checks beyond the manifest's tables, which the panel probes itself. Runs without register() while the module is off. */
     public function health(Health $h): void;
 }
