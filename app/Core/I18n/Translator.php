@@ -55,6 +55,12 @@ final class Translator
         return $locales;
     }
 
+    /** For names that come from plugins, of which a module knows only some. */
+    public function has(string $key): bool
+    {
+        return isset($this->load($this->locale)[$key]) || isset($this->load(self::FALLBACK)[$key]);
+    }
+
     /**
      * Text with {name} placeholders filled in. Not escaped: templates do that when they print it.
      *
