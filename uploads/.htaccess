@@ -1,0 +1,9 @@
+# Uploaded images are public; nothing in here may run.
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+RemoveHandler .php .phtml .phar
+RemoveType .php .phtml .phar
+<FilesMatch "\.(?i:php\d?|phtml|phar)$">
+    Require all denied
+</FilesMatch>
