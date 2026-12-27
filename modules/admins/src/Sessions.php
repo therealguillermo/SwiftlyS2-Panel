@@ -16,6 +16,9 @@ final readonly class Sessions
     /** A session that has not been seen for this long ended without being closed: the plugin's own test. */
     public const int ALIVE_MS = 150_000;
 
+    /** After this long, what the plugins save when a player leaves is in the database. */
+    public const int SAVING_MS = 30_000;
+
     private const int SHOWN = 100;
 
     public function __construct(private ModuleSettings $settings)
@@ -42,9 +45,17 @@ final readonly class Sessions
         }, $this->db()->all("SELECT * FROM {$q('player_sessions')} WHERE {$q('SteamId64')} = :id ORDER BY {$q('ConnectedAt')} DESC LIMIT " . self::SHOWN, ['id' => (int) $steamId]));
     }
 
-    public function isOnline(string $steamId): bool
+    /** On a server, or, with $graceMs, no longer than that ago. */
+    public function isOnline(string $steamId, int $graceMs = 0): bool
     {
-        return $this->db()->one("SELECT 1 AS n FROM {$this->open()} AND {$this->db()->quote('SteamId64')} = :id", ['id' => (int) $steamId, 'alive' => Time::nowMs() - self::ALIVE_MS]) !== null;
+        $q = $this->db()->quote(...);
+        $now = Time::nowMs();
+
+        return $this->db()->one(
+            "SELECT 1 AS n FROM {$q('player_sessions')} WHERE {$q('SteamId64')} = :id
+                AND (({$q('DisconnectedAt')} = 0 AND {$q('LastSeenAt')} > :alive) OR {$q('DisconnectedAt')} > :left)",
+            ['id' => (int) $steamId, 'alive' => $now - self::ALIVE_MS, 'left' => $graceMs === 0 ? PHP_INT_MAX : $now - $graceMs],
+        ) !== null;
     }
 
     /** Where a player is connected from right now, or ''. */

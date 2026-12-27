@@ -6,7 +6,7 @@ namespace App\Core;
 
 use App\Controllers\{AuthController, HomeController, PlayerController, ThemeCssController};
 use App\Controllers\Admin\{AuditController, DashboardController, LayoutController, ModulesController, RolesController, SettingsController, ThemeController};
-use App\Core\Access\{GamePermissions, Roles};
+use App\Core\Access\{GamePermissions, Presence, Roles};
 use App\Core\Auth\{Authenticator, Session, SteamOpenId, User};
 use App\Core\Db\{ConnectionManager, DbException, Migrator, PanelTables};
 use App\Core\Http\{HttpException, Request, Response, Router};
@@ -54,6 +54,7 @@ final class App
         $c->set(Session::class, static fn () => new Session(SP_ROOT . '/storage/sessions', "$base/", str_starts_with($config->string('app.url'), 'https://')));
         $c->set(Csrf::class, static fn (Container $c) => new Csrf($c->get(Session::class)));
         $c->set(Roles::class, static fn (Container $c) => new Roles($c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class), $c->get(Hooks::class), $c->get(Log::class)));
+        $c->set(Presence::class, static fn (Container $c) => new Presence($c->get(Hooks::class)));
         $c->set(GamePermissions::class, static fn (Container $c) => new GamePermissions($c->get(Hooks::class)));
         $c->set(Authenticator::class, static fn (Container $c) => new Authenticator($c->get(Session::class), $c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class), $c->get(Roles::class)));
         $c->set(Format::class, static fn (Container $c) => new Format(new DateTimeZone($c->get(Settings::class)->string('core', 'time_zone', 'UTC'))));
