@@ -1,0 +1,34 @@
+{
+  "id": "shop",
+  "name": "Shop",
+  "version": "0.1.0",
+  "description": "ShopCore on the web: players buy, sell and gift while they are off the servers; staff manage credits and items and see the history.",
+  "icon": "cart-fill",
+  "requires": { "panel": ">=0.1", "php": ">=8.3", "modules": ["economy"] },
+  "plugin": {
+    "name": "Cookies",
+    "tables": { "PlayerCookies": ["Id", "SteamId64", "Data"] }
+  },
+  "connections": {
+    "cookies": { "default": "cookies", "label": "Cookies database" },
+    "ledger": { "default": "default", "label": "ShopCore's ledger (Ledger.Persistence)" }
+  },
+  "permissions": {
+    "shop.use": "Buy, sell and gift on the website",
+    "shop.manage": "See everyone's items and shop history",
+    "shop.credits.manage": "Give credits, and remove them while the player is offline",
+    "shop.items.manage": "Grant and revoke items while the player is offline",
+    "shop.catalog.manage": "Update the shop's items from the module configs"
+  },
+  "settings": {
+    "config": { "type": "json", "default": [], "label": "ShopCore's shopcore.jsonc", "help": "Paste it so that the website keeps the same wallet, refunds and gift rules. Empty: ShopCore's defaults." },
+    "ledger": { "type": "bool", "default": false, "label": "The history is in the database", "help": "On when Main.Ledger.Persistence is enabled in ShopCore with MySQL or PostgreSQL. The website then shows it and adds what happens here." },
+    "modules": { "type": "json", "default": [], "label": "Module configs", "help": "Kept by Admin -> Shop items; change them there." }
+  },
+  "nav": [
+    { "area": "public", "label": "shop.shop", "route": "shop.index", "icon": "cart-fill", "weight": 45 },
+    { "area": "admin", "label": "shop.history", "route": "shop.ledger", "icon": "journal-text", "weight": 50, "permission": "shop.manage" },
+    { "area": "admin", "label": "shop.catalog", "route": "shop.catalog", "icon": "box-seam-fill", "weight": 51, "permission": "shop.catalog.manage" }
+  ],
+  "entry": "Modules\\Shop\\Module"
+}

@@ -1,0 +1,4 @@
+<?php defined('SP_ROOT') || exit;
+$icon = ['Shop_Bhop' => 'wind', 'Shop_CustomWeapon' => 'crosshair', 'Shop_DecoyTeleport' => 'magic', 'Shop_Flags' => 'key-fill', 'Shop_Healthshot' => 'heart-pulse-fill', 'Shop_HitSounds' => 'volume-up-fill', 'Shop_Killscreen' => 'display-fill', 'Shop_Parachute' => 'umbrella-fill', 'Shop_PlayerColor' => 'person-fill', 'Shop_PlayerModels' => 'person-standing', 'Shop_SmokeColor' => 'cloud-fill', 'Shop_Tracers' => 'slash-lg', 'Shop_VIP' => 'gem'][$item->module] ?? 'box-seam-fill';
+$special = ['rainbow' => 'multi', 'random' => 'multi', 'team' => 'team'][$item->color] ?? '' ?>
+<span class="sp-art <?= $special ?>"><?php if ($item->color !== '' && $special === ''): ?><svg class="shop-ring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="<?= $e($item->color) ?>" stroke-width="3"/></svg><?php endif ?><i class="bi bi-<?= $icon ?>"></i></span>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Vipcore;
 
 use App\Core\Module\ModuleSettings;
+use App\Core\Support\Jsonc;
 
 defined('SP_ROOT') || exit;
 
@@ -34,10 +35,9 @@ final class Groups
             }
             $this->all = [];
             foreach (self::find($this->settings->get('groups')) as $name => $group) {
-                $values = self::field($group, 'Values');
-                $flags = is_array($values) ? self::field($values, self::FLAGS) : null;
-                $permissions = is_array($flags) ? self::field($flags, 'Permissions') : null;
-                $weight = self::field($group, 'Weight');
+                $values = Jsonc::at($group, 'Values');
+                $permissions = Jsonc::at($values, self::FLAGS, 'Permissions');
+                $weight = Jsonc::at($group, 'Weight');
                 $this->all[self::fold((string) $name)] ??= [
                     'name' => (string) $name,
                     'weight' => is_numeric($weight) ? (int) $weight : 0,
@@ -80,28 +80,12 @@ final class Groups
         if (!is_array($node)) {
             return [];
         }
-        $here = self::field($node, 'Groups');
+        $here = Jsonc::at($node, 'Groups');
         $found = is_array($here) ? array_filter($here, is_array(...)) : [];
         foreach ($node as $child) {
             $found += self::find($child);
         }
 
         return $found;
-    }
-
-    /**
-     * .NET reads configuration keys regardless of case.
-     *
-     * @param array<array-key, mixed> $node
-     */
-    private static function field(array $node, string $key): mixed
-    {
-        foreach ($node as $name => $value) {
-            if (strcasecmp((string) $name, $key) === 0) {
-                return $value;
-            }
-        }
-
-        return null;
     }
 }

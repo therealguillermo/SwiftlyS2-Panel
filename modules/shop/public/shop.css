@@ -1,0 +1,5 @@
+.shop-grid { --min: 150px; }
+.sp-art { position: relative; }
+.shop-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sp-row > .sp-art { width: 2.6rem; flex: none; }
+.sp-row > .sp-art .bi { font-size: 1.1rem; }

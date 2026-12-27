@@ -28,4 +28,21 @@ final class Jsonc
 
         return $data;
     }
+
+    /** A value by its path of names, regardless of their case, as .NET reads a configuration. Null when there is none. */
+    public static function at(mixed $node, string ...$path): mixed
+    {
+        foreach ($path as $key) {
+            $found = null;
+            foreach (is_array($node) ? $node : [] as $name => $value) {
+                if (strcasecmp((string) $name, $key) === 0) {
+                    $found = $value;
+                    break;
+                }
+            }
+            $node = $found;
+        }
+
+        return $node;
+    }
 }
