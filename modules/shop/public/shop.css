@@ -13,3 +13,6 @@
 .shop-hero .shop-picture { display: grid; place-items: center; height: 11rem; }
 .shop-hero .shop-picture img { max-height: 11rem; }
 .shop-hue { color: var(--hue); }
+/* The panels under the categories scroll with them, and stay below them where the theme turns the list into a row. */
+.shop-aside { min-width: 0; }
+@media (min-width: 992px) { .shop-aside { position: sticky; top: var(--sp-sticky-top); align-self: start; } .shop-aside > .sp-side { position: static; } }
