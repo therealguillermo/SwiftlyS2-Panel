@@ -952,6 +952,8 @@ every visitor, stored in `sp_settings` (`core` / `layout`); visitors cannot chan
 | Content width | Centred, at most 1,360 px wide (like Bootstrap's `container-xxl`), or full width (`container-fluid`). The two differ only where the window is wider than that column. |
 | Menu order | Every public entry in any order. Admin stays last and only staff see it. |
 | Page panels | The landing page's panels, the player page's tabs (the first opens by default) and its Overview panels. |
+| Figures | Those under the landing page's headline and those on the dashboard. |
+| Hide and rename | Any entry, panel or figure can be hidden, and menu entries can carry a name of the owner's. Hiding is not closing: disable the module for that. |
 
 The server writes the menu position and width as classes on `<html>` (`sp-nav-left`, `sp-nav-right`,
 `sp-fluid`), so the first paint is already in the right frame and module CSS can follow them.
@@ -963,6 +965,20 @@ therefore leaves no gaps, and nobody sets widths by hand.
 Only pages built from independent panels are arrangeable. Servers, leaderboard, punishments, skins
 and shop are each one component, and admin pages stay fixed so every staff member finds the same
 controls in the same place.
+
+### 10.3 Content
+
+Nothing about a community is in the code. Its owner sets it in the admin area:
+
+| Where | What |
+|---|---|
+| **Admin → Content** (`panel.content`) | The logo, the picture behind the headline and the background; the headline and the texts around it; the footer; own pages (`sp_pages`), at `/page/…` and on the landing page; own links in the menu or footer (`sp_nav_links`) |
+| **Admin → Servers** (`servers.manage`) | Each server's name, mode, place and query address, whether it shows, and a picture per map |
+| **Admin → Shop items** (`shop.catalog`) | Each category's icon and colour, a picture per item |
+| **Admin → Modules** | Each module's settings: connections, table affixes, ranks, prestige levels, combo names |
+
+Own text allows a few marks (headings, lists, bold, italic, code, links) and no HTML. An uploaded
+picture is decoded and written again as WebP under `uploads/`, so nothing of the original file is served.
 
 ---
 
@@ -1133,8 +1149,12 @@ logs once and shows the English string. The default language is a setting; signe
 their own. Wording follows the plugins' translations (*Unbanned*, *Lifted*, *Before seasons*,
 *Highest rank reached*; ShopCore's *Buy*, *Inventory*, *Equipped*, *Unequipped*, *Expired*,
 *This item cannot be sold*) so web and game agree. Dates use the panel's time zone with `intl` when
-present and a built-in formatter otherwise. Starting set: English and Lithuanian; Portuguese
-(Brazil) and Ukrainian follow, as the plugins already ship them.
+present and a built-in formatter otherwise. Starting set: English; Lithuanian, Portuguese (Brazil)
+and Ukrainian can follow, as the plugins already ship them.
+
+To add a language, copy every `en.json` (`app/lang/` and each `modules/*/lang/`) to `<code>.json`,
+translate the values, keep the `{placeholders}`, and set `lang.name` to the language's own name. It
+then appears under **Admin → Settings**.
 
 ---
 
@@ -1212,15 +1232,14 @@ Planned above and **not built yet**:
 | Background work (§14) | The scheduler, `cron.php`, the `cron` hook, `sp_cron_runs`, APCu | Data is fetched when a page needs it; the item catalog is updated by hand |
 | Steam Web API (§9.1) | The key, names and avatars in `sp_steam_profiles`, vanity addresses | Names come from the plugins, pictures are initials |
 | Accounts (§9) | Remember-me (`sp_sessions`), the users page (`panel.users`), `profile.edit`, a language per player | Sessions end with the browser; membership is given by a role's rules |
-| Theme and layout (§10) | Saved presets (`sp_theme_presets`), the operator's own links (`sp_nav_links`), uploads | A theme can be exported and imported as JSON |
-| Servers (§13) | `sp_server_meta`, map pictures, A2S_PLAYER | Players come from Admins' sessions |
-| Landing and dashboard (§12.2) | The mockups' figures (playing now, servers up, ranked players, active bans, users), the modules with their health and the audit log on the dashboard | Health is under **Admin → Modules**, the log on its own page |
-| Ranks (§8.2) | Prestige and CustomCombos; `ranks.settings` and `ranks.reset` | Its settings are under **Admin → Modules** |
-| WeaponSkins and Shop (§12.2) | Staff editing of a loadout; item pictures, tile colours and category icons in the shop, its landing panel, a player's own Inventory tab, figures and search in the ledger; the rows about to be written, on both pages | |
+| Theme (§10) | Saved presets (`sp_theme_presets`) | A theme can be exported and imported as JSON |
+| Servers (§13) | A2S_PLAYER | Players come from Admins' sessions |
+| Ranks (§8.2) | `ranks.settings` and `ranks.reset` | Its settings are under **Admin → Modules** |
+| WeaponSkins and Shop (§12.2) | Staff editing of a loadout; the rows about to be written, on both pages | |
 | Pages (§4, §12.1) | htmx and `/api/…` | Pages load whole; the skin changer gets JSON from its own addresses |
 | Install and update (§16) | `config.php` above the document root, `web.config`, `robots.txt`, the maintenance page, the updater | Migrations do run by themselves, one request at a time |
-| Translations (§17) | Every language but English | |
-| Quality (§18) | GitHub Actions and the release ZIP, PHP-CS-Fixer, Playwright tests | PHPUnit and PHPStan are run by hand |
+| Translations (§17) | Every language but English. The short messages after a staff action, validation errors, and the labels in `module.json` are still written in the code, not in `lang/` | The rest of every page is in `lang/`, and a test says what a new language lacks |
+| Quality (§18) | PHP-CS-Fixer, Playwright tests; the GitHub workflow is written but has not run yet | PHPUnit and PHPStan can also be run by hand |
 
 The files follow §5, with fewer of them: a module's classes lie directly in `src/`, and what §5 splits
 over several files is often one, such as `Db\Dialect`.
