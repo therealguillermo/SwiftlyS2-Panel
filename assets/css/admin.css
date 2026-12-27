@@ -1,0 +1,47 @@
+/* Admin pages. From the <style> blocks of design/mockups/admin*.html, which a strict CSP keeps out of the pages. */
+.sp-module { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .9rem; align-items: center; }
+.sp-module .ico { width: 42px; height: 42px; display: grid; place-items: center; font-size: 1.3rem; color: var(--hue); background: color-mix(in srgb, var(--hue) 14%, transparent); border: 1px solid color-mix(in srgb, var(--hue) 40%, transparent); border-radius: var(--sp-radius); }
+.sp-module.off .ico { opacity: .55; }
+.sp-check { display: flex; gap: .6rem; align-items: flex-start; padding: .5rem 0; border-bottom: 1px solid var(--sp-edge-soft); font-size: .88rem; }
+.sp-check:last-child { border-bottom: 0; }
+.sp-check .bi { font-size: 1rem; line-height: 1.3; }
+.sp-json { max-width: 420px; max-height: 260px; margin: .4rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.sp-role-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent); flex-shrink: 0; }
+.sp-perm { display: flex; gap: .6rem; align-items: flex-start; padding: .35rem .2rem; border-radius: var(--sp-radius); }
+.sp-perm:hover { background: var(--sp-surface-hover); }
+.sp-perm .mono { font-size: .78rem; }
+.sp-link-row { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: .5rem; align-items: center; }
+
+.sp-grid-150 { --min: 150px; }
+.sp-preset { display: flex; flex-direction: column; gap: .45rem; padding: .7rem; text-align: left; background: var(--sp-surface-row); border: 1px solid var(--sp-edge); border-radius: var(--sp-radius); color: var(--sp-text); }
+.sp-preset svg { width: 100%; height: 22px; border-radius: var(--sp-radius-sm); }
+.sp-preset:hover { border-color: var(--sp-accent-half); }
+.sp-preset.active { border-color: var(--sp-accent); box-shadow: inset 0 0 0 1px var(--sp-accent); }
+.sp-token { display: grid; grid-template-columns: 44px minmax(0, 1fr) 96px; gap: .6rem; align-items: center; padding: .35rem 0; border-bottom: 1px solid var(--sp-edge-soft); }
+.sp-token input[type=color] { width: 44px; height: 32px; padding: 2px; }
+.sp-sticky { position: sticky; top: var(--sp-sticky-top); }
+summary.sp-section-title { cursor: pointer; }
+
+.sp-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(190px, calc((100% - 1.5rem) / 3)), 1fr)); gap: .75rem; }
+.sp-pick { display: flex; flex-direction: column; gap: .55rem; padding: .75rem; background: var(--sp-surface-row); border: 1px solid var(--sp-edge); border-radius: var(--sp-radius-lg); cursor: pointer; }
+.sp-pick:hover { border-color: color-mix(in srgb, var(--sp-text) 24%, transparent); }
+.sp-pick:has(:checked) { border-color: var(--sp-accent); box-shadow: inset 0 0 0 1px var(--sp-accent); }
+.sp-pick:has(:focus-visible) { outline: 2px solid var(--sp-accent); outline-offset: 2px; }
+.sp-wire { display: grid; gap: 4px; height: 86px; padding: 6px; background: var(--sp-surface); border-radius: var(--sp-radius); }
+.sp-wire i { border-radius: 3px; background: color-mix(in srgb, var(--sp-text) 12%, transparent); }
+.sp-wire i.nav { background: var(--sp-accent-dim); }
+.sp-wire.top { grid-template: 12px 1fr 1fr / 7fr 5fr; }
+.sp-wire.top .nav { grid-column: 1 / -1; }
+.sp-wire.left { grid-template: 1fr 1fr / 22% 7fr 5fr; }
+.sp-wire.left .nav { grid-row: 1 / -1; }
+.sp-wire.right { grid-template: 1fr 1fr / 7fr 5fr 22%; }
+.sp-wire.right .nav { grid-row: 1 / -1; grid-column: 3; }
+
+.sp-sort { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.sp-sort-item { display: flex; align-items: center; gap: .6rem; min-height: 44px; padding: .3rem .4rem .3rem .65rem; background: var(--sp-surface-row); border: 1px solid transparent; border-radius: var(--sp-radius); cursor: grab; user-select: none; }
+.sp-sort-item:hover { border-color: var(--sp-edge); }
+.sp-sort-item.dragging { opacity: .5; border: 1px dashed var(--sp-accent-half); }
+.sp-sort-item .handle { color: var(--sp-text-faint); }
+
+@media (max-width: 575.98px) { .sp-module { grid-template-columns: auto minmax(0, 1fr); } .sp-module > :last-child { grid-column: 1 / -1; } }
