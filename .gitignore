@@ -1,0 +1,12 @@
+# Written by the installer or at runtime; never part of a release (docs/POC.md §16)
+/config/*
+!/config/.htaccess
+/storage/*
+!/storage/.htaccess
+/uploads/*
+!/uploads/.htaccess
+
+# Development only: the server never needs Composer
+/vendor/
+/.phpunit.cache/
+.DS_Store

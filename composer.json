@@ -1,0 +1,15 @@
+{
+    "name": "shmitzas/swiftlys2-panel",
+    "description": "Development tools only. The panel has no runtime dependencies and never runs Composer on a server.",
+    "license": "AGPL-3.0-only",
+    "require": { "php": ">=8.3" },
+    "require-dev": {
+        "phpunit/phpunit": "^12.0",
+        "phpstan/phpstan": "^2.0"
+    },
+    "scripts": {
+        "test": "phpunit",
+        "analyse": "phpstan analyse --memory-limit=1G"
+    },
+    "config": { "sort-packages": true, "platform": { "php": "8.3.0" } }
+}
