@@ -95,10 +95,7 @@ final class RolesController extends Controller
 
     private function back(string $role, string $flash, string $tone = 'success'): Response
     {
-        $response = $this->to('admin.roles', flash: $flash, tone: $tone);
-        $url = $response->headers['Location'];
-
-        return Response::redirect($url . (str_contains($url, '?') ? '&' : '?') . "role=$role");
+        return $this->to('admin.roles', flash: $flash, tone: $tone, query: ['role' => $role]);
     }
 
     /** @return array<string, mixed> */
