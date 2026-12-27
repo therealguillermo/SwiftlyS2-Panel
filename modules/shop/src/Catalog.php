@@ -70,6 +70,21 @@ final class Catalog
         return $this->items;
     }
 
+    /** @return list<Item> one of each kind, so that a few of them show what there is: every category once, then their subcategories */
+    public function samples(): array
+    {
+        $first = $more = [];
+        foreach ($this->items() as $item) {
+            $kind = "$item->category/$item->subcategory";
+            if (!$item->isEnabled || isset($more[$kind])) {
+                continue;
+            }
+            isset($first[$item->category]) ? $more[$kind] = $item : [$first[$item->category], $more[$kind]] = [$item, null];
+        }
+
+        return [...array_values($first), ...array_values(array_filter($more))];
+    }
+
     public function item(string $id): ?Item
     {
         return $this->items()[self::id($id)] ?? null;

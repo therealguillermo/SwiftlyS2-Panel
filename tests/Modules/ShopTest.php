@@ -7,10 +7,11 @@ namespace Tests\Modules;
 use App\Core\Access\Presence;
 use App\Core\Db\Connection;
 use App\Core\Module\{Hooks, ModuleSettings};
+use App\Core\Settings;
 use App\Core\Support\Log;
 use InvalidArgumentException;
 use Modules\Economy\Wallets;
-use Modules\Shop\{Catalog, Cookies, Inventory, Ledger, Refused, Rules, Shop};
+use Modules\Shop\{Catalog, Cookies, Inventory, Ledger, Look, Refused, Rules, Shop};
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 
@@ -145,6 +146,14 @@ final class ShopTest extends PluginTestCase
             array_map(static fn (array $x): array => [$x['action'], $x['amount'], $x['balance'], $x['item'], $x['web']], $this->ledger->of(self::PLAYER)),
         );
         self::assertSame(['purchase', 'purchase'], array_column($this->ledger->page('purchase', 1)['rows'], 'action'));
+        self::assertCount(2, $this->ledger->page('purchase', 1, self::PLAYER, true)['rows']);
+        self::assertSame([], $this->ledger->page('', 1, '76561198999999999')['rows']);
+        self::assertSame([], $this->ledger->page('', 1, '100%_')['rows'], 'Wildcards are only text');
+        $first = $this->ledger->page('purchase', 1)['rows'][0];
+        self::assertContains($first['item'], array_column($this->ledger->page('', 1, mb_strtoupper($first['item']))['rows'], 'item'));
+        $day = $this->ledger->figures(time() - 60);
+        self::assertSame([2, count($this->ledger->page('', 1)['rows'])], [$day['purchases'], $day['web']]);
+        self::assertSame(array_sum(array_column($this->ledger->page('purchase', 1)['rows'], 'amount')), $day['spent']);
     }
 
     #[DataProvider('databases')]
@@ -246,5 +255,18 @@ final class ShopTest extends PluginTestCase
         foreach (array_unique($m[1]) as $reason) {
             self::assertArrayHasKey("shop.no.$reason", $texts);
         }
+    }
+
+    #[DataProvider('databases')]
+    public function testTheOwnerChoosesIconsAndPictures(string $uri): void
+    {
+        $look = new Look(new Settings($this->migrated($uri), $this->tables()));
+        self::assertSame([['icon' => 'gem', 'tone' => 'gold'], ['icon' => 'tag-fill', 'tone' => 'muted']], [$look->category('VIP'), $look->category('Pets')]);
+        $picture = 'uploads/shop/' . str_repeat('a', 24) . '.webp';
+        $look->savePictures(['pet_dog' => $picture, 'x' => '../config/config.php']);
+        $look->saveCategories(['Pets' => ['icon' => 'heart-fill', 'tone' => 'danger'], 'VIP' => ['icon' => '"><b>', 'tone' => 'x']]);
+        self::assertSame(['icon' => 'heart-fill', 'tone' => 'danger'], $look->category('Pets'));
+        self::assertSame(['icon' => 'gem', 'tone' => 'gold'], $look->category('VIP'));
+        self::assertSame(['pet_dog' => $picture], $look->pictures());
     }
 }

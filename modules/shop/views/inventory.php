@@ -1,6 +1,4 @@
 <?php defined('SP_ROOT') || exit; $v->extend('layouts/public', ['title' => $t('shop.inventory'), 'active' => 'shop.index']) ?>
-<section class="sp-shell"><?= $v->partial('shop::head', ['title' => $t('shop.inventory'), 'tab' => 'inventory', 'steamId' => $steamId, 'balance' => $balance, 'owned' => $owned]) ?>
+<section class="sp-shell"><?= $v->partial('shop::head', ['title' => $t('shop.inventory'), 'tab' => 'inventory', 'steamId' => $steamId, 'balance' => $balance, 'owned' => $owned, 'allowsGifts' => $allowsGifts]) ?>
 <div class="sp-shell-body"><div class="mb-3"><?= $v->partial('shop::wait', ['steamId' => $steamId, 'wait' => $wait]) ?></div>
-<div class="sp-rows"><?php foreach ($owned as $id => $has): $item = $items[$id] ?? null ?><div class="sp-row"><?php if ($item !== null): ?><?= $v->partial('shop::art', ['item' => $item]) ?><?php endif ?><div class="min-w-0"><?php if ($item === null): ?><span class="mono"><?= $e($id) ?></span><div class="fs-8 text-faint"><?= $t('shop.unlisted') ?></div><?php else: ?><a class="sp-display" href="<?= $e($url('shop.item', [], ['id' => $id])) ?>"><?= $e($item->name) ?></a><div class="fs-8 text-faint"><?= $e(trim("$item->category / $item->subcategory", ' /')) ?></div><?php endif ?></div>
-  <div class="end d-flex flex-wrap gap-1 justify-content-end"><?= $v->partial('shop::state', ['has' => $has, 'item' => $item]) ?></div></div><?php endforeach ?></div>
-<?php if ($owned === []): ?><div class="sp-empty"><i class="bi bi-bag"></i><?= $t('shop.nothing') ?></div><?php endif ?></div></section>
+<?= $v->partial('shop::owned', ['owned' => $owned, 'items' => $items, 'look' => $look, 'none' => 'shop.nothing']) ?></div></section>

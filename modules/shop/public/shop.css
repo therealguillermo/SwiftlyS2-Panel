@@ -3,3 +3,13 @@
 .shop-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sp-row > .sp-art { width: 2.6rem; flex: none; }
 .sp-row > .sp-art .bi { font-size: 1.1rem; }
+.rarity > .sp-tile-thumb > .sp-art, .shop-hero .sp-art { --c: var(--hue); }
+.rarity > .sp-tile-thumb > .sp-art.multi, .rarity > .sp-tile-thumb > .sp-art.team { --c: #fff; }
+.shop-picture img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.sp-row > .shop-picture { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; flex: none; }
+.shop-hero { display: grid; justify-items: center; padding: 2.4rem 1rem 1.6rem; border: 1px solid var(--sp-edge-soft); border-radius: var(--sp-radius-lg); background: radial-gradient(70% 90% at 50% 100%, color-mix(in srgb, var(--hue) 34%, transparent), transparent 70%), linear-gradient(180deg, var(--sp-tile), var(--sp-tile-deep)); }
+.shop-hero .sp-art { width: 8rem; }
+.shop-hero .sp-art .bi { font-size: 3.3rem; }
+.shop-hero .shop-picture { display: grid; place-items: center; height: 11rem; }
+.shop-hero .shop-picture img { max-height: 11rem; }
+.shop-hue { color: var(--hue); }

@@ -1,5 +1,10 @@
 {
   "shop.shop": "Shop", "shop.history": "Shop history", "shop.catalog": "Shop items",
+  "shop.landing.title": "Spend your credits", "shop.landing.text": "{items} items in {categories} categories. Credits come from playing.", "shop.landing.open": "Open the shop", "shop.landing.game": "In game, !shop buys and !inventory equips.",
+  "shop.historytab": "History", "shop.day.purchases": "Purchases · 24h", "shop.day.spent": "Credits spent · 24h", "shop.day.given": "Credits added · 24h", "shop.day.web": "From the website · 24h", "shop.webonly": "Website only", "shop.find": "Player, SteamID or item",
+  "shop.look": "Categories", "shop.look.note": "their icon and colour in the shop", "shop.look.icon": "Icon", "shop.look.tone": "Colour", "shop.look.icons": "Icons are names from", "shop.look.save": "Save categories",
+  "shop.tone.accent": "Accent", "shop.tone.gold": "Gold", "shop.tone.info": "Blue", "shop.tone.success": "Green", "shop.tone.caution": "Yellow", "shop.tone.danger": "Red", "shop.tone.ct": "CT", "shop.tone.t": "T", "shop.tone.legend": "Purple", "shop.tone.muted": "Grey",
+  "shop.pictures": "Item pictures", "shop.pictures.note": "an item without one shows its colour and icon", "shop.item": "Item", "shop.picture": "Picture", "shop.upload": "Upload", "shop.picture.delete": "Remove the picture of {item}",
   "shop.items": "Items", "shop.inventory": "Inventory", "shop.credits": "Credits", "shop.all": "All items", "shop.empty": "The shop is empty.",
   "shop.browse": "Browse freely. Sign in to see your credits and buy.", "shop.ready": "You are off the servers, so you can buy and sell here. What you buy waits in your inventory: equip it in game with !inventory. The time of a timed item starts then.",
   "shop.earn": "Earn credits", "shop.earn.Kill": "Kill", "shop.earn.Headshot": "Headshot", "shop.earn.Assist": "Assist", "shop.earn.RoundWon": "Round won", "shop.earn.MatchWon": "Match won", "shop.earn.MVP": "MVP",
