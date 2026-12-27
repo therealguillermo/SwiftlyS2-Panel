@@ -11,6 +11,12 @@ defined('SP_ROOT') || exit;
 /** Files in storage/cache (POC §14). Never the basis of a decision to write: read that fresh. */
 final readonly class Cache
 {
+    /** Nothing here is worth keeping longer: what lives on is written again, and the rest is pages that nobody reads. */
+    private const int KEEP_SECONDS = 86_400;
+
+    /** One write in this many clears what is older, as PHP does with sessions. */
+    private const int SWEEP_ONE_IN = 200;
+
     public function __construct(private string $folder)
     {
     }
@@ -61,6 +67,18 @@ final readonly class Cache
         // JSON and not serialize(): reading it back can never build an object.
         if (@file_put_contents($temporary, json_encode(['at' => time(), 'value' => $value], JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION | JSON_INVALID_UTF8_SUBSTITUTE)) !== false) {
             @rename($temporary, $file);
+        }
+        if (random_int(1, self::SWEEP_ONE_IN) === 1) {
+            $this->sweep();
+        }
+    }
+
+    public function sweep(): void
+    {
+        foreach (glob("$this->folder/*.json*") ?: [] as $file) {
+            if ((int) @filemtime($file) < time() - self::KEEP_SECONDS) {
+                @unlink($file);
+            }
         }
     }
 
