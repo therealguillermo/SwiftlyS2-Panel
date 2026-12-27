@@ -7,7 +7,7 @@ namespace App\Controllers;
 use App\Core\Db\{ConnectionManager, PanelTables};
 use App\Core\Http\{HttpException, Request, Response, Router};
 use App\Core\Module\Hooks;
-use App\Core\Support\SteamId;
+use App\Core\Support\{RateLimit, SteamId};
 use App\Core\View\Chrome;
 
 defined('SP_ROOT') || exit;
@@ -17,6 +17,9 @@ final class PlayerController extends Controller
 {
     public const string TABS = 'profile.tabs';
     public const string OVERVIEW = 'profile.overview';
+
+    /** Within a minute; each asks every module's tables. */
+    private const int SEARCHES = 60;
 
     public function show(Request $request, string $value): Response
     {
@@ -53,6 +56,7 @@ final class PlayerController extends Controller
         $found = [];
         $complete = true;
         if (mb_strlen($query) >= 2 && mb_strlen($query) <= 64) {
+            $this->c->get(RateLimit::class)->check('search', $this->user()->steamId ?? $request->ip(), self::SEARCHES, 60);
             [$answers, $complete] = $this->c->get(Hooks::class)->ask('player.search', [$query]);
             foreach (array_merge(...array_filter($answers, is_array(...))) as [$id, $name]) {
                 $found[$id] ??= $name;

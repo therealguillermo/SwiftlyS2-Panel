@@ -7,7 +7,7 @@ namespace App\Controllers;
 use App\Core\Auth\{Authenticator, Session, SteamOpenId};
 use App\Core\Config;
 use App\Core\Http\{HttpException, Request, Response, Router};
-use App\Core\Support\Log;
+use App\Core\Support\{Log, RateLimit};
 use RuntimeException;
 
 defined('SP_ROOT') || exit;
@@ -15,8 +15,12 @@ defined('SP_ROOT') || exit;
 /** Sign-in through Steam (POC §9.1). */
 final class AuthController extends Controller
 {
+    /** Within five minutes. Visitors behind one proxy or school share an address, so it is not tight. */
+    private const int STARTS = 30;
+
     public function start(Request $request): Response
     {
+        $this->c->get(RateLimit::class)->check('sign-in', $request->ip(), self::STARTS, 300);
         $nonce = bin2hex(random_bytes(16));
         $session = $this->c->get(Session::class);
         $session->set('openid_nonce', $nonce);
