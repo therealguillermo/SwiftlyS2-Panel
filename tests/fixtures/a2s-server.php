@@ -9,6 +9,6 @@ stream_set_timeout($socket, 5);
 for ($i = 0; $i < 2; $i++) {
     $packet = (string) stream_socket_recvfrom($socket, 1400, 0, $peer);
     stream_socket_sendto($socket, str_ends_with($packet, 'abcd')
-        ? "\xFF\xFF\xFF\xFFI\x11Karma 1v1\0awp_lego_2\0csgo\0Counter-Strike 2\0" . pack('v', 730) . "\x0A\x10\x02dl\0\1"
+        ? "\xFF\xFF\xFF\xFFI\x11Arena 1v1\0awp_lego_2\0csgo\0Counter-Strike 2\0" . pack('v', 730) . "\x0A\x10\x02dl\0\1"
         : "\xFF\xFF\xFF\xFFAabcd", 0, (string) $peer);
 }

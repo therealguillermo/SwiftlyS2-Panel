@@ -30,11 +30,11 @@ final class MigratorTest extends DatabaseTestCase
     {
         $db = $this->migrated($uri);
         $settings = new Settings($db, $this->tables());
-        $settings->set('core', 'name', 'Karma 🔥');
+        $settings->set('core', 'name', 'Northside 🔥');
         $settings->set('core', 'layout', ['nav' => 'left', 'order' => []]);
         $settings->set('core', 'layout', ['nav' => 'top', 'order' => []]);
         $fresh = new Settings($db, $this->tables());
-        self::assertSame('Karma 🔥', $fresh->get('core', 'name'));
+        self::assertSame('Northside 🔥', $fresh->get('core', 'name'));
         self::assertSame(['nav' => 'top', 'order' => []], $fresh->get('core', 'layout'));
         self::assertNull($fresh->get('ranks', 'name'));
     }

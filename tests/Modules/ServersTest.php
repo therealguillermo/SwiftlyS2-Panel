@@ -39,7 +39,7 @@ final class ServersTest extends PluginTestCase
         $settings = $this->pluginModule($uri, 'servers', 'admins', 'admins');
         $db = $settings->connection('admins');
         $now = Time::nowMs();
-        foreach ([['awp', '10.0.0.1', 'Karma | AWP', $now - 60_000], ['aim', '10.0.0.2', 'Karma | Aim', $now - 149_000], ['new', '', 'Karma | New', $now], ['down', '10.0.0.3', 'Karma | Down', $now - 151_000], ['old', '10.0.0.4', 'Retired', $now - 40 * 86_400_000]] as [$guid, $ip, $name, $seen]) {
+        foreach ([['awp', '10.0.0.1', 'Northside | AWP', $now - 60_000], ['aim', '10.0.0.2', 'Northside | Aim', $now - 149_000], ['new', '', 'Northside | New', $now], ['down', '10.0.0.3', 'Northside | Down', $now - 151_000], ['old', '10.0.0.4', 'Retired', $now - 40 * 86_400_000]] as [$guid, $ip, $name, $seen]) {
             $db->insert('servers', ['GUID' => $guid, 'IP' => $ip, 'Port' => 27015, 'Hostname' => $name, 'LastSeenAt' => $seen]);
         }
         $session = static fn (string $id, string $server, int $seen, int $left = 0) => $db->insert('player_sessions', ['SteamId64' => (int) $id, 'PlayerName' => 'π <b>👑', 'PlayerIp' => '88.106.12.9', 'Server' => $server, 'ConnectedAt' => $now - 3_600_000, 'LastSeenAt' => $seen, 'DisconnectedAt' => $left]);
@@ -69,7 +69,7 @@ final class ServersTest extends PluginTestCase
         self::assertSame([], $settings->save(['hideStaff' => '1', 'a2s' => '0']));
         $db = $settings->connection('admins');
         $now = Time::nowMs();
-        $db->insert('servers', ['GUID' => 'awp', 'IP' => '10.0.0.1', 'Port' => 27015, 'Hostname' => 'Karma', 'LastSeenAt' => $now]);
+        $db->insert('servers', ['GUID' => 'awp', 'IP' => '10.0.0.1', 'Port' => 27015, 'Hostname' => 'Northside', 'LastSeenAt' => $now]);
         $db->insert('admins', ['SteamId64' => (int) self::ADMIN, 'Username' => 'boss', 'Permissions' => '[]', 'Groups' => '[]', 'Immunity' => 0, 'Servers' => '[]']);
         foreach ([self::ADMIN, self::PLAYER] as $id) {
             $db->insert('player_sessions', ['SteamId64' => (int) $id, 'PlayerName' => $id, 'PlayerIp' => '', 'Server' => 'awp', 'ConnectedAt' => $now, 'LastSeenAt' => $now, 'DisconnectedAt' => 0]);

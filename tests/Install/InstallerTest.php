@@ -31,7 +31,7 @@ final class InstallerTest extends TestCase
         $installer = new Installer("$this->folder/config.php", "$this->folder/lock", new Log($this->folder));
         /** @var array{community: string, url: string, owner: string, database: string, plugins: string, rewrite: bool} $form */
         $form = $change + [
-            'community' => "Karma's <1v1>",
+            'community' => "Northside's <1v1>",
             'url' => 'https://panel.example.com/',
             'owner' => 'STEAM_0:0:11101',
             'database' => "sqlite://$this->folder/panel.db",
