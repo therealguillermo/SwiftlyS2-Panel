@@ -42,6 +42,7 @@ $held = $role->panel ?? []; $known = []; $ro = $editable ? '' : ' disabled'; ?>
   <div class="input-group"><input class="form-control mono" name="test" aria-label="SteamID" placeholder="76561198…" value="<?= $e($tested) ?>"><button class="btn btn-primary"><?= $t('roles.test') ?></button></div>
   <?php if ($tester !== null): ?><div class="mt-3 d-flex flex-wrap gap-2"><?php foreach ($tester['roles'] as $r): ?><span class="sp-badge role-<?= $r->id ?> role-name"><?= $e($r->name) ?></span><?php endforeach ?></div>
     <div class="mono fs-8 text-muted2 mt-2"><?= $e(implode(', ', array_unique(array_merge(...array_map(fn ($r) => $r->panel, $tester['roles']))))) ?></div>
+    <?php if ($tester['game'] !== []): ?><div class="fs-8 text-faint mt-2"><?= $t('roles.game') ?> <span class="mono text-muted2"><?= $e(implode(', ', $tester['game'])) ?></span></div><?php endif ?>
     <?php if (!$tester['complete']): ?><div class="fs-8 text-gold mt-2"><?= $t('roles.incomplete') ?></div><?php endif ?>
   <?php elseif ($tested !== ''): ?><div class="fs-8 text-danger2 mt-2"><?= $t('roles.notsteam') ?></div><?php endif ?>
 </form>

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers\Admin;
 
 use App\Controllers\Controller;
-use App\Core\Access\{Role, RolePolicy, Roles};
+use App\Core\Access\{GamePermissions, Role, RolePolicy, Roles};
 use App\Core\Http\{HttpException, Request, Response};
 use App\Core\Module\ModuleManager;
 use App\Core\Support\{Log, SteamId};
@@ -134,7 +134,7 @@ final class RolesController extends Controller
         return $out;
     }
 
-    /** @return array{steamId: string, roles: list<Role>, complete: bool}|null */
+    /** @return array{steamId: string, roles: list<Role>, game: list<string>, complete: bool}|null */
     private function tester(string $value): ?array
     {
         $steamId = SteamId::parse($value);
@@ -143,7 +143,10 @@ final class RolesController extends Controller
         }
         [$ids, $complete] = $this->roles()->resolve($steamId, null);
 
-        return ['steamId' => $steamId, 'roles' => array_values(array_intersect_key($this->roles()->all(), array_flip($ids))), 'complete' => $complete];
+        $roles = array_values(array_intersect_key($this->roles()->all(), array_flip($ids)));
+        [$game, $isAllGame] = $this->c->get(GamePermissions::class)->of($steamId, $roles);
+
+        return ['steamId' => $steamId, 'roles' => $roles, 'game' => $game, 'complete' => $complete && $isAllGame];
     }
 
     /**
