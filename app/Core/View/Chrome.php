@@ -6,7 +6,7 @@ namespace App\Core\View;
 
 use App\Core\Auth\Authenticator;
 use App\Core\Http\Router;
-use App\Core\Module\{Hooks, ModuleManager, NavEntry, Panel};
+use App\Core\Module\{Figure, Hooks, ModuleManager, NavEntry, Panel};
 use App\Core\Support\Log;
 use Throwable;
 
@@ -101,6 +101,34 @@ final readonly class Chrome
         $spans = Layout::spans(array_column($panels, 'size'));
 
         return array_map(static fn (Panel $p, int $i): array => [$p, $spans[$i]], $panels, array_keys($panels));
+    }
+
+    /**
+     * The figures of a group, in the saved order. One whose database does not answer is left out: a zero would be a claim.
+     *
+     * @return list<array{Figure, int, ?int}> with its value, and what that is out of
+     */
+    public function figures(string $group): array
+    {
+        $figures = [];
+        foreach ($this->layout->shown($group, $this->allFigures($group)) as $figure) {
+            try {
+                $value = ($figure->value)();
+                if ($value !== null) {
+                    $figures[] = is_array($value) ? [$figure, ...$value] : [$figure, $value, null];
+                }
+            } catch (Throwable $e) {
+                $this->log->error("figure $figure->id", $e);
+            }
+        }
+
+        return $figures;
+    }
+
+    /** @return list<Figure> */
+    public function allFigures(string $group): array
+    {
+        return array_values(array_filter($this->hooks->collect($group), static fn (mixed $f): bool => $f instanceof Figure));
     }
 
     /** A panel that fails says so in its own place; the rest of the page goes on without it. */

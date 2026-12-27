@@ -36,9 +36,15 @@ final class LayoutController extends Controller
             }
         }
 
-        $footer = $chrome->entries('footer');
-        if ($footer !== []) {
-            $groups['footer'] = ['label' => 'layout.group.footer', 'panels' => $layout->arrange('footer', $footer)];
+        $others = [
+            HomeController::FIGURES => ['layout.group.figures', $chrome->allFigures(HomeController::FIGURES)],
+            DashboardController::FIGURES => ['layout.group.dashboard', $chrome->allFigures(DashboardController::FIGURES)],
+            'footer' => ['layout.group.footer', $chrome->entries('footer')],
+        ];
+        foreach ($others as $group => [$label, $items]) {
+            if ($items !== []) {
+                $groups[$group] = ['label' => $label, 'panels' => $layout->arrange($group, $items)];
+            }
         }
 
         return $this->view('admin/layout', [

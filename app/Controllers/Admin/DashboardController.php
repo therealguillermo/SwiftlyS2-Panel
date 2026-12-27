@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers\Admin;
 
 use App\Controllers\Controller;
-use App\Core\Config;
+use App\Core\{Audit, Config};
 use App\Core\Db\ConnectionManager;
 use App\Core\Http\{HttpException, Response};
 use App\Core\Module\ModuleManager;
@@ -18,6 +18,9 @@ defined('SP_ROOT') || exit;
 /** What the panel runs on and whether it is well. Versions and connections only for panel.settings. */
 final class DashboardController extends Controller
 {
+    public const string FIGURES = 'admin.figures';
+    private const int LATEST = 8;
+
     public function show(): Response
     {
         if (!$this->user()->isStaff()) {
@@ -26,6 +29,9 @@ final class DashboardController extends Controller
         $detailed = $this->user()->can('panel.settings');
 
         return $this->view('admin/dashboard', [
+            'figures' => $this->c->get(Chrome::class)->figures(self::FIGURES),
+            'modules' => $this->user()->can('panel.modules') ? ModulesController::overview($this->c->get(ModuleManager::class)) : [],
+            'latest' => $this->user()->can('panel.audit') ? $this->c->get(Audit::class)->latest(self::LATEST) : [],
             'panels' => $this->c->get(Chrome::class)->panels('admin.dashboard'),
             'checks' => $detailed ? $this->checks() : [],
             'connections' => $detailed ? $this->connections() : [],

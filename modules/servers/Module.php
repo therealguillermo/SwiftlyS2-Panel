@@ -6,7 +6,7 @@ namespace Modules\Servers;
 
 use App\Core\Container;
 use App\Core\Http\{Request, Router};
-use App\Core\Module\{Health, Hooks, ModuleInterface, ModuleManager, Panel};
+use App\Core\Module\{Figure, Health, Hooks, ModuleInterface, ModuleManager, Panel};
 use App\Core\Query\A2S;
 use App\Core\Support\Cache;
 use App\Core\View\Engine;
@@ -39,6 +39,19 @@ final class Module implements ModuleInterface
             static fn () => $c->get(Engine::class)->partial('servers::landing', ['servers' => $c->get(ServerList::class)->all()]),
             Panel::NARROW,
         ), 10);
+        $list = static fn (): ServerList => $c->get(ServerList::class);
+        $playing = static function () use ($list): int|array {
+            [$players, $slots] = $list()->playing();
+
+            return $slots === 0 ? $players : [$players, $slots];
+        };
+        foreach (['landing.figures', 'admin.figures'] as $figures) {
+            $h->on($figures, static fn () => new Figure('servers.playing', 'servers.figure.playing', $playing, 'people-fill', 'success'), 10);
+        }
+        $h->on('landing.figures', static fn () => new Figure('servers.up', 'servers.figure.up', static fn (): array => [
+            count(array_filter($list()->all(), static fn (Server $s): bool => $s->online)),
+            count($list()->all()),
+        ], 'hdd-stack-fill', 'info'), 20);
     }
 
     public function health(Health $h): void

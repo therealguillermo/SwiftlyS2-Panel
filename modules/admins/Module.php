@@ -8,7 +8,8 @@ use App\Core\Access\{GamePermissions, RoleSource, Roles};
 use App\Core\Auth\Authenticator;
 use App\Core\Container;
 use App\Core\Http\{Request, Router};
-use App\Core\Module\{Health, Hooks, ModuleInterface, ModuleManager, NavEntry, Panel};
+use App\Core\Module\{Figure, Health, Hooks, ModuleInterface, ModuleManager, NavEntry, Panel};
+use App\Core\Support\Time;
 use App\Core\View\{Engine, Raw};
 
 defined('SP_ROOT') || exit;
@@ -62,6 +63,11 @@ final class Module implements ModuleInterface
         $h->on('landing.widgets', fn () => $this->mayRead() ? new Panel('admins.recent', 'admins.recent', static fn () => $views->partial('admins::landing', [
             'rows' => $c->get(Punishments::class)->recent(7),
         ]), Panel::NARROW) : null, 30);
+
+        foreach (['landing.figures' => 40, 'admin.figures' => 20] as $figures => $weight) {
+            $h->on($figures, fn () => $this->mayRead() ? new Figure('admins.bans', 'admins.figure.bans', static fn (): int => $c->get(Punishments::class)->activeBans(), 'hammer', 'danger') : null, $weight);
+        }
+        $h->on('admin.figures', fn () => $this->mayRead() ? new Figure('admins.day', 'admins.figure.day', static fn (): int => $c->get(Punishments::class)->givenSince(Time::nowMs() - 86_400_000), 'lightning-charge-fill', 'caution') : null, 30);
 
         $h->on('profile.header', fn (string $id) => $this->badges($id));
         $h->on('profile.tabs', fn (string $id) => $this->mayRead() ? new Panel('punishments', 'admins.punishments', static fn () => $views->partial('admins::player', [

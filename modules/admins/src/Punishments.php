@@ -65,6 +65,17 @@ final class Punishments
         return array_slice(self::newestFirst([...$this->read('bans', $end), ...$this->read('comms', $end)]), 0, $limit);
     }
 
+    public function activeBans(): int
+    {
+        return (int) $this->db()->value("SELECT COUNT(*) FROM ({$this->records('bans')}) t WHERE " . self::STATE . " = 'active'", ['now' => Time::nowMs()]);
+    }
+
+    /** Bans and comms given since then, in Unix milliseconds. */
+    public function givenSince(int $time): int
+    {
+        return array_sum(array_map(fn (string $list): int => (int) $this->db()->value("SELECT COUNT(*) FROM ({$this->records($list)}) t WHERE t.created_at > :since", ['since' => $time]), ['bans', 'comms']));
+    }
+
     /** @return list<Punishment> */
     public function ofPlayer(string $steamId): array
     {

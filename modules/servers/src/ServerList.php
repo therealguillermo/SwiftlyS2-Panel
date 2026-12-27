@@ -14,19 +14,36 @@ defined('SP_ROOT') || exit;
  * Which servers are up comes from Admins' heartbeat, map and counts from A2S, and who is on from Admins' open
  * sessions (POC §13).
  */
-final readonly class ServerList
+final class ServerList
 {
     /** Admins' own test for "online": 2.5 times its 60 second heartbeat. */
     private const int HEARTBEAT_MS = 150_000;
 
     public const int REFRESH_SECONDS = 30;
 
-    public function __construct(private ModuleSettings $settings, private A2S $a2s, private Cache $cache)
+    /** @var list<Server>|null the landing page asks for its list and its figures */
+    private ?array $servers = null;
+
+    public function __construct(private readonly ModuleSettings $settings, private readonly A2S $a2s, private readonly Cache $cache)
     {
     }
 
     /** @return list<Server> those that are up first, the fullest at the top */
     public function all(): array
+    {
+        return $this->servers ??= $this->read();
+    }
+
+    /** @return array{int, int} who is playing, and the slots of the servers that said how many they have */
+    public function playing(): array
+    {
+        $up = array_filter($this->all(), static fn (Server $s): bool => $s->online);
+
+        return [array_sum(array_map(static fn (Server $s): int => $s->count(), $up)), array_sum(array_map(static fn (Server $s): int => $s->live['max'] ?? 0, $up))];
+    }
+
+    /** @return list<Server> */
+    private function read(): array
     {
         $db = $this->settings->connection('admins');
         $now = Time::nowMs();

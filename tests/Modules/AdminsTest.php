@@ -88,6 +88,10 @@ final class AdminsTest extends PluginTestCase
             self::assertSame($found, $find(['q' => (string) $q])['total'], (string) $q);
         }
         self::assertCount(5, $punishments->recent(5));
+        self::assertSame($punishments->page('bans', ['status' => 'all', 'kind' => '', 'scope' => '', 'q' => ''], 1)['counts']['active'], $punishments->activeBans());
+        self::assertGreaterThan(0, $punishments->activeBans());
+        self::assertSame(0, $punishments->givenSince(Time::nowMs() + 60_000));
+        self::assertGreaterThan(0, $punishments->givenSince(0));
     }
 
     #[DataProvider('databases')]

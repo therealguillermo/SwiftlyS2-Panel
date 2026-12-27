@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace App\Controllers\Admin;
 
 use App\Controllers\Controller;
-use App\Core\{Audit, Settings};
+use App\Core\Audit;
 use App\Core\Http\{Request, Response};
-use DateTimeZone;
 
 defined('SP_ROOT') || exit;
 
@@ -25,7 +24,6 @@ final class AuditController extends Controller
             'rows' => $audit->latest(self::PER_PAGE, ($page - 1) * self::PER_PAGE),
             'page' => $page,
             'pages' => $pages,
-            'zone' => new DateTimeZone($this->c->get(Settings::class)->string('core', 'time_zone', 'UTC')),
         ]);
     }
 }

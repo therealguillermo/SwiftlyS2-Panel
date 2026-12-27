@@ -50,7 +50,9 @@ final class ServersTest extends PluginTestCase
         $session(self::PLAYER, 'aim', $now, $now); // left
         $session(self::PLAYER, 'down', $now);
 
-        $all = $this->servers($settings, ['10.0.0.1:27015' => ['name' => 'x', 'map' => 'workshop/3/awp_lego_2', 'players' => 9, 'max' => 9, 'bots' => 0]])->all();
+        $list = $this->servers($settings, ['10.0.0.1:27015' => ['name' => 'x', 'map' => 'workshop/3/awp_lego_2', 'players' => 9, 'max' => 9, 'bots' => 0]]);
+        self::assertSame([10, 9], $list->playing(), 'Only one server said how many slots it has');
+        $all = $list->all();
         /** @var array<string, Server> $by */
         $by = array_column($all, null, 'guid');
         self::assertSame(['awp', 'aim', 'new', 'down'], array_keys($by), 'Fullest first, those that are down last, the retired one gone');

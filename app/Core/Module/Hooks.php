@@ -14,6 +14,7 @@ defined('SP_ROOT') || exit;
  *
  * nav.public, nav.admin   () => NavEntry
  * landing.widgets         () => Panel
+ * landing.figures, admin.figures  () => Figure
  * profile.tabs, .overview (string $steamId) => Panel
  * profile.header          (string $steamId) => Raw
  * player.search           (string $query) => list of [steamId, name]
