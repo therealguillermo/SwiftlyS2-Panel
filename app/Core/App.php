@@ -13,7 +13,7 @@ use App\Core\Http\{HttpException, Request, Response, Router};
 use App\Core\I18n\Translator;
 use App\Core\Module\{Hooks, ModuleManager};
 use App\Core\Query\A2S;
-use App\Core\Support\{Cache, Csrf, HttpClient, Log};
+use App\Core\Support\{Cache, Csrf, HttpClient, Log, RateLimit};
 use App\Core\Theme\Theme;
 use App\Core\View\{Chrome, Engine, Format, Layout, Raw};
 use DateTimeZone;
@@ -38,6 +38,7 @@ final class App
         $c->set(Router::class, fn () => $this->router);
         $c->set(Log::class, static fn () => new Log(SP_ROOT . '/storage/logs'));
         $c->set(Cache::class, static fn () => new Cache(SP_ROOT . '/storage/cache'));
+        $c->set(RateLimit::class, static fn () => new RateLimit(SP_ROOT . '/storage/cache'));
         $c->set(A2S::class, static fn () => new A2S());
         $c->set(ConnectionManager::class, static fn () => new ConnectionManager($config));
         $c->set(PanelTables::class, static fn () => new PanelTables($config->string('table_prefix', 'sp_')));
