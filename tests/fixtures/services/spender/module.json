@@ -1,0 +1,11 @@
+{
+  "id": "spender",
+  "name": "Spender",
+  "version": "1.0.0",
+  "requires": {
+    "services": [
+      "credits"
+    ]
+  },
+  "entry": "Modules\\Spender\\Module"
+}

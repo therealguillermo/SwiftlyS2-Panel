@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Modules\Shop;
 
 use App\Core\Access\{Permissions, Presence};
+use App\Core\Module\Credits;
+use App\Core\Support\Money;
 use Closure;
-use Modules\Economy\{Money, Wallets};
 use Throwable;
 
 defined('SP_ROOT') || exit;
@@ -24,7 +25,7 @@ final readonly class Shop
         private Catalog $catalog,
         private Rules $rules,
         private Inventory $inventory,
-        private Wallets $wallets,
+        private Credits $wallets,
         private Ledger $ledger,
         private Presence $presence,
         private Closure $permissions,

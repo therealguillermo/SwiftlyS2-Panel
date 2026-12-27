@@ -36,7 +36,7 @@ final readonly class Presence
         return match ($this->isGone($steamId)) {
             true => null,
             false => 'They are on a server, or were a moment ago. This has to wait until half a minute after they leave.',
-            null => 'The panel cannot tell whether they are on a server now. That takes the Admins module.',
+            null => 'The panel cannot tell whether they are on a server now. That takes a module that knows, and one of those enabled is not sure.',
         };
     }
 }

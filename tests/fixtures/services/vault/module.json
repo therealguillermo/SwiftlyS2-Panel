@@ -1,0 +1,9 @@
+{
+  "id": "vault",
+  "name": "Vault",
+  "version": "1.0.0",
+  "provides": [
+    "credits"
+  ],
+  "entry": "Modules\\Vault\\Module"
+}

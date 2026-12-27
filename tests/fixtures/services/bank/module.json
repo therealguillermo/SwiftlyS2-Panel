@@ -1,0 +1,9 @@
+{
+  "id": "bank",
+  "name": "Bank",
+  "version": "1.0.0",
+  "provides": [
+    "credits"
+  ],
+  "entry": "Modules\\Bank\\Module"
+}

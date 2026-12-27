@@ -5,6 +5,7 @@
   "description": "Players' balances from Economy: who has the most, and staff add or take credits.",
   "icon": "coin",
   "requires": { "panel": ">=0.1", "php": ">=8.3", "modules": [] },
+  "provides": ["credits"],
   "plugin": {
     "name": "Economy",
     "tables": { "balance": ["steam_id", "wallet_kind", "balance", "updated_at"] }

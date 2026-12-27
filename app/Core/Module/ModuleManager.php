@@ -117,7 +117,7 @@ final class ModuleManager
                 $this->failed[$id] = $this->invalid[$id] ?? 'Its folder is gone from modules/.';
                 continue;
             }
-            $unmet = $manifest->unmet($enabled);
+            $unmet = $this->unmet($manifest);
             if ($unmet !== null) {
                 $this->failed[$id] = $unmet;
                 continue;
@@ -151,7 +151,7 @@ final class ModuleManager
 
             return $health;
         }
-        $unmet = $manifest->unmet($this->enabledIds());
+        $unmet = $this->unmet($manifest);
         if ($unmet !== null) {
             $health->fail($unmet);
         }
@@ -170,6 +170,39 @@ final class ModuleManager
         }
 
         return $health;
+    }
+
+    /** Why it cannot run next to the modules that are enabled, or null. */
+    private function unmet(Manifest $manifest): ?string
+    {
+        $unmet = $manifest->unmet($this->enabledIds());
+        if ($unmet !== null) {
+            return $unmet;
+        }
+        foreach ($manifest->provides as $service) {
+            $other = array_diff_key($this->providers($service, true), [$manifest->id => 1]);
+            if ($other !== []) {
+                // Two at once would leave it to chance which plugin's credits are spent.
+                return reset($other) . " already provides $service. Disable that first.";
+            }
+        }
+        foreach ($manifest->requiredServices as $service) {
+            if ($this->providers($service, true) === []) {
+                $known = $this->providers($service, false);
+
+                return "It needs a module that provides $service. " . ($known === [] ? 'None is installed.' : 'Enable one first: ' . implode(' or ', $known) . '.');
+            }
+        }
+
+        return null;
+    }
+
+    /** @return array<string, string> id => name of the modules that provide it */
+    private function providers(string $service, bool $isEnabled): array
+    {
+        $found = array_filter($this->all(), fn (Manifest $m): bool => in_array($service, $m->provides, true) && (!$isEnabled || in_array($m->id, $this->enabledIds(), true)));
+
+        return array_map(static fn (Manifest $m): string => $m->name, $found);
     }
 
     private function connects(Manifest $manifest, Health $health): bool
@@ -233,9 +266,12 @@ final class ModuleManager
     /** Removes its pages and menu entries from the next request on. Its data and settings stay. */
     public function disable(string $id): ?string
     {
+        // What nobody else would provide once it is off.
+        $provides = array_filter($this->all()[$id]->provides ?? [], fn (string $service): bool => array_diff_key($this->providers($service, true), [$id => 1]) === []);
         foreach ($this->enabledIds() as $other) {
-            if (in_array($id, $this->all()[$other]->requiredModules ?? [], true)) {
-                return "{$this->all()[$other]->name} needs it. Disable that first.";
+            $manifest = $this->all()[$other] ?? null;
+            if ($manifest !== null && $other !== $id && (in_array($id, $manifest->requiredModules, true) || array_intersect($provides, $manifest->requiredServices) !== [])) {
+                return "$manifest->name needs it. Disable that first.";
             }
         }
         $this->db->execute(

@@ -51,6 +51,17 @@ final readonly class ManifestReader
         return $out;
     }
 
+    /** @return list<string> */
+    public static function names(mixed $value, string $key): array
+    {
+        if (!is_array($value) || !array_is_list($value)) {
+            throw new ManifestException("\"$key\" must be a list of names.");
+        }
+        $names = array_filter($value, static fn (mixed $n): bool => is_string($n) && preg_match('/^[a-z][a-z0-9]*$/D', $n) === 1);
+
+        return $names === $value ? $value : throw new ManifestException("\"$key\" must be a list of names in lowercase letters and digits.");
+    }
+
     /** @return array{name: string, ledger: ?string, minVersion: ?int, tables: array<string, non-empty-list<string>>}|null */
     public function plugin(): ?array
     {

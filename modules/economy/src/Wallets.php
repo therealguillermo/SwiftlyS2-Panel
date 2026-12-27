@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Modules\Economy;
 
 use App\Core\Db\{Connection, DbException};
-use App\Core\Module\ModuleSettings;
+use App\Core\Module\{Credits, ModuleSettings};
+use App\Core\Support\Money;
 
 defined('SP_ROOT') || exit;
 
@@ -13,7 +14,7 @@ defined('SP_ROOT') || exit;
  * Economy's balances (POC §8.5). Economy keeps those of a player in memory while they play and saves what changed, so
  * adding is always safe, and taking is only while they are offline, which the caller sees to with Access\Presence.
  */
-final readonly class Wallets
+final readonly class Wallets implements Credits
 {
     public const int PER_PAGE = 25;
 
@@ -55,13 +56,11 @@ final readonly class Wallets
         }
     }
 
-    /** All of it or nothing: false when the balance is lower. */
     public function take(string $steamId, string $wallet, int $hundredths): bool
     {
         return $this->change($steamId, $wallet, -$hundredths);
     }
 
-    /** As much of it as there is. @return int what was taken */
     public function takeUpTo(string $steamId, string $wallet, int $hundredths): int
     {
         return $this->db()->transaction(function (Connection $db) use ($steamId, $wallet, $hundredths): int {

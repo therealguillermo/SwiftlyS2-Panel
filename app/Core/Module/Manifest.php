@@ -12,6 +12,8 @@ final readonly class Manifest
     /**
      * @param array<string, string> $requires 'panel' and 'php' constraints
      * @param list<string> $requiredModules
+     * @param list<string> $requiredServices what some other module must provide, such as credits
+     * @param list<string> $provides the services this module registers; only one enabled module may provide each
      * @param array{name: string, ledger: ?string, minVersion: ?int, tables: array<string, non-empty-list<string>>}|null $plugin
      * @param array<string, array{default: string, label: string}> $connections
      * @param array<string, string> $permissions key => what it allows
@@ -27,6 +29,8 @@ final readonly class Manifest
         public string $path,
         public array $requires,
         public array $requiredModules,
+        public array $requiredServices,
+        public array $provides,
         public ?array $plugin,
         public array $connections,
         public array $permissions,
@@ -78,7 +82,9 @@ final readonly class Manifest
             $m->string('icon', 'puzzle-fill'),
             $folder,
             array_filter(['panel' => $requires['panel'] ?? null, 'php' => $requires['php'] ?? null], is_string(...)),
-            array_values(array_filter((array) ($requires['modules'] ?? []), is_string(...))),
+            ManifestReader::names($requires['modules'] ?? [], 'requires.modules'),
+            ManifestReader::names($requires['services'] ?? [], 'requires.services'),
+            ManifestReader::names($data['provides'] ?? [], 'provides'),
             $m->plugin(),
             $m->connections(),
             $permissions,
