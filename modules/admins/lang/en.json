@@ -1,4 +1,5 @@
 {
+  "admins.figure.bans": "Active bans", "admins.figure.day": "Punishments · 24h",
   "admins.punishments": "Punishments", "admins.recent": "Recent punishments", "admins.all": "All", "admins.bans": "Bans", "admins.comms": "Comms",
   "admins.kind.all": "All types", "admins.kind.ban": "Ban", "admins.kind.gag": "Gag", "admins.kind.mute": "Mute", "admins.kind.silence": "Silence",
   "admins.status": "Status", "admins.status.all": "All", "admins.status.active": "Active", "admins.status.expired": "Expired", "admins.status.lifted": "Lifted", "admins.status.unbanned": "Unbanned",

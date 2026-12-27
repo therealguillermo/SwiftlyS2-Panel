@@ -7,7 +7,7 @@ namespace Modules\Ranks;
 use App\Core\Container;
 use App\Core\Db\{ProbeResult, SchemaProbe};
 use App\Core\Http\{Request, Router};
-use App\Core\Module\{Health, Hooks, ModuleInterface, ModuleManager, Panel};
+use App\Core\Module\{Figure, Health, Hooks, ModuleInterface, ModuleManager, Panel};
 use App\Core\Support\Cache;
 use App\Core\View\{Chrome, Engine, Raw};
 use LogicException;
@@ -39,6 +39,12 @@ final class Module implements ModuleInterface
             'board' => $this->main(),
             'rows' => $this->c->get(Cache::class)->remember('ranks.landing', 60, fn (): array => $this->main()->page($this->main()->current(), 'points', 1, 8)),
         ]), Panel::WIDE), 20);
+
+        $h->on('landing.figures', fn () => new Figure('ranks.players', 'ranks.figure', fn (): int => $this->c->get(Cache::class)->remember(
+            'ranks.figure',
+            300,
+            fn (): int => $this->main()->total(Leaderboard::ALL_TIME),
+        ), 'trophy-fill', 'gold'), 30);
 
         $h->on('profile.header', fn (string $id) => $this->badge($id), 10);
         $h->on('profile.overview', fn (string $id) => new Panel('ranks.rank', 'ranks.rank', fn () => $this->rank($id), Panel::FULL), 10);

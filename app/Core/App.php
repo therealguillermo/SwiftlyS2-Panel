@@ -11,7 +11,7 @@ use App\Core\Auth\{Authenticator, Session, SteamOpenId, User};
 use App\Core\Db\{ConnectionManager, DbException, Migrator, PanelTables};
 use App\Core\Http\{HttpException, Request, Response, Router};
 use App\Core\I18n\Translator;
-use App\Core\Module\{Hooks, ModuleManager, NavEntry, Panel};
+use App\Core\Module\{Figure, Hooks, ModuleManager, NavEntry, Panel};
 use App\Core\Query\A2S;
 use App\Core\Site\{Address, Markup, Pages, Site, Uploads};
 use App\Core\Support\{Cache, Csrf, HttpClient, Log, RateLimit};
@@ -88,7 +88,7 @@ final class App
             $this->container->get(Translator::class)->setLocale($this->container->get(Settings::class)->string('core', 'locale', 'en'));
             $this->coreRoutes();
             $this->container->get(ModuleManager::class)->boot($this->container, $this->router);
-            $this->ownContent();
+            $this->coreContent();
             $this->shareWithViews();
 
             [$route, $params] = $this->router->match($this->request);
@@ -157,11 +157,16 @@ final class App
         $r->get('admin.audit', '/admin/audit', static fn (Request $q, array $p) => (new AuditController($c))->show($q), 'panel.audit');
     }
 
-    /** The owner's pages and links join the menus and the home page as a module's would, so the layout arranges them too. */
-    private function ownContent(): void
+    /** What core adds to its own hooks. The owner's pages and links join the menus and the home page as a module's would, so the layout arranges them too. */
+    private function coreContent(): void
     {
         $c = $this->container;
         $hooks = $c->get(Hooks::class);
+        $hooks->on('admin.figures', static fn (): Figure => new Figure('core.users', 'figure.users', static function () use ($c): int {
+            $db = $c->get(ConnectionManager::class)->panel();
+
+            return (int) $db->value("SELECT COUNT(*) FROM {$db->quote($c->get(PanelTables::class)->name('users'))}");
+        }, 'person-vcard'), 40);
         foreach ($c->get(Pages::class)->all() as $page) {
             $title = new Text($page['title']);
             if ($page['menu'] !== '') {

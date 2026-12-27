@@ -1,6 +1,7 @@
 {
   "nav.servers": "Servers",
   "servers.title": "Server browser", "servers.live": "Live servers", "servers.all": "All servers", "servers.server": "Server",
+  "servers.figure.playing": "Playing now", "servers.figure.up": "Servers up",
   "servers.up": "{up}/{all} online", "servers.playing": "{count} playing", "servers.filter": "Hostname, map or player",
   "servers.online": "Online", "servers.full": "Full", "servers.offline": "Offline", "servers.connect": "Connect",
   "servers.players": "Players", "servers.bots": "+{count} bots", "servers.more": "+{count} more", "servers.address": "Address", "servers.noaddress": "no address yet",

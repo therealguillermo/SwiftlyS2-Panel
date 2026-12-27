@@ -16,6 +16,7 @@ defined('SP_ROOT') || exit;
 final class HomeController extends Controller
 {
     public const string GROUP = 'landing.widgets';
+    public const string FIGURES = 'landing.figures';
 
     public function show(): Response
     {
@@ -28,6 +29,7 @@ final class HomeController extends Controller
     public static function addHero(Container $c): void
     {
         $c->get(Hooks::class)->on(self::GROUP, static fn (): Panel => new Panel('hero', 'landing.hero', static fn () => $c->get(Engine::class)->partial('partials/hero', [
+            'figures' => $c->get(Chrome::class)->figures(self::FIGURES),
             'play' => self::secondButton($c->get(Site::class)->get('address'), $c->get(Router::class)),
         ]), Panel::WIDE), 0);
     }

@@ -7,7 +7,7 @@ namespace App\Controllers\Admin;
 use App\Controllers\Controller;
 use App\Core\Db\ConnectionManager;
 use App\Core\Http\{HttpException, Request, Response};
-use App\Core\Module\{Manifest, ModuleManager};
+use App\Core\Module\{Health, Manifest, ModuleManager, ModuleSettings};
 use App\Core\Settings;
 
 defined('SP_ROOT') || exit;
@@ -16,13 +16,18 @@ final class ModulesController extends Controller
 {
     public function show(): Response
     {
-        $manager = $this->manager();
-        $modules = [];
-        foreach ($manager->all() as $id => $manifest) {
-            $modules[] = ['manifest' => $manifest, 'enabled' => in_array($id, $manager->enabledIds(), true), 'health' => $manager->health($id)];
-        }
+        return $this->view('admin/modules', ['modules' => self::overview($this->manager()), 'invalid' => $this->manager()->invalid()]);
+    }
 
-        return $this->view('admin/modules', ['modules' => $modules, 'invalid' => $manager->invalid()]);
+    /** @return list<array{manifest: Manifest, enabled: bool, health: Health, settings: ModuleSettings}> */
+    public static function overview(ModuleManager $manager): array
+    {
+        return array_values(array_map(static fn (Manifest $m): array => [
+            'manifest' => $m,
+            'enabled' => in_array($m->id, $manager->enabledIds(), true),
+            'health' => $manager->health($m->id),
+            'settings' => $manager->settings($m->id),
+        ], $manager->all()));
     }
 
     public function toggle(Request $request, string $id): Response
