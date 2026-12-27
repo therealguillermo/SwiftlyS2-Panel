@@ -51,6 +51,10 @@ final readonly class SkinChange
         if ($clean === null || mb_strlen($this->nametag) > self::MAX_NAMETAG) {
             throw new InvalidArgumentException('weaponskins.error.nametag');
         }
+        // The plugin's column is utf8mb3 in MySQL and MariaDB, which refuse emoji.
+        if (preg_match('/[\x{10000}-\x{10FFFF}]/u', $this->nametag) === 1) {
+            throw new InvalidArgumentException('weaponskins.error.emoji');
+        }
         $this->kills = $kills === $killsShown ? null : self::whole($kills, 2_147_483_647, 'weaponskins.error.kills');
     }
 
