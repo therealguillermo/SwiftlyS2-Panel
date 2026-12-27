@@ -20,17 +20,17 @@ final class TranslationsTest extends TestCase
     }
 
     /** @return array<string, string> */
-    private function english(string $folder): array
+    private function texts(string $file): array
     {
-        return json_decode((string) file_get_contents("$folder/en.json"), true, flags: JSON_THROW_ON_ERROR);
+        return json_decode((string) file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
     }
 
     public function testEveryKeyATemplateUsesHasEnglishText(): void
     {
-        $core = $this->english(SP_ROOT . '/app/lang');
+        $core = $this->texts(SP_ROOT . '/app/lang/en.json');
         $missing = [];
         foreach ($this->templates() as $file => $source) {
-            $module = preg_match('#^(.*/(?:modules|docs/examples)/[a-z0-9]+)/#', $file, $m) ? $this->english("$m[1]/lang") : [];
+            $module = preg_match('#^(.*/docs/examples/[a-z0-9]+)/#', $file, $m) ? $this->texts("$m[1]/lang/en.json") : [];
             preg_match_all('/\$t\(\'([a-z0-9.]+)\'(?! \.)/', $source, $m);
             $missing = [...$missing, ...array_diff($m[1], array_keys($core + $module))];
         }
@@ -45,17 +45,12 @@ final class TranslationsTest extends TestCase
 
             return $m[0];
         };
-        $folders = [SP_ROOT . '/app/lang', ...(glob(SP_ROOT . '/modules/*/lang') ?: [])];
-        foreach (glob(SP_ROOT . '/app/lang/*.json') ?: [] as $core) {
-            foreach ($folders as $folder) {
-                $file = "$folder/" . basename($core);
-                self::assertFileExists($file);
-                $texts = json_decode((string) file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
-                $english = $this->english($folder);
-                self::assertSame([[], []], [array_keys(array_diff_key($english, $texts)), array_keys(array_diff_key($texts, $english))], $file);
-                foreach ($english as $key => $text) {
-                    self::assertSame($values($text), $values($texts[$key]), "$file: $key");
-                }
+        $english = $this->texts(SP_ROOT . '/app/lang/en.json');
+        foreach (glob(SP_ROOT . '/app/lang/*.json') ?: [] as $file) {
+            $texts = $this->texts($file);
+            self::assertSame([[], []], [array_keys(array_diff_key($english, $texts)), array_keys(array_diff_key($texts, $english))], $file);
+            foreach ($english as $key => $text) {
+                self::assertSame($values($text), $values($texts[$key]), "$file: $key");
             }
         }
     }

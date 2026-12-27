@@ -1,6 +1,0 @@
-{
-  "economy.balances": "Balances", "economy.richest": "Richest", "economy.title": "Richest players", "economy.balance": "Balance", "economy.player": "Player", "economy.wallet": "Wallet",
-  "economy.own": "You have", "economy.none": "Nobody has any yet.",
-  "economy.change": "Add or take", "economy.amount": "Amount", "economy.add": "Add", "economy.take": "Take",
-  "economy.note": "Adding works at any time. Taking waits until the player is off every server, or they could spend it again in game."
-}

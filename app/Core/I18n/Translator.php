@@ -8,7 +8,7 @@ use App\Core\Support\Log;
 
 defined('SP_ROOT') || exit;
 
-/** lang/<locale>.json of the core and of each module, falling back to English (POC §17). */
+/** app/lang/<locale>.json, and lang/<locale>.json of modules that bring their own, falling back to English (POC §17). */
 final class Translator
 {
     private const string FALLBACK = 'en';

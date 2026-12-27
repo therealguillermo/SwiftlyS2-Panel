@@ -249,7 +249,7 @@ final class ShopTest extends PluginTestCase
 
     public function testEveryRefusalHasItsText(): void
     {
-        $texts = (array) json_decode((string) file_get_contents(SP_ROOT . '/modules/shop/lang/en.json'), true);
+        $texts = (array) json_decode((string) file_get_contents(SP_ROOT . '/app/lang/en.json'), true);
         $source = implode('', array_map(static fn (string $f): string => (string) file_get_contents(SP_ROOT . "/modules/shop/src/$f.php"), ['Shop', 'ShopController']));
         self::assertGreaterThan(10, preg_match_all("/new Refused\('([a-z]+)'/", $source, $m));
         foreach (array_unique($m[1]) as $reason) {
