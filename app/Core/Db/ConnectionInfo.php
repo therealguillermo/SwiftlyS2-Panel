@@ -27,33 +27,37 @@ final readonly class ConnectionInfo
     public static function parse(#[SensitiveParameter] string|array $value): self
     {
         if (is_string($value)) {
-            if (preg_match('#^sqlite3?://(.+)$#i', $value, $m)) {
-                return new self(Dialect::Sqlite, '', 0, $m[1], '', '');
-            }
-            $uri = parse_url($value);
-            if ($uri === false || !isset($uri['scheme'], $uri['host'])) {
-                throw new InvalidArgumentException('A connection must look like mysql://user:password@host:3306/database.');
-            }
-            $value = [
-                'driver' => $uri['scheme'],
-                'host' => $uri['host'],
-                'port' => $uri['port'] ?? 0,
-                'database' => rawurldecode(ltrim($uri['path'] ?? '', '/')),
-                'user' => rawurldecode($uri['user'] ?? ''),
-                'pass' => rawurldecode($uri['pass'] ?? ''),
-            ];
+            $value = self::parseUri($value);
         }
         $text = static fn (string ...$keys): string => self::first($value, $keys);
-        $dialect = Dialect::fromDriver($text('driver'));
+        $dialect = Dialect::fromDriver($text('driver') ?: 'mysql');
 
         return new self(
             $dialect,
-            $text('host'),
+            $text('host') ?: 'localhost',
             (int) $text('port') ?: ($dialect === Dialect::PostgreSql ? 5432 : 3306),
             $text('database'),
             $text('user', 'username'),
             $text('pass', 'password'),
         );
+    }
+
+    /**
+     * Splits a URI where SwiftlyS2's DatabaseConnectionManager does: credentials end at the last @, and nothing is
+     * URL-decoded, so a password with @, / or % means the same here as on the game server.
+     *
+     * @return array<string, string>
+     */
+    private static function parseUri(#[SensitiveParameter] string $uri): array
+    {
+        if (preg_match('#^sqlite://(.+)$#Ds', $uri, $m)) {
+            return ['driver' => 'sqlite', 'database' => $m[1]];
+        }
+        if (!preg_match('#^([a-z0-9]+)://(?:([^:]*)(?::(.*))?@)?([^@/:]+)(?::(\d+))?/(.+)$#Ds', $uri, $m, PREG_UNMATCHED_AS_NULL)) {
+            throw new InvalidArgumentException('A connection must look like mysql://user:password@host:3306/database.');
+        }
+
+        return ['driver' => (string) $m[1], 'user' => (string) $m[2], 'pass' => (string) $m[3], 'host' => (string) $m[4], 'port' => (string) $m[5], 'database' => (string) $m[6]];
     }
 
     /**
