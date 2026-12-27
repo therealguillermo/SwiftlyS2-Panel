@@ -37,6 +37,29 @@ final class TranslationsTest extends TestCase
         self::assertSame([], $missing);
     }
 
+    public function testEveryLanguageSaysEverythingEnglishDoes(): void
+    {
+        $values = static function (string $text): array {
+            preg_match_all('/\{\w+\}/', $text, $m);
+            sort($m[0]);
+
+            return $m[0];
+        };
+        $folders = [SP_ROOT . '/app/lang', ...(glob(SP_ROOT . '/modules/*/lang') ?: [])];
+        foreach (glob(SP_ROOT . '/app/lang/*.json') ?: [] as $core) {
+            foreach ($folders as $folder) {
+                $file = "$folder/" . basename($core);
+                self::assertFileExists($file);
+                $texts = json_decode((string) file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
+                $english = $this->english($folder);
+                self::assertSame([[], []], [array_keys(array_diff_key($english, $texts)), array_keys(array_diff_key($texts, $english))], $file);
+                foreach ($english as $key => $text) {
+                    self::assertSame($values($text), $values($texts[$key]), "$file: $key");
+                }
+            }
+        }
+    }
+
     public function testNoTemplateNeedsAnInlineStyleOrScript(): void
     {
         foreach ($this->templates() as $file => $source) {
