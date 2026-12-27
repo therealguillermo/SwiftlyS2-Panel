@@ -1,0 +1,173 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core;
+
+use App\Controllers\{AuthController, HomeController, ThemeCssController};
+use App\Controllers\Admin\{AuditController, DashboardController, LayoutController, ModulesController, RolesController, SettingsController, ThemeController};
+use App\Core\Access\Roles;
+use App\Core\Auth\{Authenticator, Session, SteamOpenId, User};
+use App\Core\Db\{ConnectionManager, DbException, Migrator, PanelTables};
+use App\Core\Http\{HttpException, Request, Response, Router};
+use App\Core\I18n\Translator;
+use App\Core\Module\{Hooks, ModuleManager};
+use App\Core\Support\{Csrf, HttpClient, Log};
+use App\Core\Theme\Theme;
+use App\Core\View\{Chrome, Engine, Layout, Raw};
+use Throwable;
+
+defined('SP_ROOT') || exit;
+
+/** Builds the services and answers one request (POC §4). */
+final class App
+{
+    public readonly Container $container;
+
+    private readonly Router $router;
+
+    public function __construct(private readonly Config $config, private readonly Request $request)
+    {
+        $base = Request::baseOf($request->server);
+        $this->router = new Router($base, $config->bool('app.rewrite', true));
+        $this->container = $c = new Container();
+
+        $c->set(Config::class, static fn () => $config);
+        $c->set(Router::class, fn () => $this->router);
+        $c->set(Log::class, static fn () => new Log(SP_ROOT . '/storage/logs'));
+        $c->set(ConnectionManager::class, static fn () => new ConnectionManager($config));
+        $c->set(PanelTables::class, static fn () => new PanelTables($config->string('table_prefix', 'sp_')));
+        $c->set(Migrator::class, static fn (Container $c) => new Migrator($c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class), SP_ROOT . '/storage/locks/migrate.lock'));
+        $c->set(Settings::class, static fn (Container $c) => new Settings($c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class)));
+        $c->set(Audit::class, static fn (Container $c) => new Audit($c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class)));
+        $c->set(Hooks::class, static fn (Container $c) => new Hooks(
+            static fn (string $module, string $hook, Throwable $e) => $c->get(Log::class)->error("module $module, hook $hook", $e),
+        ));
+        $c->set(Engine::class, static fn () => new Engine(SP_ROOT . '/app/views'));
+        $c->set(Translator::class, static fn (Container $c) => new Translator(SP_ROOT . '/app/lang', $c->get(Log::class)));
+        $c->set(HttpClient::class, static fn () => new HttpClient());
+        $c->set(SteamOpenId::class, static fn (Container $c) => new SteamOpenId($c->get(HttpClient::class)));
+        $c->set(Session::class, static fn () => new Session(SP_ROOT . '/storage/sessions', "$base/", str_starts_with($config->string('app.url'), 'https://')));
+        $c->set(Csrf::class, static fn (Container $c) => new Csrf($c->get(Session::class)));
+        $c->set(Roles::class, static fn (Container $c) => new Roles($c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class), $c->get(Hooks::class), $c->get(Log::class)));
+        $c->set(Authenticator::class, static fn (Container $c) => new Authenticator($c->get(Session::class), $c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class), $c->get(Roles::class)));
+        $c->set(Theme::class, static fn (Container $c) => new Theme($c->get(Settings::class), $c->get(Roles::class), $base));
+        $c->set(Layout::class, static fn (Container $c) => new Layout($c->get(Settings::class)));
+        $c->set(Chrome::class, static fn (Container $c) => new Chrome($c->get(Hooks::class), $c->get(ModuleManager::class), $c->get(Layout::class), $c->get(Router::class), $c->get(Authenticator::class)));
+        $c->set(ModuleManager::class, static fn (Container $c) => new ModuleManager(
+            SP_ROOT . '/modules',
+            $c->get(ConnectionManager::class)->panel(),
+            $c->get(PanelTables::class),
+            $c->get(Settings::class),
+            $c->get(ConnectionManager::class),
+            $c->get(Migrator::class),
+            $c->get(Hooks::class),
+            $c->get(Engine::class),
+            $c->get(Translator::class),
+            $c->get(Log::class),
+        ));
+    }
+
+    public function handle(): Response
+    {
+        try {
+            $this->container->get(Migrator::class)->migrate(Migrator::CORE, SP_ROOT . '/app/migrations');
+            $this->container->get(Translator::class)->setLocale($this->container->get(Settings::class)->string('core', 'locale', 'en'));
+            $this->coreRoutes();
+            $this->container->get(ModuleManager::class)->boot($this->container, $this->router);
+            $this->shareWithViews();
+
+            [$route, $params] = $this->router->match($this->request);
+            if (!$this->request->isSafe()) {
+                $this->container->get(Csrf::class)->check($this->request);
+            }
+            if ($route->permission !== null) {
+                $this->require($route->permission);
+            }
+
+            return ($route->handler)($this->request, $params);
+        } catch (HttpException $e) {
+            return $this->errorPage($e->status, $e->getMessage(), $e->permission);
+        } catch (DbException $e) {
+            // An outage says so, with a status that keeps search engines and monitors from storing it as the page.
+            $this->container->get(Log::class)->error($this->request->path, $e);
+
+            return $this->errorPage(503, 'A database the panel needs is not answering. Nothing is lost; try again in a minute.');
+        } catch (Throwable $e) {
+            $this->container->get(Log::class)->error($this->request->path, $e);
+
+            return $this->errorPage(500, 'Something went wrong. The reason is in storage/logs.');
+        }
+    }
+
+    private function require(string $permission): void
+    {
+        if (!$this->container->get(Authenticator::class)->user()->can($permission)) {
+            throw HttpException::forbidden($permission);
+        }
+    }
+
+    private function coreRoutes(): void
+    {
+        $r = $this->router;
+        $c = $this->container;
+        $r->get('home', '/', static fn (Request $q, array $p) => (new HomeController($c))->show());
+        $r->get('theme.css', '/theme.css', static fn (Request $q, array $p) => (new ThemeCssController($c))->show($q));
+        $r->get('auth.steam', '/auth/steam', static fn (Request $q, array $p) => (new AuthController($c))->start($q));
+        $r->get('auth.callback', '/auth/steam/callback', static fn (Request $q, array $p) => (new AuthController($c))->callback($q));
+        $r->post('auth.logout', '/logout', static fn (Request $q, array $p) => (new AuthController($c))->signOut());
+
+        $r->get('admin', '/admin', static fn (Request $q, array $p) => (new DashboardController($c))->show());
+        $r->get('admin.modules', '/admin/modules', static fn (Request $q, array $p) => (new ModulesController($c))->show(), 'panel.modules');
+        $r->post('admin.modules.toggle', '/admin/modules/{id:[a-z0-9]+}', static fn (Request $q, array $p) => (new ModulesController($c))->toggle($q, $p['id']), 'panel.modules');
+        $r->get('admin.modules.settings', '/admin/modules/{id:[a-z0-9]+}/settings', static fn (Request $q, array $p) => (new ModulesController($c))->settings($p['id']), 'panel.modules');
+        $r->post('admin.modules.settings.save', '/admin/modules/{id:[a-z0-9]+}/settings', static fn (Request $q, array $p) => (new ModulesController($c))->saveSettings($q, $p['id']), 'panel.modules');
+        $r->get('admin.roles', '/admin/roles', static fn (Request $q, array $p) => (new RolesController($c))->show($q), 'panel.roles');
+        $r->post('admin.roles.save', '/admin/roles', static fn (Request $q, array $p) => (new RolesController($c))->save($q), 'panel.roles');
+        $r->post('admin.roles.delete', '/admin/roles/delete', static fn (Request $q, array $p) => (new RolesController($c))->delete($q), 'panel.roles');
+        $r->get('admin.theme', '/admin/theme', static fn (Request $q, array $p) => (new ThemeController($c))->show(), 'panel.theme');
+        $r->post('admin.theme.save', '/admin/theme', static fn (Request $q, array $p) => (new ThemeController($c))->save($q), 'panel.theme');
+        $r->get('admin.layout', '/admin/layout', static fn (Request $q, array $p) => (new LayoutController($c))->show(), 'panel.layout');
+        $r->post('admin.layout.save', '/admin/layout', static fn (Request $q, array $p) => (new LayoutController($c))->save($q), 'panel.layout');
+        $r->get('admin.settings', '/admin/settings', static fn (Request $q, array $p) => (new SettingsController($c))->show(), 'panel.settings');
+        $r->post('admin.settings.save', '/admin/settings', static fn (Request $q, array $p) => (new SettingsController($c))->save($q), 'panel.settings');
+        $r->get('admin.audit', '/admin/audit', static fn (Request $q, array $p) => (new AuditController($c))->show($q), 'panel.audit');
+    }
+
+    private function shareWithViews(): void
+    {
+        $c = $this->container;
+        $views = $c->get(Engine::class);
+        $settings = $c->get(Settings::class);
+        $user = $c->get(Authenticator::class)->user();
+        // $e escapes; $t translates and escapes. Printing anything else in a template is a bug.
+        $views->share('e', $views->e(...));
+        $views->share('t', static fn (string $key, array $values = []): Raw => new Raw($views->e($c->get(Translator::class)->get($key, $values))));
+        $views->share('url', $this->router->url(...));
+        $views->share('asset', fn (string $file): string => $this->router->asset($file) . '?v=' . SP_VERSION);
+        $views->share('user', $user);
+        $views->share('chrome', $c->get(Chrome::class));
+        $views->share('layout', $c->get(Layout::class));
+        $views->share('locale', $c->get(Translator::class)->locale());
+        $views->share('community', $settings->string('core', 'community', 'SwiftlyS2'));
+        $views->share('themeUrl', $this->router->url('theme.css', [], ['v' => $c->get(Theme::class)->hash()]));
+        $views->share('csrf', static fn (): Raw => new Raw('<input type="hidden" name="' . Csrf::FIELD . '" value="' . $c->get(Csrf::class)->token() . '">'));
+        $views->share('flash', $user->isGuest() ? null : $c->get(Session::class)->pull('flash'));
+    }
+
+    /** With the site's chrome when it can be drawn, otherwise on its own. */
+    private function errorPage(int $status, string $message, ?string $permission = null): Response
+    {
+        $data = ['status' => $status, 'message' => $message, 'permission' => $permission];
+        $views = $this->container->get(Engine::class);
+        if ($status < 500) {
+            try {
+                return new Response($views->render('pages/error', $data), $status);
+            } catch (Throwable $e) {
+                $this->container->get(Log::class)->error('error page', $e);
+            }
+        }
+
+        return new Response($views->render('pages/error-bare', $data + ['asset' => $this->router->asset(...), 'e' => $views->e(...)]), $status);
+    }
+}
