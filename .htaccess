@@ -3,6 +3,8 @@ DirectoryIndex index.php
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    # Tells the installer that clean addresses work here
+    RewriteRule ^ - [E=SP_REWRITE:1]
 
     # Private folders, for hosts that ignore the .htaccess inside them
     RewriteRule ^(app|config|storage|tests|vendor|docs|design)(/|$) - [F,L]
