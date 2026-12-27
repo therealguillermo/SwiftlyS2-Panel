@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core\Module;
+
+use App\Core\Db\{Connection, ConnectionManager};
+use App\Core\Settings;
+use InvalidArgumentException;
+
+defined('SP_ROOT') || exit;
+
+/** A module's settings, with the manifest's defaults, and the connections and table names that follow from them. */
+final readonly class ModuleSettings
+{
+    public function __construct(private Manifest $manifest, private Settings $settings, private ConnectionManager $connections)
+    {
+    }
+
+    public function get(string $key): mixed
+    {
+        $spec = $this->manifest->settings[$key] ?? throw new InvalidArgumentException("{$this->manifest->id} has no setting $key.");
+
+        return $this->settings->get($this->manifest->id, $key, $spec['default']);
+    }
+
+    public function string(string $key): string
+    {
+        $value = $this->get($key);
+
+        return is_scalar($value) ? (string) $value : '';
+    }
+
+    public function int(string $key): int
+    {
+        $value = $this->get($key);
+
+        return is_numeric($value) ? (int) $value : 0;
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     * @return array<string, string> key => why it was refused; nothing is saved unless this is empty
+     */
+    public function save(array $values): array
+    {
+        $errors = [];
+        $clean = [];
+        foreach ($values as $key => $value) {
+            $spec = $this->manifest->settings[$key] ?? null;
+            $typed = $spec === null ? null : match ($spec['type']) {
+                'int' => filter_var($value, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE),
+                'bool' => filter_var($value, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE),
+                'json' => is_string($value) ? json_decode($value, true) : $value,
+                default => is_string($value) ? $value : null,
+            };
+            if ($spec === null || $typed === null) {
+                $errors[$key] = 'This value has the wrong type.';
+            } elseif ($spec['pattern'] !== null && is_scalar($typed) && !preg_match(ManifestReader::regex($spec['pattern']), (string) $typed)) {
+                $errors[$key] = "This must match {$spec['pattern']}.";
+            } else {
+                $clean[$key] = $typed;
+            }
+        }
+        if ($errors === []) {
+            foreach ($clean as $key => $value) {
+                $this->settings->set($this->manifest->id, $key, $value);
+            }
+        }
+
+        return $errors;
+    }
+
+    /** The configured name for one of the manifest's connections. */
+    public function connectionName(string $connection): string
+    {
+        $spec = $this->manifest->connections[$connection] ?? throw new InvalidArgumentException("{$this->manifest->id} declares no connection $connection.");
+
+        return $this->settings->string($this->manifest->id, "connection.$connection", $spec['default']);
+    }
+
+    public function connection(string $connection): Connection
+    {
+        return $this->connections->get($this->connectionName($connection));
+    }
+
+    /**
+     * '{affix:ranks_players}' with the operator's tablePrefix and tableSuffix, exactly as Ranks' TableNames.Resolve
+     * builds it: 'awp', 'awp_' and '_awp' give one name, and a name over 63 characters ends in a hash.
+     */
+    public function table(string $name): string
+    {
+        if (!preg_match('/^\{affix:([A-Za-z0-9_]+)\}$/D', $name, $m)) {
+            return $name;
+        }
+        $affix = fn (string $key): string => isset($this->manifest->settings[$key]) ? trim($this->string($key)) : '';
+        [$prefix, $suffix] = [$affix('tablePrefix'), $affix('tableSuffix')];
+        $full = ($prefix === '' ? '' : trim($prefix, '_') . '_') . $m[1] . ($suffix === '' ? '' : '_' . trim($suffix, '_'));
+
+        return strlen($full) <= 63 ? $full : substr($full, 0, 54) . '_' . substr(hash('sha256', $full), 0, 8);
+    }
+}
