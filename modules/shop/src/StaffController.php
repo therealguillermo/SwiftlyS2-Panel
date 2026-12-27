@@ -52,11 +52,11 @@ final class StaffController extends Controller
         $id = Catalog::id($request->post('id'));
         $isGrant = $request->post('do') !== 'revoke';
         try {
-            $isGrant ? $this->shop()->grant($steamId, $id) : $this->shop()->revoke($steamId, $id);
+            $had = $isGrant ? $this->shop()->grant($steamId, $id) : $this->shop()->revoke($steamId, $id);
         } catch (Refused $no) {
             return $this->refuse($no, $steamId);
         }
-        $this->audit($request, $isGrant ? 'shop.item.grant' : 'shop.item.revoke', 'player', $steamId, ['item' => $id]);
+        $this->audit($request, $isGrant ? 'shop.item.grant' : 'shop.item.revoke', 'player', $steamId, ['item' => $id] + ($isGrant ? [] : ['before' => $had]));
 
         return $this->back($steamId, $isGrant ? 'Granted. They equip it in game with !inventory.' : 'Revoked.');
     }

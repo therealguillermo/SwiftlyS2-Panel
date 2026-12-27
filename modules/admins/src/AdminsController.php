@@ -126,8 +126,9 @@ final class AdminsController extends Controller
     {
         $this->require(self::EXCLUDE);
         $steamId = SteamId::parse($request->post('steamid')) ?? throw HttpException::notFound('That is not a SteamID.');
+        $before = array_column($this->c->get(AdminAccess::class)->exclusions(), null, 'steamId')[$steamId] ?? throw HttpException::notFound('This player is not excluded.');
         $this->c->get(AdminEditor::class)->removeExclusion($steamId);
-        $this->audit($request, 'admins.exclusion.delete', 'player', $steamId);
+        $this->audit($request, 'admins.exclusion.delete', 'player', $steamId, ['before' => $before]);
 
         return $this->to('admins.exclusions', flash: 'Removed.');
     }

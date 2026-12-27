@@ -154,15 +154,22 @@ final class Grants
         });
     }
 
-    /** Takes a group away, in both forms the player may have it. False when they do not have it. */
-    public function remove(string $steamId, string $group, int $server): bool
+    /**
+     * Takes a group away, in both forms the player may have it.
+     *
+     * @return list<Grant> what they had
+     */
+    public function remove(string $steamId, string $group, int $server): array
     {
-        $q = $this->db()->quote(...);
+        return $this->db()->transaction(static function (Connection $db) use ($steamId, $group, $server): array {
+            $q = $db->quote(...);
+            $from = "FROM {$q('vip_users')} WHERE account_id IN (:account, :steam) AND sid = :sid AND LOWER({$q('group')}) = :group";
+            $which = self::ids($steamId) + ['sid' => $server, 'group' => Groups::fold($group)];
+            $had = $db->all("SELECT * $from", $which);
+            $db->execute("DELETE $from", $which);
 
-        return $this->db()->execute(
-            "DELETE FROM {$q('vip_users')} WHERE account_id IN (:account, :steam) AND sid = :sid AND LOWER({$q('group')}) = :group",
-            self::ids($steamId) + ['sid' => $server, 'group' => Groups::fold($group)],
-        ) > 0;
+            return array_map(self::read(...), $had);
+        });
     }
 
     /** @return array{account: int, steam: int} */

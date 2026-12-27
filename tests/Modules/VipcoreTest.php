@@ -102,8 +102,8 @@ final class VipcoreTest extends PluginTestCase
         self::assertGreaterThanOrEqual($now, $late->granted, 'One that had run out starts anew');
 
         $this->row(self::ACCOUNT, 0, 'Silver', 0);
-        self::assertTrue($grants->remove(self::PLAYER, 'silver', 0));
-        self::assertFalse($grants->remove(self::PLAYER, 'silver', 0));
+        self::assertSame(['Silver', 'Silver'], array_column($grants->remove(self::PLAYER, 'silver', 0), 'group'), 'Both forms, for the audit log');
+        self::assertSame([], $grants->remove(self::PLAYER, 'silver', 0));
         self::assertSame(['GOLD'], array_column($all(), 'g'), 'Both forms of the one, and nothing else');
 
         foreach ([['PLATINUM', 1], ['GOLD', 9]] as [$group, $server]) {

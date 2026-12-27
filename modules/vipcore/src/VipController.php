@@ -73,10 +73,11 @@ final class VipController extends Controller
         $this->require();
         $steamId = SteamId::parse($request->post('steamid')) ?? throw HttpException::notFound('That is not a SteamID.');
         [$group, $server] = [$request->post('group'), (int) $request->post('server')];
-        if (!$this->grants()->remove($steamId, $group, $server)) {
+        $had = $this->grants()->remove($steamId, $group, $server);
+        if ($had === []) {
             return $this->back($request, $steamId, 'They did not have it any more.', 'danger');
         }
-        $this->audit($request, 'vipcore.remove', 'player', $steamId, ['group' => $group, 'server' => $server]);
+        $this->audit($request, 'vipcore.remove', 'player', $steamId, ['group' => $group, 'server' => $server, 'before' => array_map(static fn (Grant $g): array => ['expires' => $g->expires, 'granted' => $g->granted], $had)]);
 
         return $this->back($request, $steamId, "$group is removed. If they are playing now, it lasts until they reconnect.");
     }
