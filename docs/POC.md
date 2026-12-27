@@ -1214,8 +1214,9 @@ Planned above and **not built yet**:
 | Accounts (§9) | Remember-me (`sp_sessions`), the users page (`panel.users`), `profile.edit`, a language per player | Sessions end with the browser; membership is given by a role's rules |
 | Theme and layout (§10) | Saved presets (`sp_theme_presets`), the operator's own links (`sp_nav_links`), uploads | A theme can be exported and imported as JSON |
 | Servers (§13) | `sp_server_meta`, map pictures, A2S_PLAYER | Players come from Admins' sessions |
-| Ranks (§8.2) | `ranks.settings` and `ranks.reset` | Its settings are under **Admin → Modules** |
-| WeaponSkins and Shop (§12.2) | Staff editing of a loadout; item pictures in the shop, its landing panel; the rows about to be written, on both pages | |
+| Landing and dashboard (§12.2) | The mockups' figures (playing now, servers up, ranked players, active bans, users), the modules with their health and the audit log on the dashboard | Health is under **Admin → Modules**, the log on its own page |
+| Ranks (§8.2) | Prestige and CustomCombos; `ranks.settings` and `ranks.reset` | Its settings are under **Admin → Modules** |
+| WeaponSkins and Shop (§12.2) | Staff editing of a loadout; item pictures, tile colours and category icons in the shop, its landing panel, a player's own Inventory tab, figures and search in the ledger; the rows about to be written, on both pages | |
 | Pages (§4, §12.1) | htmx and `/api/…` | Pages load whole; the skin changer gets JSON from its own addresses |
 | Install and update (§16) | `config.php` above the document root, `web.config`, `robots.txt`, the maintenance page, the updater | Migrations do run by themselves, one request at a time |
 | Translations (§17) | Every language but English | |
