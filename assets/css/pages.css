@@ -13,3 +13,17 @@ svg.sp-meter rect:not([fill]) { fill: var(--hue); }
   .sp-table .sp-player { max-width: 74px; }
   .sp-table .sp-player .sp-avatar { display: none; }
 }
+
+/* A picture of the owner's behind the headline, dimmed towards the text. */
+.sp-hero.pictured::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(95deg, color-mix(in srgb, var(--sp-surface) 92%, transparent) 20%, color-mix(in srgb, var(--sp-surface) 55%, transparent)); }
+.sp-hero > .sp-hero-image { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; }
+img.sp-brand-mark { object-fit: contain; }
+
+/* What the owner writes: own pages and home page blocks. */
+.sp-prose { overflow-wrap: anywhere; color: var(--sp-text-muted); }
+.sp-prose > :last-child { margin-bottom: 0; }
+.sp-prose h2, .sp-prose h3, .sp-prose h4 { margin: 1.4rem 0 .5rem; color: var(--sp-text); font-family: var(--sp-font-display); text-transform: uppercase; }
+.sp-prose h2 { font-size: 1.35rem; } .sp-prose h3 { font-size: 1.1rem; } .sp-prose h4 { font-size: .95rem; }
+.sp-prose > :first-child { margin-top: 0; }
+.sp-prose strong { color: var(--sp-text); }
+@media (max-width: 575.98px) { .sp-topbar .sp-signin { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }

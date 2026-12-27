@@ -50,3 +50,8 @@ summary.sp-section-title { cursor: pointer; }
 .sp-sort-item .handle { color: var(--sp-text-faint); }
 
 @media (max-width: 575.98px) { .sp-module { grid-template-columns: auto minmax(0, 1fr); } .sp-module > :last-child { grid-column: 1 / -1; } }
+
+.sp-upload { width: 72px; height: 44px; object-fit: contain; background: var(--sp-tile); border: 1px solid var(--sp-edge-soft); border-radius: var(--sp-radius-sm); }
+.sp-w-name { width: 11rem; }
+.sp-w-icon { width: 8.5rem; }
+.sp-w-address { width: 14rem; }

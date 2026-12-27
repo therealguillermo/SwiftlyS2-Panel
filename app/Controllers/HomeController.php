@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
-use App\Core\Http\Response;
+use App\Core\Container;
+use App\Core\Http\{Response, Router};
 use App\Core\Module\{Hooks, Panel};
+use App\Core\Site\{Address, Site};
 use App\Core\View\{Chrome, Engine};
 
 defined('SP_ROOT') || exit;
@@ -17,14 +19,22 @@ final class HomeController extends Controller
 
     public function show(): Response
     {
-        self::addHero($this->c->get(Hooks::class), $this->c->get(Engine::class));
+        self::addHero($this->c);
 
         return $this->view('pages/home', ['panels' => $this->c->get(Chrome::class)->panels(self::GROUP)]);
     }
 
     /** A panel like any other, so the layout editor can move it. */
-    public static function addHero(Hooks $hooks, Engine $views): void
+    public static function addHero(Container $c): void
     {
-        $hooks->on(self::GROUP, static fn (): Panel => new Panel('hero', 'landing.hero', static fn () => $views->partial('partials/hero'), Panel::WIDE), 0);
+        $c->get(Hooks::class)->on(self::GROUP, static fn (): Panel => new Panel('hero', 'landing.hero', static fn () => $c->get(Engine::class)->partial('partials/hero', [
+            'play' => self::secondButton($c->get(Site::class)->get('address'), $c->get(Router::class)),
+        ]), Panel::WIDE), 0);
+    }
+
+    /** Without an address of the owner's it opens the server list, when a module has one. */
+    private static function secondButton(string $address, Router $router): ?string
+    {
+        return $address !== '' ? Address::url($address, $router) : ($router->has('servers.index') ? $router->url('servers.index') : null);
     }
 }

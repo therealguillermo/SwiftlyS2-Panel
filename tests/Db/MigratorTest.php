@@ -21,7 +21,7 @@ final class MigratorTest extends DatabaseTestCase
         // As if it had stopped after some tables: no ledger row, one table missing.
         $db->execute('DELETE FROM sptest_migrations');
         $db->execute('DROP TABLE sptest_cron_runs');
-        self::assertSame(['v0001'], $migrate());
+        self::assertSame(['v0001', 'v0002'], $migrate());
         self::assertSame(ProbeResult::Ready, (new SchemaProbe())->table($db, 'sptest_cron_runs', ['task', 'last_run_at']));
     }
 

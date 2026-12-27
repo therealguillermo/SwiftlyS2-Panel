@@ -61,6 +61,12 @@ final readonly class Chrome
     }
 
     /** @return list<NavEntry> */
+    public function footer(): array
+    {
+        return $this->allowed($this->layout->shown('footer', $this->entries('footer')));
+    }
+
+    /** @return list<NavEntry> */
     public function adminMenu(): array
     {
         $core = [
@@ -69,6 +75,7 @@ final readonly class Chrome
             new NavEntry('admin.roles', 'admin.roles', $this->router->url('admin.roles'), 'person-badge', permission: 'panel.roles'),
             new NavEntry('admin.theme', 'admin.theme', $this->router->url('admin.theme'), 'palette-fill', permission: 'panel.theme'),
             new NavEntry('admin.layout', 'admin.layout', $this->router->url('admin.layout'), 'layout-sidebar-inset', permission: 'panel.layout'),
+            new NavEntry('admin.content', 'admin.content', $this->router->url('admin.content'), 'pencil-square', permission: 'panel.content'),
             new NavEntry('admin.settings', 'admin.settings', $this->router->url('admin.settings'), 'gear-fill', permission: 'panel.settings'),
             new NavEntry('admin.audit', 'admin.audit', $this->router->url('admin.audit'), 'journal-text', permission: 'panel.audit'),
         ];

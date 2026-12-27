@@ -21,6 +21,7 @@ final class RolesController extends Controller
         'panel.settings' => 'General settings and connections',
         'panel.theme' => 'Theme editor',
         'panel.layout' => 'Layout: menu position and order, content width, page panels',
+        'panel.content' => 'Content: home page texts and pictures, own pages, links',
         'panel.modules' => 'Enable and configure modules',
         'panel.roles' => 'Roles and auto-assignment',
         'panel.users' => 'Panel users',

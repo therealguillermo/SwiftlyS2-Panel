@@ -6,6 +6,7 @@ namespace App\Core\Theme;
 
 use App\Core\Access\Roles;
 use App\Core\Settings;
+use App\Core\Site\Site;
 
 defined('SP_ROOT') || exit;
 
@@ -20,6 +21,7 @@ final class Theme
     public function __construct(
         private readonly Settings $settings,
         private readonly Roles $roles,
+        private readonly Site $site,
         private readonly string $base,
     ) {
     }
@@ -55,7 +57,8 @@ final class Theme
     {
         if ($this->css === null) {
             $colours = array_map(static fn ($role): string => $role->color, $this->roles->all());
-            $this->css = Compiler::compile($this->current()['tokens'], $colours, $this->base);
+            $background = $this->site->get('background');
+            $this->css = Compiler::compile(($background === '' ? [] : ['--sp-bg-image' => $background]) + $this->current()['tokens'], $colours, $this->base);
         }
 
         return $this->css;

@@ -5,6 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= $title === '' ? '' : $e($title) . ' · ' ?><?= $e($community) ?></title>
+  <?php if ($site['logo'] !== ''): ?><link rel="icon" href="<?= $e($asset($site['logo'])) ?>"><?php endif ?>
   <link rel="stylesheet" href="<?= $e($asset('assets/vendor/bootstrap/bootstrap.min.css')) ?>">
   <link rel="stylesheet" href="<?= $e($asset('assets/vendor/bootstrap-icons/bootstrap-icons.min.css')) ?>">
   <link rel="stylesheet" href="<?= $e($asset('assets/css/fonts.css')) ?>">
