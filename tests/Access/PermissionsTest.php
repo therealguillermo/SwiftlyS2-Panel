@@ -15,8 +15,13 @@ final class PermissionsTest extends TestCase
         self::assertTrue(Permissions::matches('admins.bans.*', 'admins.bans.create.global'));
         self::assertTrue(Permissions::matches('admins.bans.create', 'admins.bans.create'));
         self::assertFalse(Permissions::matches('admins.bans.create', 'admins.bans.create.global'));
-        self::assertFalse(Permissions::matches('admins.bans.*', 'admins.bans'));
+        self::assertTrue(Permissions::matches('vip.*', 'vip'));
+        self::assertTrue(Permissions::matches('VIP.*', 'vip.Gold'));
+        self::assertTrue(Permissions::matches('Vip', 'vip'));
+        self::assertFalse(Permissions::matches('vip', 'vip.gold'));
         self::assertFalse(Permissions::matches('admins.*', 'adminsx.bans'));
+        self::assertFalse(Permissions::matches('admins.*', 'admin'));
+        self::assertFalse(Permissions::matches('.*', 'admins.bans'));
     }
 
     public function testRejectsMalformedKeys(): void

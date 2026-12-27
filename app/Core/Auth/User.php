@@ -41,7 +41,7 @@ final readonly class User
     public function isStaff(): bool
     {
         foreach ($this->permissions() as $permission) {
-            if (preg_match('/^(\*|(panel|admins)\..+|.+\.(manage|catalog|ledger\.view|\*))$/D', $permission) === 1) {
+            if (preg_match('/^(\*|(panel|admins)\..+|.+\.(manage|catalog|ledger\.view|\*))$/Di', $permission) === 1) {
                 return true;
             }
         }
