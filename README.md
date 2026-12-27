@@ -35,13 +35,14 @@ Supported by this panel out of the box from day one:
 ## Modules
 
 All eight are built and tested against the tables their plugins create, on MySQL or MariaDB,
-PostgreSQL and SQLite. None has run beside a live game server yet.
+PostgreSQL and SQLite. None has run beside a live game server yet, and
+[some of the plan](docs/POC.md#22-state-of-the-code) is still to come.
 
 | Module | Plugin tables it uses | Pages |
 |---|---|---|
 | Servers | Admins (`servers`, `player_sessions`), plus A2S queries | Server browser |
 | Admins | Admins | Public bans and comms; staff ban, gag, mute and silence, lift and change lengths, and edit admins, groups and IP ban exclusions |
-| Ranks | Ranks, WeaponStats, EloPoints, Prestige, CustomCombos | Leaderboards, rank ladder, player statistics |
+| Ranks | Ranks, WeaponStats, EloPoints; Prestige and CustomCombos are not built yet | Leaderboards, rank ladder, player statistics |
 | WeaponSkins | WeaponSkins | Skin changer that honours the plugin's item permissions |
 | VIPCore | VIPCore | VIP badges and tiers; staff grant, extend and remove |
 | Economy | Economy | Balance leaderboards; staff add credits, and take them while the player is offline |
