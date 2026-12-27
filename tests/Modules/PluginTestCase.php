@@ -22,9 +22,16 @@ abstract class PluginTestCase extends DatabaseTestCase
     {
         $this->panel = $this->migrated($uri);
         $connections = new ConnectionManager(new Config(['connections' => ['default' => $uri, $connection => $uri]]));
-        $db = $connections->get($connection);
+        $this->pluginTables($connections->get($connection), require __DIR__ . "/../fixtures/plugins/$plugin.php");
+
+        return new ModuleSettings(Manifest::read(SP_ROOT . "/modules/$module"), new Settings($this->panel, $this->tables()), $connections);
+    }
+
+    /** @param array<string, array<string, mixed>> $tables as in tests/fixtures/plugins */
+    protected function pluginTables(Connection $db, array $tables): void
+    {
         $id = $db->dialect() === Dialect::MySql ? 'BIGINT PRIMARY KEY AUTO_INCREMENT' : ($db->dialect() === Dialect::Sqlite ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'BIGSERIAL PRIMARY KEY');
-        foreach (require __DIR__ . "/../fixtures/plugins/$plugin.php" as $table => $columns) {
+        foreach ($tables as $table => $columns) {
             $unique = $columns['unique'] ?? []; // a list of columns; an upsert needs the plugin's key
             unset($columns['unique']);
             $defs = array_map(static fn (string $c, string $type): string => $db->quote($c) . ' ' . match (true) {
@@ -39,8 +46,6 @@ abstract class PluginTestCase extends DatabaseTestCase
             $db->execute("CREATE TABLE {$db->quote($table)} (" . implode(', ', $defs) . ')' . ($db->dialect() === Dialect::MySql ? ' DEFAULT CHARSET=utf8mb4' : ''));
             $this->made[] = [$db, $table];
         }
-
-        return new ModuleSettings(Manifest::read(SP_ROOT . "/modules/$module"), new Settings($this->panel, $this->tables()), $connections);
     }
 
     protected function tearDown(): void

@@ -34,7 +34,7 @@ Supported by this panel out of the box from day one:
 
 ## Modules
 
-All seven are built and tested against the tables their plugins create, on MySQL or MariaDB,
+All eight are built and tested against the tables their plugins create, on MySQL or MariaDB,
 PostgreSQL and SQLite. None has run beside a live game server yet.
 
 | Module | Plugin tables it uses | Pages |
@@ -45,13 +45,18 @@ PostgreSQL and SQLite. None has run beside a live game server yet.
 | WeaponSkins | WeaponSkins | Skin changer that honours the plugin's item permissions |
 | VIPCore | VIPCore | VIP badges and tiers; staff grant, extend and remove |
 | Economy | Economy | Balance leaderboards; staff add credits, and take them while the player is offline |
+| Online check | None: asks the game servers how many play | None. Without Admins, it lets the shop open while the servers are empty |
 | Shop | ShopCore and its modules: item state in Cookies' `PlayerCookies`, credits in Economy, `shopcore_ledger` | Shop with credits, inventory and history; buying and selling while off the servers; staff ledger, credits and catalog |
+
+Enable any of them, in any combination; only the shop needs another one, for its credits. For a plugin
+that is not here, [write your own module](docs/MODULES.md): there is a guide and a working example.
 
 ## Contents
 
 | Path | What it is |
 |---|---|
 | [`docs/POC.md`](docs/POC.md) | Toolset, architecture, file and database structure, module system, each plugin's table contract, roles and permissions, theming and layout, security, install and update, roadmap, open questions |
+| [`docs/MODULES.md`](docs/MODULES.md) | How to write a module for your own plugin, with [an example](docs/examples/playtime) to start from |
 | [`design/mockups/`](design/mockups/index.html) | Static mockups: landing, servers, punishments, leaderboard, player profile, skin changer, shop, admin dashboard, roles, theme editor, layout editor, admins and groups, shop administration, design system |
 
 ## Viewing the mockups

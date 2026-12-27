@@ -1,0 +1,4 @@
+{
+  "playtime.title": "Playtime", "playtime.player": "Player", "playtime.time": "Time", "playtime.none": "Nobody has played yet.",
+  "playtime.reset": "Reset", "playtime.reset.confirm": "Set this player's hours to zero?"
+}

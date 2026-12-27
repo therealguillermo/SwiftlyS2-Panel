@@ -12,7 +12,7 @@ final class TranslationsTest extends TestCase
     private function templates(): array
     {
         $files = [];
-        foreach (['app/views/*.php', 'app/views/*/*.php', 'modules/*/views/*.php'] as $pattern) {
+        foreach (['app/views/*.php', 'app/views/*/*.php', 'modules/*/views/*.php', 'docs/examples/*/views/*.php'] as $pattern) {
             array_push($files, ...(glob(SP_ROOT . "/$pattern") ?: []));
         }
 
@@ -30,7 +30,7 @@ final class TranslationsTest extends TestCase
         $core = $this->english(SP_ROOT . '/app/lang');
         $missing = [];
         foreach ($this->templates() as $file => $source) {
-            $module = preg_match('#^(.*/modules/[a-z0-9]+)/#', $file, $m) ? $this->english("$m[1]/lang") : [];
+            $module = preg_match('#^(.*/(?:modules|docs/examples)/[a-z0-9]+)/#', $file, $m) ? $this->english("$m[1]/lang") : [];
             preg_match_all('/\$t\(\'([a-z0-9.]+)\'(?! \.)/', $source, $m);
             $missing = [...$missing, ...array_diff($m[1], array_keys($core + $module))];
         }
