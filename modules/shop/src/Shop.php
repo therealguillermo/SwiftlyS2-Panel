@@ -157,12 +157,14 @@ final readonly class Shop
     /**
      * Staff; also for an item that is no longer in the catalog.
      *
+     * @return array<array-key, mixed> the keys that were there
      * @throws Refused
      */
-    public function revoke(string $steamId, string $id): void
+    public function revoke(string $steamId, string $id): array
     {
         $this->stop($this->whyWait($steamId));
-        $this->inventory->take($steamId, Catalog::id($id)) !== null || throw new Refused('notowned');
+
+        return $this->inventory->take($steamId, Catalog::id($id)) ?? throw new Refused('notowned');
     }
 
     /** In hundredths. */
