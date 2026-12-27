@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Modules;
 
-use App\Core\Db\Connection;
+use App\Core\Db\{Connection, Dialect};
 use App\Core\Module\ModuleSettings;
 use App\Core\Support\Time;
 use InvalidArgumentException;
@@ -204,6 +204,30 @@ final class AdminsTest extends PluginTestCase
         self::assertSame('lifted', (new Punishments($settings))->find('comms', $silence->ids[0])?->status());
         self::assertSame([false, false], [$penalties->lift($silence), $penalties->changeLength($silence, 0)], 'What has ended stays as it ended');
         self::assertSame('active', (new Punishments($settings))->find('bans', $ban->ids[0])?->status());
+    }
+
+    /** Admins' AsString() columns, before and after its migration to utf8mb4. */
+    #[DataProvider('databases')]
+    public function testEmojiGoOnlyWhereAdminsCanStoreThem(string $uri): void
+    {
+        $settings = $this->pluginModule($uri, 'admins', 'admins', 'admins');
+        $db = $settings->connection('admins');
+        $this->pluginTables($db, ['VersionInfo' => ['Version' => 'BIGINT']]);
+        $boss = ['id' => self::OTHER, 'name' => 'Boss 🎯'];
+        if ($db->dialect() === Dialect::MySql) {
+            $db->execute('ALTER TABLE bans MODIFY AdminName NVARCHAR(255) NOT NULL, MODIFY Reason NVARCHAR(255) NOT NULL');
+            self::assertSame('Boss', $this->penalties($settings)->give('ban', self::PLAYER, 0, 'Žala', null, $boss, true)->adminName);
+            try {
+                $this->penalties($settings)->give('ban', self::PLAYER, 0, 'Aimbot 🎯', null, $boss, true);
+                self::fail('The column cannot hold it');
+            } catch (InvalidArgumentException $e) {
+                self::assertStringContainsString('without emoji', $e->getMessage());
+            }
+            $db->execute('ALTER TABLE bans MODIFY AdminName VARCHAR(255) CHARACTER SET utf8mb4 NOT NULL, MODIFY Reason VARCHAR(255) CHARACTER SET utf8mb4 NOT NULL');
+            $db->insert('VersionInfo', ['Version' => 20270219000000]);
+        }
+        $ban = $this->penalties($settings)->give('ban', self::PLAYER, 0, 'Aimbot 🎯', null, $boss, true);
+        self::assertSame(['Aimbot 🎯', 'Boss 🎯'], [$ban->reason, $ban->adminName]);
     }
 
     #[DataProvider('databases')]

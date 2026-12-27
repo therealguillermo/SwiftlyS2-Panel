@@ -43,6 +43,10 @@ final readonly class Penalties
         if ($reason === '' || mb_strlen($reason) > 255) {
             throw new InvalidArgumentException('Give a reason of up to 255 characters.');
         }
+        $text = new TextColumns($this->db());
+        if (!$text->canHold($reason)) {
+            throw new InvalidArgumentException('Give the reason without emoji: this version of Admins cannot store them.');
+        }
         if ($server !== null && !isset($this->punishments->servers()[$server])) {
             throw new InvalidArgumentException('Choose where it applies.');
         }
@@ -50,13 +54,13 @@ final readonly class Penalties
         $now = Time::nowMs();
         $row = [
             'SteamId64' => (int) $steamId,
-            'PlayerName' => mb_substr($name, 0, 255),
+            'PlayerName' => $text->name($name, 255),
             'PlayerIp' => $ip,
             'ExpiresAt' => $length === 0 ? 0 : $now + $length,
             'Length' => $length,
             'Reason' => $reason,
             'AdminSteamId64' => (int) $issuer['id'],
-            'AdminName' => mb_substr($this->access->admins()[$issuer['id']]['name'] ?? $issuer['name'], 0, 255),
+            'AdminName' => $text->name($this->access->admins()[$issuer['id']]['name'] ?? $issuer['name'], 255),
             'Server' => $server ?? $this->home(),
             'CreatedAt' => $now,
             'UpdatedAt' => $now,
