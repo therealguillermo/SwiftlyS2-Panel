@@ -197,7 +197,7 @@ swiftlys2-panel/                      ← upload the contents into public_html/ 
 │   ├── Controllers/     Home Auth Search Profile Account Admin/{Dashboard,Modules,Roles,Users,Theme,Layout,Settings,Audit}
 │   ├── views/           layouts/ partials/ pages/ admin/
 │   ├── migrations/      0001_core.php 0002_…
-│   └── lang/            en.json lt.json …
+│   └── lang/            en.json: one file per language, for the core and the modules below
 ├── modules/                          one folder per module; third-party modules go here too
 │   ├── servers/   admins/   ranks/   weaponskins/   vipcore/   economy/   shop/
 │   └── <id>/
@@ -205,7 +205,7 @@ swiftlys2-panel/                      ← upload the contents into public_html/ 
 │       ├── Module.php                entry class
 │       ├── src/                      Controllers/ Repositories/ Services/
 │       ├── views/
-│       ├── lang/
+│       ├── lang/                    only in modules from elsewhere
 │       ├── migrations/               panel-owned sp_* tables only, never the plugin's
 │       └── public/                   the only module folder served over HTTP (css, js, img)
 ├── assets/                           public static files
@@ -1144,7 +1144,8 @@ the plugins own their schemas, migrate them themselves, and the panel adapts by 
 
 ## 17. Internationalisation
 
-JSON catalogues per module (`lang/en.json`, `lt.json`, …) with a fallback to English; a missing key
+One JSON file per language, `app/lang/<code>.json`, holds the texts of the core and of every module that
+ships with the panel; a module from elsewhere brings its own `lang/<code>.json`. English is the fallback; a missing key
 logs once and shows the English string. The default language is a setting; signed-in users pick
 their own. Wording follows the plugins' translations (*Unbanned*, *Lifted*, *Before seasons*,
 *Highest rank reached*; ShopCore's *Buy*, *Inventory*, *Equipped*, *Unequipped*, *Expired*,
@@ -1152,8 +1153,7 @@ their own. Wording follows the plugins' translations (*Unbanned*, *Lifted*, *Bef
 present and a built-in formatter otherwise. Starting set: English; Lithuanian, Portuguese (Brazil)
 and Ukrainian can follow, as the plugins already ship them.
 
-To add a language, copy every `en.json` (`app/lang/` and each `modules/*/lang/`) to `<code>.json`,
-translate the values, keep the `{placeholders}`, and set `lang.name` to the language's own name. It
+To add a language, copy `app/lang/en.json` to `app/lang/<code>.json`, translate the values, keep the `{placeholders}`, and set `lang.name` to the language's own name. It
 then appears under **Admin → Settings**.
 
 ---
@@ -1238,7 +1238,7 @@ Planned above and **not built yet**:
 | WeaponSkins and Shop (§12.2) | Staff editing of a loadout; the rows about to be written, on both pages | |
 | Pages (§4, §12.1) | htmx and `/api/…` | Pages load whole; the skin changer gets JSON from its own addresses |
 | Install and update (§16) | `config.php` above the document root, `web.config`, `robots.txt`, the maintenance page, the updater | Migrations do run by themselves, one request at a time |
-| Translations (§17) | Every language but English. The short messages after a staff action, validation errors, and the labels in `module.json` are still written in the code, not in `lang/` | The rest of every page is in `lang/`, and a test says what a new language lacks |
+| Translations (§17) | Every language but English. The short messages after a staff action, validation errors, and the labels in `module.json` are still written in the code, not in `lang/` | The rest of every page is in `app/lang/en.json`, and a test says what a new language lacks |
 | Quality (§18) | PHP-CS-Fixer, Playwright tests; the GitHub workflow is written but has not run yet | PHPUnit and PHPStan can also be run by hand |
 
 The files follow §5, with fewer of them: a module's classes lie directly in `src/`, and what §5 splits

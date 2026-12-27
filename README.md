@@ -62,7 +62,7 @@ Everything a visitor sees can be changed in the admin area, without touching a f
 - **Servers**: names, game modes to filter by, order, map pictures
 - **Shop items**: icons, colours and pictures
 
-The panel is in English. [Another language](docs/POC.md#17-internationalisation) is one file per folder.
+The panel is in English. [Another language](docs/POC.md#17-internationalisation) is one file: a translated copy of [`app/lang/en.json`](app/lang/en.json).
 
 ## Contents
 
