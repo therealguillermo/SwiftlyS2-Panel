@@ -50,6 +50,10 @@ final class MigratorTest extends DatabaseTestCase
         self::assertSame(ProbeResult::Ready, $probe->migration($db, 'sptest_versioninfo', 20270219000000));
         self::assertSame(ProbeResult::Unusable, $probe->migration($db, 'sptest_versioninfo', 1793692800)); // Cookies
         self::assertSame(ProbeResult::Unusable, $probe->table($db, 'sptest_versioninfo', ['Version', 'Missing']));
+        $db->execute('CREATE TABLE sptest_versioninfo_2 (version BIGINT NOT NULL)'); // as WeaponSkins names it
+        $db->execute('INSERT INTO sptest_versioninfo_2 (version) VALUES (7)');
+        self::assertSame(ProbeResult::Ready, $probe->migration($db, 'sptest_versioninfo_2', 7));
+        self::assertSame(ProbeResult::Unusable, $probe->migration($db, 'sptest_versioninfo_2', 8));
     }
 
     #[DataProvider('databases')]

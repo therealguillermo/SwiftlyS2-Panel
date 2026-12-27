@@ -38,16 +38,21 @@ final class SchemaProbe
      */
     public function migration(Connection $db, string $ledger, int $version): ProbeResult
     {
-        try {
-            $found = $db->value(
-                "SELECT COUNT(*) FROM {$db->quote($ledger)} WHERE {$db->quote('Version')} = :version",
-                ['version' => $version],
-            );
+        // FluentMigrator's own name for the column, then WeaponSkins'. PostgreSQL tells them apart.
+        foreach (['Version', 'version'] as $column) {
+            try {
+                $found = $db->value(
+                    "SELECT COUNT(*) FROM {$db->quote($ledger)} l WHERE l.{$db->quote($column)} = :version",
+                    ['version' => $version],
+                );
 
-            return (int) $found > 0 ? ProbeResult::Ready : ProbeResult::Unusable;
-        } catch (DbException) {
-            return $this->answers($db) ? ProbeResult::Unusable : ProbeResult::Unknown;
+                return (int) $found > 0 ? ProbeResult::Ready : ProbeResult::Unusable;
+            } catch (DbException) {
+                continue;
+            }
         }
+
+        return $this->answers($db) ? ProbeResult::Unusable : ProbeResult::Unknown;
     }
 
     private function answers(Connection $db): bool
