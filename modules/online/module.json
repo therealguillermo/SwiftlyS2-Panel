@@ -1,0 +1,12 @@
+{
+  "id": "online",
+  "name": "Online check",
+  "version": "0.1.0",
+  "description": "Tells the panel that nobody is playing, by asking the game servers. For communities without the Admins plugin: while every server is empty, players can buy and sell in the shop and staff can take credits.",
+  "icon": "broadcast-pin",
+  "requires": { "panel": ">=0.1", "php": ">=8.3", "modules": [] },
+  "settings": {
+    "servers": { "type": "json", "default": [], "label": "Every game server", "help": "All that share your credits and shop: [\"203.0.113.5:27015\", \"play.example.com:27016\"]. One that is left out lets its players spend credits twice. The web host must allow outgoing UDP." }
+  },
+  "entry": "Modules\\Online\\Module"
+}
