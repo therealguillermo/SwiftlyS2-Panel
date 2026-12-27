@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core\Support;
+
+use InvalidArgumentException;
+
+defined('SP_ROOT') || exit;
+
+/** JSON with comments and trailing commas, as SwiftlyS2's config files allow. */
+final class Jsonc
+{
+    /**
+     * @return array<array-key, mixed>
+     * @throws InvalidArgumentException
+     */
+    public static function decode(string $text): array
+    {
+        // Strings are matched first and kept, so the // in mysql:// is not taken for a comment.
+        $string = '"(?:[^"\\\\]|\\\\.)*+"';
+        $plain = preg_replace("~($string)|//[^\n]*|/\*.*?\*/~s", '$1', $text);
+        $plain = preg_replace("~($string)|,(?=\s*[}\]])~s", '$1', (string) $plain);
+        $data = json_decode((string) $plain, true);
+        if (!is_array($data)) {
+            throw new InvalidArgumentException('This is not valid JSON: ' . json_last_error_msg() . '.');
+        }
+
+        return $data;
+    }
+}
