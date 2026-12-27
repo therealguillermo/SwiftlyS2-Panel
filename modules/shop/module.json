@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "ShopCore on the web: players buy, sell and gift while they are off the servers; staff manage credits and items and see the history.",
   "icon": "cart-fill",
-  "requires": { "panel": ">=0.1", "php": ">=8.3", "modules": ["economy"] },
+  "requires": { "panel": ">=0.1", "php": ">=8.3", "services": ["credits"] },
   "plugin": {
     "name": "Cookies",
     "tables": { "PlayerCookies": ["Id", "SteamId64", "Data"] }

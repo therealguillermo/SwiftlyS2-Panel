@@ -8,9 +8,8 @@ use App\Controllers\{Controller, PlayerController};
 use App\Core\Http\{HttpException, Request, Response};
 use App\Core\I18n\Translator;
 use App\Core\Module\Hooks;
-use App\Core\Support\SteamId;
+use App\Core\Support\{Money, SteamId};
 use InvalidArgumentException;
-use Modules\Economy\Money;
 
 defined('SP_ROOT') || exit;
 

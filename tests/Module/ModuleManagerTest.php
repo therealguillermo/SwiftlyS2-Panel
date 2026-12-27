@@ -30,7 +30,7 @@ final class ModuleManagerTest extends DatabaseTestCase
         }
     }
 
-    private function manager(Connection $db, string $uri): ModuleManager
+    private function manager(Connection $db, string $uri, string $folder = 'modules'): ModuleManager
     {
         $this->hookErrors = [];
         $this->hooks = new Hooks(function (string $module, string $hook): void {
@@ -39,7 +39,7 @@ final class ModuleManagerTest extends DatabaseTestCase
         $this->connections ??= new ConnectionManager(new Config(['connections' => ['default' => $uri]]));
 
         return new ModuleManager(
-            __DIR__ . '/../fixtures/modules',
+            __DIR__ . "/../fixtures/$folder",
             $db,
             $this->tables(),
             new Settings($db, $this->tables()),
@@ -111,5 +111,27 @@ final class ModuleManagerTest extends DatabaseTestCase
         $settings->save(['tablePrefix' => str_repeat('x', 60)]);
         $long = str_repeat('x', 60) . '_ranks_players';
         self::assertSame(substr($long, 0, 54) . '_' . substr(hash('sha256', $long), 0, 8), $settings->table('{affix:ranks_players}'));
+    }
+
+    public function testAServiceHasOneProviderAndTheModuleThatNeedsItNeverNamesIt(): void
+    {
+        foreach (['Bank', 'Vault', 'Spender'] as $name) {
+            class_alias(\Modules\Demo\Module::class, "Modules\\$name\\Module");
+        }
+        $db = $this->migrated('sqlite://:memory:');
+        $manager = $this->manager($db, 'sqlite://:memory:', 'services');
+        self::assertSame('It needs a module that provides credits. Enable one first: Bank or Vault.', $manager->enable('spender'));
+        self::assertNull($manager->enable('vault'));
+        self::assertNull($manager->enable('spender'));
+        self::assertSame('Vault already provides credits. Disable that first.', $manager->enable('bank'));
+        self::assertSame('Spender needs it. Disable that first.', $manager->disable('vault'));
+        self::assertNull($manager->enable('vault'), 'It is not in its own way');
+
+        // Both on, as after a restored backup: neither runs, for nobody can say whose credits would be spent.
+        $db->insert('sptest_modules', ['id' => 'bank', 'enabled' => 1, 'version' => '1', 'installed_at' => Time::now(), 'updated_at' => Time::now()]);
+        $manager = $this->manager($db, 'sqlite://:memory:', 'services');
+        $manager->boot(new Container(), new Router());
+        self::assertSame(['bank', 'vault'], array_keys($manager->failed()));
+        self::assertNull($manager->disable('bank'), 'One of the two can always go');
     }
 }

@@ -8,7 +8,7 @@ use App\Controllers\{Controller, PlayerController};
 use App\Core\Access\Presence;
 use App\Core\Http\{HttpException, Request, Response};
 use App\Core\Module\{Hooks, ModuleManager};
-use App\Core\Support\{Cache, SteamId};
+use App\Core\Support\{Cache, Money, SteamId};
 
 defined('SP_ROOT') || exit;
 

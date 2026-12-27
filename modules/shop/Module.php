@@ -7,11 +7,10 @@ namespace Modules\Shop;
 use App\Core\Access\{GamePermissions, Presence};
 use App\Core\Auth\Authenticator;
 use App\Core\Container;
-use App\Core\Http\{Request, Router};
-use App\Core\Module\{Health, Hooks, ModuleInterface, ModuleManager, Panel};
+use App\Core\Http\{HttpException, Request, Router};
+use App\Core\Module\{Credits, Health, Hooks, ModuleInterface, ModuleManager, Panel};
 use App\Core\Support\Log;
 use App\Core\View\Engine;
-use Modules\Economy\Wallets;
 use Throwable;
 
 defined('SP_ROOT') || exit;
@@ -34,7 +33,7 @@ final class Module implements ModuleInterface
             $c->get(Catalog::class),
             $c->get(Rules::class),
             $c->get(Inventory::class),
-            $c->get(Wallets::class),
+            $c->has(Credits::class) ? $c->get(Credits::class) : throw new HttpException(503, 'The module that keeps the credits is not running.'),
             $c->get(Ledger::class),
             $c->get(Presence::class),
             // Only ever asked for whoever is signed in, so their roles are at hand.

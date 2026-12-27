@@ -6,8 +6,7 @@ namespace Modules\Shop;
 
 use App\Core\Db\Connection;
 use App\Core\Module\ModuleSettings;
-use App\Core\Support\Log;
-use Modules\Economy\Money;
+use App\Core\Support\{Log, Money};
 use Throwable;
 
 defined('SP_ROOT') || exit;

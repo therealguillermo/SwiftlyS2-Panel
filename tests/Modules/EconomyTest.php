@@ -6,7 +6,8 @@ namespace Tests\Modules;
 
 use App\Core\Access\Presence;
 use App\Core\Module\Hooks;
-use Modules\Economy\{Money, Wallets};
+use App\Core\Support\Money;
+use Modules\Economy\Wallets;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 

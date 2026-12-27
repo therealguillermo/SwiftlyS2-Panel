@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Modules\Economy;
+namespace App\Core\Support;
 
 defined('SP_ROOT') || exit;
 
-/** Amounts are counted in hundredths, as integers: the column is DECIMAL(18,2). */
+/** Credits are counted in hundredths, as integers, and kept by plugins as DECIMAL(18,2) or alike. */
 final class Money
 {
     /** Ten billion is far past any shop and far below what the column and a float hold exactly. */

@@ -7,7 +7,7 @@ namespace Modules\Economy;
 use App\Core\Auth\Authenticator;
 use App\Core\Container;
 use App\Core\Http\{Request, Router};
-use App\Core\Module\{Health, Hooks, ModuleInterface, ModuleManager, NavEntry, Panel};
+use App\Core\Module\{Credits, Health, Hooks, ModuleInterface, ModuleManager, NavEntry, Panel};
 use App\Core\View\Engine;
 
 defined('SP_ROOT') || exit;
@@ -20,6 +20,7 @@ final class Module implements ModuleInterface
     {
         $this->c = $c;
         $c->set(Wallets::class, static fn (Container $c) => new Wallets($c->get(ModuleManager::class)->settings('economy')));
+        $c->set(Credits::class, static fn (Container $c) => $c->get(Wallets::class));
     }
 
     public function routes(Router $r): void
