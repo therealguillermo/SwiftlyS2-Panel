@@ -1,0 +1,10 @@
+{
+  "id": "demo", "name": "Demo", "version": "1.0.0",
+  "requires": { "panel": ">=0.1", "php": ">=8.3", "modules": [] },
+  "plugin": { "name": "DemoPlugin", "ledger": "{affix:demo_ledger}", "minVersion": 5, "tables": { "{affix:demo_scores}": ["steam_id", "score"] } },
+  "connections": { "demo": { "default": "default", "label": "Demo database" } },
+  "permissions": { "demo.manage": "Manage the demo" },
+  "settings": { "tablePrefix": { "type": "string", "default": "sptest", "pattern": "^[A-Za-z0-9_]*$" }, "tableSuffix": { "type": "string", "default": "" }, "limit": { "type": "int", "default": 10 } },
+  "nav": [ { "area": "public", "label": "nav.demo", "route": "demo.index", "icon": "star", "weight": 30 } ],
+  "entry": "Modules\\Demo\\Module"
+}
