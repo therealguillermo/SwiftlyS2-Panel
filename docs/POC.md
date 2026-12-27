@@ -238,7 +238,11 @@ When the host allows it, the installer offers to put `config.php` one level abov
 A module adds pages, nav entries, profile sections, admin pages, permissions and settings. Core
 works with zero modules; the ones in scope ship in the release, others are uploaded by SFTP into
 `modules/` and enabled from **Admin → Modules**. Disabling a module removes its routes and nav
-entries but never touches data.
+entries but never touches data. [MODULES.md](MODULES.md) is the guide for writing one.
+
+No module names another. What one needs from any other is a **service**: `"provides": ["credits"]` in
+one manifest, `"requires": { "services": ["credits"] }` in the next, and an interface in core
+(`Module\Credits`) between them. Two enabled modules cannot provide the same service.
 
 ### 6.1 Manifest — `module.json`
 
@@ -298,7 +302,7 @@ interface ModuleInterface
 | `profile.overview` | Panels on a player's Overview tab, like `landing.widgets` | Rank summary, statistics, seasons, combos |
 | `player.search` | The search box; each module returns matches | Names from `ranks_players`, `player_sessions` |
 | `player.name` | Resolving a SteamID to a display name, by priority | Steam cache → latest session → Ranks name |
-| `player.online` | Whether a SteamID is on a server now | Admins' open `player_sessions` (§8.1); Ranks, Economy and Shop ask it before every write |
+| `player.online` | Whether a SteamID is on a server now | Admins' open `player_sessions` (§8.1); without Admins, `online` answers while every server is empty. Economy and Shop ask it before every write |
 | `role.sources` | Auto-assignment sources for role links | `admins.group`, `vipcore.group` |
 | `game.permissions` | In-game permission strings held by a SteamID | Admins rows and groups |
 | `admin.dashboard` | Dashboard widgets | Active bans, VIP expiring this week |
@@ -333,6 +337,7 @@ Shown on the dashboard and before a module can be enabled:
 | `vipcore` | Profile badge, VIP tiers, staff: grant / extend / remove | `vip_users`, `vip_servers` | `vip_users` |
 | `economy` | Balances leaderboard per wallet | `balance` | adjustments: additions any time, removals offline only |
 | `shop` | Shop (buy, inventory, history, gifts), staff: a player's inventory, ledger, credits, item grants, catalog import | `PlayerCookies` (`shopcore:item:*`), `balance` (ShopCore's wallet), `shopcore_ledger`, imported module configs | `PlayerCookies` keys, `balance`, `shopcore_ledger` — offline only, except credits added (§8.6); its own settings |
+| `online` | None. Answers `player.online` for communities without Admins: a player is gone when every listed server has been empty for 30 seconds | A2S | none |
 
 Later candidates: **maps** (MapChooser pool — config, not database), **pages** (rules, FAQ),
 **discord** (webhooks for bans and VIP).

@@ -1,0 +1,19 @@
+{
+  "id": "playtime",
+  "name": "Playtime",
+  "version": "1.0.0",
+  "description": "Example: the hours each player has played, from a plugin of your own.",
+  "icon": "hourglass-split",
+  "requires": { "panel": ">=0.1", "php": ">=8.3", "modules": [] },
+  "plugin": {
+    "name": "Playtime",
+    "tables": { "playtime_players": ["steam_id", "name", "minutes", "last_seen"] }
+  },
+  "connections": { "playtime": { "default": "default", "label": "Playtime database" } },
+  "permissions": { "playtime.manage": "Reset a player's hours while they are offline" },
+  "settings": {
+    "perPage": { "type": "int", "default": 25, "pattern": "^([1-9][0-9]?|100)$", "label": "Players on a page", "help": "1 to 100." }
+  },
+  "nav": [{ "area": "public", "label": "playtime.title", "route": "playtime.index", "icon": "hourglass-split", "weight": 60 }],
+  "entry": "Modules\\Playtime\\Module"
+}

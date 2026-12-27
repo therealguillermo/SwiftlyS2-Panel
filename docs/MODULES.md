@@ -1,0 +1,166 @@
+# Writing a module
+
+A module gives a plugin its pages in the panel. The panel ships with some; yours works the same way
+and needs no change to the panel's own files. You need some PHP and SQL, and nothing to compile.
+
+Start from [`docs/examples/playtime`](examples/playtime), a small module that works: a leaderboard, a
+panel on the player page, a staff action, names and an online check. The panel's tests run it.
+
+## Try the example
+
+1. Copy `docs/examples/playtime` to `modules/playtime` on your host.
+2. Make its table in the database that your plugins use:
+
+   ```sql
+   CREATE TABLE playtime_players (
+     steam_id BIGINT PRIMARY KEY, name VARCHAR(64) NOT NULL,
+     minutes INTEGER NOT NULL, last_seen BIGINT NOT NULL
+   );
+   INSERT INTO playtime_players VALUES (76561198000000001, 'Ace', 754, 0);
+   ```
+3. Open **Admin → Modules** and enable **Playtime**. Then open `/playtime`.
+
+## Make it yours
+
+Choose an id: lowercase letters and digits, such as `duels`. These must agree:
+
+| What | Example |
+|---|---|
+| Folder | `modules/duels/` |
+| `id` in `module.json` | `duels` |
+| `entry` in `module.json` | `Modules\\Duels\\Module` |
+| Namespace of the classes | `Modules\Duels` |
+| Start of every permission | `duels.` |
+
+Start route names, translation keys and CSS classes with the id too, so that they cannot clash.
+
+```
+modules/duels/
+├── module.json       what it is and needs; read before any of its PHP runs
+├── Module.php        what the panel calls
+├── src/              your classes: Modules\Duels\Players is src/Players.php
+├── views/            templates: duels::index is views/index.php
+├── lang/en.json      every text players see
+├── public/           served to visitors; public/duels.css is loaded on every page
+└── migrations/       only for tables of the panel's own
+```
+
+Every PHP file starts with `defined('SP_ROOT') || exit;` after its namespace and imports.
+
+## module.json
+
+| Key | Meaning |
+|---|---|
+| `id`, `name`, `version`, `entry` | Required |
+| `description`, `icon` | For **Admin → Modules**. Icons are [Bootstrap Icons](https://icons.getbootstrap.com) names |
+| `requires` | `panel` and `php` as `">=0.1"`; `modules` that must be enabled; `services` that some module must provide |
+| `provides` | Services this module offers to others, see [Credits](#credits) |
+| `plugin` | `name`, and `tables`: each table with the columns you read. The module cannot be enabled while one is missing. With `ledger` and `minVersion`, an older plugin gives a warning |
+| `connections` | Databases by a name of your choice, with the `default` from the server's `database.jsonc`. The owner can pick another in the settings. `plugin.tables` are looked for in the first |
+| `permissions` | Key and what it allows. They appear under **Admin → Roles** |
+| `settings` | `type` (`string`, `int`, `bool`, `json`), `default`, `label`, `help` and an optional `pattern`. The settings page is made from these; a `json` setting also takes a pasted `.jsonc` file |
+| `nav` | Menu entries: `area` (`public` or `admin`), `label` (a translation key), `route`, `icon`, `weight`, `permission` |
+
+## Module.php
+
+| Method | For |
+|---|---|
+| `register(Container $c)` | Your classes, each built when first asked for |
+| `routes(Router $r)` | `$r->get(name, path, handler, permission)` and `$r->post(...)`. Paths take `{name}` or `{name:regex}` |
+| `hooks(Hooks $h)` | What you add to other pages, see below |
+| `health(Health $h)` | Your own checks: `ok()`, `warn()`, or `fail()`, which keeps the module from being enabled. It also runs while the module is off, so use `$h->settings()` and not the container |
+
+A module that fails is logged in `storage/logs` and left out. The rest of the site stays up.
+
+## Hooks
+
+`$h->on('hook', fn, weight)`: lower weights come first. Return `null` to add nothing.
+
+| Hook | You get | You return |
+|---|---|---|
+| `landing.widgets`, `admin.dashboard` | — | `Panel` |
+| `profile.overview`, `profile.tabs` | SteamID | `Panel` |
+| `profile.header` | SteamID | `Raw`, a badge |
+| `nav.public`, `nav.admin` | — | `NavEntry`, when an entry depends on something; otherwise use `nav` in `module.json` |
+| `player.search` | what was typed | list of `[steamId, name]` |
+| `player.name` | list of SteamIDs | `steamId => name` for those you know |
+| `player.online` | SteamID | `true`, `false`, or `null` when you cannot tell, see [Writing](#writing-to-a-plugins-table) |
+| `role.sources` | — | `RoleSource`, so that a role can follow your plugin's groups |
+| `game.permissions` | SteamID | the in-game permissions your plugin gives them |
+
+A `Panel` has an id that must stay the same between versions (the owner's layout is saved by it), a
+translation key, a function that draws it (its heading too), a size, and optionally a permission.
+
+## Pages and templates
+
+Extend `App\Controllers\Controller`. It has `view()`, `user()`, `to()` for a redirect with a message,
+and `audit()`. `throw HttpException::notFound()` or `::forbidden($permission)` ends a request.
+
+Templates are PHP files. These are always there:
+
+| Name | What it does |
+|---|---|
+| `$e($text)` | Escapes. **Print nothing from a database or a visitor without it** |
+| `$t('duels.title')` | The text from `lang/`, escaped |
+| `$url('duels.index')`, `$csrf()` | A link to a route; the token that every `method="post"` form needs |
+| `$v->extend('layouts/public', [...])` | The site around the page; `layouts/admin` for staff pages |
+| `$v->partial('partials/player', [...])` | A player's picture, name and link. `partials/pager` pages through a list |
+| `$fmt`, `$user` | Dates, times and numbers; who is looking: `$user->can('duels.manage')` |
+
+Styles and scripts go in files in `public/`: the browser refuses `style="…"`, `<script>` with code in
+it and `onclick`. Take colours from the theme, such as `var(--sp-accent)`, and the owner's theme
+applies. The shared classes are in [the design system](../design/mockups/design-system.html).
+
+## Reading and writing tables
+
+`$settings->connection('duels')` gives a connection to MySQL, MariaDB or PostgreSQL, with `all()`,
+`one()`, `value()`, `execute()`, `insert()`, `upsert()` and `transaction()`.
+
+- Pass values as parameters: `WHERE steam_id = :id`. Never build SQL from what a visitor sent.
+- Use `$db->quote('Name')` for table and column names with capitals or that are SQL words.
+- A SteamID is text in PHP. Cast it with `(int)` only for the query.
+- Never create or change a plugin's table: that is the plugin's job.
+- For data of the panel's own, add `migrations/0001_first.php`. It returns a function that takes a
+  `Schema`; every table gets the panel's prefix. Do not edit one that you have released.
+
+### Writing to a plugin's table
+
+Many plugins keep a player in memory while they play and save them later. Written meanwhile, your
+change is lost, or is spent twice. Ask first, for the player whose data you write:
+
+```php
+$wait = $this->c->get(Presence::class)->reasonToWait($steamId); // null: they are gone, go on
+```
+
+The answer comes from every enabled module that knows who is on. **Admins** sees each player.
+**Online check** asks the game servers how many play, so it can only tell while all are empty. If your
+plugin records who is on, answer `player.online` as the example does, and nobody needs either.
+
+Answer `true` until half a minute after a player left, and `null` when you are not sure. A wrong
+`false` lets players spend credits twice. One module saying `true` is enough to wait.
+
+Check the permission in the action as well as in the route, and call `audit()` after a staff change.
+
+## Credits
+
+The shop does not know Economy. It asks for *a module that provides credits*, so a plugin with credits
+of its own can take Economy's place:
+
+1. Write `"provides": ["credits"]` in `module.json`.
+2. Implement [`App\Core\Module\Credits`](../app/Core/Module/Credits.php): `balance`, `add`, `take` and
+   `takeUpTo`. Amounts are hundredths, so 12.50 is `1250`; `App\Core\Support\Money` converts.
+   `modules/economy/src/Wallets.php` shows how to keep two changes at once from losing one.
+3. In `register()`: `$c->set(Credits::class, static fn (Container $c) => new MyCredits(...));`
+
+Only one enabled module can provide credits. To spend them in your own module, write
+`"requires": { "services": ["credits"] }` and use `$c->get(Credits::class)`.
+
+ShopCore itself always uses Economy in game. Replace it on the website only if your servers sell with
+other credits too, or the website and the game will not agree.
+
+## Before you share it
+
+- Enable it with no other module, and with all of them.
+- Look at its pages as a guest, as a player and as staff, and on a phone.
+- Say which version of the plugin you tested with.
+- A module runs with all the rights of the panel, so only install one from someone you trust.
