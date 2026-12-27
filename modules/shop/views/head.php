@@ -1,0 +1,5 @@
+<?php defined('SP_ROOT') || exit; ?>
+<div class="sp-shell-head"><div><span class="sp-eyebrow">ShopCore</span><h1 class="sp-title"><?= $e($title) ?></h1></div><?php if ($steamId !== null): ?><div class="d-flex flex-wrap gap-3 align-items-center">
+  <div class="sp-kpi tone-gold py-1"><i class="bi bi-coin"></i><div class="sp-stat"><span class="sp-stat-value fs-4"><?= $balance ?></span><span class="sp-stat-label"><?= $t('shop.credits') ?></span></div></div>
+  <div class="sp-tabs"><a class="sp-tab<?= $tab === 'items' ? ' active' : '' ?>" href="<?= $e($url('shop.index')) ?>"><?= $t('shop.items') ?></a><a class="sp-tab<?= $tab === 'inventory' ? ' active' : '' ?>" href="<?= $e($url('shop.inventory')) ?>"><?= $t('shop.inventory') ?><?php if ($owned !== []): ?> <span class="count"><?= count($owned) ?></span><?php endif ?></a><a class="sp-tab<?= $tab === 'credits' ? ' active' : '' ?>" href="<?= $e($url('shop.credits')) ?>"><?= $t('shop.credits') ?></a></div></div><?php endif ?></div>
+<div class="sp-rule"></div>
