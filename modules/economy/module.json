@@ -8,6 +8,8 @@
   "provides": ["credits"],
   "plugin": {
     "name": "Economy",
+    "ledger": "VersionInfo",
+    "minVersion": 1761193042,
     "tables": { "balance": ["steam_id", "wallet_kind", "balance", "updated_at"] }
   },
   "connections": { "economy": { "default": "default", "label": "Economy database (DatabaseConnection)" } },
