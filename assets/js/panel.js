@@ -3,7 +3,7 @@
   'use strict';
 
   // Values that come from the data. The CSP forbids style attributes, but not setting a property from here.
-  for (const name of ['hue', 'lvl', 'share']) {
+  for (const name of ['hue', 'lvl', 'share', 'val', 'min', 'max']) {
     document.querySelectorAll(`[data-${name}]`).forEach((el) => el.style.setProperty(`--${name}`, el.dataset[name]));
   }
 

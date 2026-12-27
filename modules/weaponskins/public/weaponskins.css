@@ -1,0 +1,27 @@
+/* The skin changer: the finish page, sticker slots and graffiti colours. */
+.ws-inspect { max-width: 760px; margin: 0 auto; }
+.ws-hero { position: relative; display: grid; place-items: center; padding: 1.2rem 1rem .9rem; overflow: hidden; border: 1px solid var(--sp-edge-soft); border-radius: var(--sp-radius-lg); text-align: center;
+  background: radial-gradient(70% 90% at 50% 100%, color-mix(in srgb, var(--hue, var(--sp-rarity-1)) 34%, transparent), transparent 70%), linear-gradient(180deg, var(--sp-tile), var(--sp-tile-deep)); }
+.ws-hero img { height: 190px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 16px 18px rgba(0, 0, 0, .65)); }
+.ws-hero .bar { width: 96px; height: 3px; margin: .8rem auto .4rem; border-radius: var(--sp-radius-pill); background: var(--hue, var(--sp-rarity-1)); }
+.ws-field { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: .75rem 1rem; align-items: center; padding: .7rem 0; border-bottom: 1px solid var(--sp-edge-soft); }
+.ws-field.locked > :not(:first-child) { opacity: .5; }
+fieldset.ws-field legend { float: left; width: auto; }
+.ws-short { max-width: 150px; }
+.ws-slots { display: grid; grid-template-columns: repeat(6, minmax(0, 54px)); gap: .4rem; }
+.ws-slot .sp-slot { width: 100%; padding: 0; }
+.ws-tile-form { display: grid; }
+button.sp-tile { width: 100%; font: inherit; }
+button.sp-tile:disabled { cursor: default; }
+.ws-found { --min: 120px; }
+.ws-loadout { --min: 190px; }
+.ws-stickers { display: flex; justify-content: center; gap: .25rem; margin-top: .25rem; }
+.ws-stickers img { width: 26px; height: 26px; object-fit: contain; }
+.ws-tints { display: flex; flex-wrap: wrap; gap: .3rem; }
+.ws-tints label { position: relative; }
+.ws-tints input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.ws-tints span { display: block; width: 22px; height: 22px; border-radius: var(--sp-radius-sm); background: var(--hue, #fff); border: 1px solid var(--sp-edge); }
+.ws-tints input:checked + span { outline: 2px solid var(--sp-accent); outline-offset: 1px; }
+.ws-tints input:focus-visible + span { outline: 2px solid var(--sp-text); outline-offset: 1px; }
+@media (max-width: 991.98px) { .ws-note { display: none; } }
+@media (max-width: 767.98px) { .ws-field { grid-template-columns: 1fr; } }
