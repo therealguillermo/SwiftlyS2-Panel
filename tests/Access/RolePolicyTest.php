@@ -48,6 +48,24 @@ final class RolePolicyTest extends TestCase
         self::assertNotNull($refusal([['source' => 'steamid', 'value' => '76561198000000001']]));
     }
 
+    public function testAPluginsGroupDoesNotGiveARoleThatIsNotBelow(): void
+    {
+        $rule = static fn (int $weight): Role => new Role($weight + 1000, 'x', 'Followed', '#ffffff', $weight, false, '', [], [], [['source' => 'vipcore.group', 'value' => 'Gold']]);
+        $refusal = static fn (int $weight, string $group): ?string => RolePolicy::rulesRefusal(self::webAdmin(), [$rule($weight)], ['vipcore.group' => [$group]]);
+        self::assertNotNull($refusal(80, 'GOLD'));
+        self::assertNull($refusal(79, 'GOLD'));
+        self::assertNull($refusal(80, 'SILVER'));
+        $owner = new User(1, '1', 'x', null, [self::role(100, ['*'])]);
+        self::assertNull(RolePolicy::rulesRefusal($owner, [$rule(100)], ['vipcore.group' => ['gold']]));
+    }
+
+    public function testWhoeverManagesAModuleIsStaff(): void
+    {
+        $staff = static fn (string ...$panel): bool => (new User(1, '1', 'x', null, [self::role(1, array_values($panel))]))->isStaff();
+        self::assertSame([true, true, true, true, true], [$staff('*'), $staff('panel.audit'), $staff('admins.bans.create'), $staff('vipcore.manage'), $staff('shop.*')]);
+        self::assertFalse($staff('public.view', 'weaponskins.use', 'shop.use', 'profile.edit'));
+    }
+
     public function testTheOwnerMayDoAnything(): void
     {
         $owner = new User(1, '1', 'x', null, [self::role(100, ['*'])]);

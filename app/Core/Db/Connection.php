@@ -67,6 +67,18 @@ final class Connection
     }
 
     /**
+     * As one(), and nobody else changes that row until the transaction ends. SQLite has no such lock: its writers
+     * wait for each other as a whole.
+     *
+     * @param array<string, scalar|null> $params
+     * @return array<string, mixed>|null
+     */
+    public function lock(string $sql, array $params = []): ?array
+    {
+        return $this->one($sql . ($this->dialect() === Dialect::Sqlite ? '' : ' FOR UPDATE'), $params);
+    }
+
+    /**
      * @param array<string, scalar|null> $params
      * @return int affected rows
      */

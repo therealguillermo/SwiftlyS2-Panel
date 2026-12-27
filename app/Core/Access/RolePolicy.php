@@ -54,6 +54,32 @@ final class RolePolicy
     }
 
     /**
+     * Roles follow what the plugins hold, so writing there can give one: a group in Admins, a VIP group. That of a role
+     * which is not below the user's own is refused, unless it is theirs already.
+     *
+     * @param array<Role> $roles all of them
+     * @param array<string, array<string>> $given role source => the values that would be given
+     * @return ?string why it is refused
+     */
+    public static function rulesRefusal(User $user, array $roles, array $given): ?string
+    {
+        if ($user->can('*')) {
+            return null;
+        }
+        $mine = array_column($user->roles, 'id');
+        foreach ($roles as $role) {
+            foreach ($role->links as $link) {
+                $values = array_map(mb_strtolower(...), $given[$link['source']] ?? []);
+                if ($role->weight >= $user->weight() && !in_array($role->id, $mine, true) && in_array(mb_strtolower($link['value']), $values, true)) {
+                    return "That would give the website role $role->name, which is not below your own.";
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @param list<array{source: string, value: string}> $links
      * @return list<string>
      */
