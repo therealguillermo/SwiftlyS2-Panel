@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Modules\Servers;
 
 use App\Core\Container;
+use App\Core\Db\{ConnectionManager, PanelTables};
 use App\Core\Http\{Request, Router};
 use App\Core\Module\{Figure, Health, Hooks, ModuleInterface, ModuleManager, Panel};
 use App\Core\Query\A2S;
+use App\Core\Settings;
 use App\Core\Support\Cache;
 use App\Core\View\Engine;
 
@@ -20,7 +22,8 @@ final class Module implements ModuleInterface
     public function register(Container $c): void
     {
         $this->c = $c;
-        $c->set(ServerList::class, static fn (Container $c) => new ServerList($c->get(ModuleManager::class)->settings('servers'), $c->get(A2S::class), $c->get(Cache::class)));
+        $c->set(ServerList::class, static fn (Container $c) => new ServerList($c->get(ModuleManager::class)->settings('servers'), $c->get(A2S::class), $c->get(Cache::class), $c->get(ServerMeta::class)));
+        $c->set(ServerMeta::class, static fn (Container $c) => new ServerMeta($c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class), $c->get(Settings::class)));
     }
 
     public function routes(Router $r): void
@@ -28,6 +31,9 @@ final class Module implements ModuleInterface
         $c = $this->c;
         $r->get('servers.index', '/servers', static fn (Request $q, array $p) => (new ServersController($c))->index());
         $r->get('servers.show', '/servers/{guid}', static fn (Request $q, array $p) => (new ServersController($c))->show($p['guid']));
+        $r->get('servers.manage', '/admin/servers', static fn (Request $q, array $p) => (new StaffController($c))->show(), 'servers.manage');
+        $r->post('servers.manage.save', '/admin/servers', static fn (Request $q, array $p) => (new StaffController($c))->save($q), 'servers.manage');
+        $r->post('servers.picture', '/admin/servers/maps', static fn (Request $q, array $p) => (new StaffController($c))->picture($q), 'servers.manage');
     }
 
     public function hooks(Hooks $h): void
