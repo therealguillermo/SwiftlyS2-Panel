@@ -7,7 +7,7 @@ database structure, and the contracts with each plugin's tables. The design half
 
 | | |
 |---|---|
-| Status | Proof of concept: design and architecture. No PHP written yet. |
+| Status | The core and the modules of §6.5 are written and tested on MySQL or MariaDB, PostgreSQL and SQLite; none has run beside a live server. This document is the plan, and [§22](#22-state-of-the-code) lists what the code does not have yet. |
 | Licence | AGPL-3.0 (the repository's). Bundled assets are MIT (Bootstrap, Bootstrap Icons) and OFL (fonts). |
 | Plugins covered | Admins, Ranks (+ WeaponStats, EloPoints, Prestige, CustomCombos), WeaponSkins, VIPCore, Economy, ShopCore (+ Cookies and its modules) |
 | Mockups | `design/mockups/` — open `index.html`, or run `php -S localhost:8000` in that folder |
@@ -35,6 +35,7 @@ database structure, and the contracts with each plugin's tables. The design half
 19. [Risks](#19-risks)
 20. [Roadmap](#20-roadmap)
 21. [Open questions](#21-open-questions)
+22. [State of the code](#22-state-of-the-code)
 
 ---
 
@@ -320,10 +321,12 @@ Shown on the dashboard and before a module can be enabled:
 2. Each required table answers `SELECT <columns> FROM t WHERE 1 = 0` — the probe Ranks itself uses.
    It names the columns, so a column a DML-only host never got is caught too, and it needs no DDL
    rights, which shared hosting often withholds.
-3. The plugin's migration ledger holds at least `minVersion`: `VersionInfo` (Admins, Economy and
-   Cookies share FluentMigrator's default), `ranks_migrations` with its affixes,
+3. The plugin's migration ledger holds exactly the migration `minVersion`: `VersionInfo` (Admins, Economy
+   and Cookies share FluentMigrator's default, so the highest number in it says nothing about one
+   plugin), `ranks_migrations` with its affixes,
    `__weaponskins_version_info`, `__vipcore_version_info`. ShopCore has no migrations: its
-   `shopcore_ledger` is created by FreeSql, so the probe alone checks it.
+   `shopcore_ledger` is created by FreeSql, so the probe alone checks it. A missing entry only warns:
+   the tables were read already, and a plugin may move to a ledger of its own.
 4. Optional columns are detected rather than assumed (for example Ranks' `playtime`).
 
 ### 6.5 Modules in scope
@@ -580,6 +583,7 @@ Connection: the plugin's `admins` connection. Tables: `servers`, `groups`, `admi
 | Gag / mute / silence | Same in `sanctions`; a silence inserts the gag row and the mute row with identical fields. |
 | Lift | `ExpiresAt = now`, `UpdatedAt = now`, `Status = 1` — exactly the plugin's lift. Nothing is deleted. |
 | Change length | `Length = new`, `ExpiresAt = now + new` ("the new length counts from now"), `UpdatedAt = now`. |
+| Emoji in a name or reason | Stored where Admins' migration `20270219000000` made the columns `utf8mb4`. Before it, MySQL and MariaDB refuse them: the panel drops them from names and asks for another reason. |
 | Admin / group | `Permissions`, `Groups`, `Servers` as JSON arrays of trimmed strings; "all servers" writes every GUID. |
 | IP-ban exclusion | `INSERT ip_ban_exclusions`. |
 
@@ -664,7 +668,8 @@ invariant culture (`0.1342`, never `0,1342`): the plugin tolerates legacy commas
 
 Choosing another finish changes `weapon_paint_id` alone; wear, seed, tag and stickers stay, as in the
 plugin's menu. A knife always gets a `wp_player_skins` row too, because the plugin drops one that has
-none. The game rewrites the whole row of a player who is online when a StatTrak kill is counted, so
+none. A name tag cannot have emoji: `weapon_nametag` is `utf8mb3` on MySQL and MariaDB, which refuse
+them. The game rewrites the whole row of a player who is online when a StatTrak kill is counted, so
 the panel writes the count only when the player changed it, and asks players who are online to type
 `!wp` at once. Souvenir has no column, so the web cannot offer it.
 
@@ -891,7 +896,8 @@ permission or a VIP group that a role follows, unless that role is below their o
 ### 9.3 Permissions
 
 **Panel permissions** gate pages and actions. Keys follow SwiftlyS2's own rule, so operators learn
-one syntax: an exact key, a key ending in `.*` granting everything below that prefix, or `*`.
+one syntax: an exact key, a key ending in `.*` granting that prefix and everything below it, or `*`.
+Upper and lower case are the same (SwiftlyS2 1.4.14 and later, `PermissionManager.IsEqual`).
 
 | Prefix | Keys |
 |---|---|
@@ -1066,7 +1072,8 @@ only** in v1.
 | A2S refresh | 30 s | Only while someone views a page that shows servers |
 | Steam names and avatars | daily | Batches of 100 |
 | Item catalog | manual, or weekly | Chunked so each request stays under `max_execution_time` |
-| Panel log rotation, expired `sp_sessions` | daily | |
+| Panel logs older than 30 days; cached files older than a day | with a day's first log entry; with one write in 200 | Needs no scheduler |
+| Expired `sp_sessions` | daily | |
 | Leaderboard fragments | 60–300 s cache | All-time ranking is the most expensive query |
 
 **Pseudo-cron**: after the response is flushed (`fastcgi_finish_request()` where available), the
@@ -1092,7 +1099,7 @@ by module. Plugin data read to make a write decision is always read fresh.
 | Personal data | IP addresses only with `admins.ip.view`, masked otherwise (`88.106.x.x`); sessions only with `admins.sessions.view`; retention follows the plugin's. |
 | Secrets | `config.php` outside the document root when possible, otherwise denied and PHP-guarded; one least-privilege database user per connection. |
 | Uploads | Images only, MIME sniffed with `finfo`, re-encoded with GD when available, random names, PHP execution disabled in `uploads/`. |
-| Brute force and scraping | Rate limits on sign-in, search and A2S-triggering pages. |
+| Brute force and scraping | Rate limits per player or address: 30 sign-ins started in five minutes, 60 searches in one. Game servers are asked at most once in 30 s for all visitors together (3 s by the online check). |
 | Accountability | Every write — in plugin tables or the panel's — goes to `sp_audit_log` with the before and after. |
 | Installer left behind | It locks itself after install; the dashboard warns until `install/` is deleted. |
 
@@ -1152,7 +1159,7 @@ present and a built-in formatter otherwise. Starting set: English and Lithuanian
 | SQLite plugin databases | Not reachable remotely | Documented requirement: MySQL/MariaDB (or PostgreSQL) for every module the panel uses. |
 | Plugin schema changes | Broken queries | Ledger checks per module, probing optional columns, per-module minimum versions, CI against the plugins' migrations. |
 | Writes lost or doubled by in-memory plugin state | Lost edits, double charges or refunds | Read-only Ranks; Economy removals and every ShopCore write only while `player.online` says the player is offline, with 30 s of grace after a disconnect. |
-| A server without Admins sessions | The panel thinks a player on it is offline | Documented: every server that shares the Economy and Cookies databases must run Admins with `Sessions.Enabled`; without the Admins module, shop writes are off. |
+| A server without Admins sessions | The panel thinks a player on it is offline | Documented: every server that shares the Economy and Cookies databases must run Admins with `Sessions.Enabled`. Without the Admins module, Online check opens the shop only while every listed server is empty; without either, shop writes are off. |
 | ShopCore's catalog lives in memory | The web shows a stale catalog | Imported from the module configs, with a diff; a catalog table written by ShopCore itself is the proper fix (§21). |
 | Module purchase hooks the web cannot run | A rule enforced in game is skipped on the web | Web sale per module, off for unknown modules; consumables, Shop_VIP and team-limited items stay in game. |
 | Eventual consistency confuses users | Support load | "Applies in game within …" messages after every write. |
@@ -1193,3 +1200,26 @@ present and a built-in formatter otherwise. Starting set: English and Lithuanian
    web while online and consumables could be sold there too.
 10. **Credits on profiles** — private to the player and staff (as in the mockups), or public, with a
     "richest players" board?
+
+---
+
+## 22. State of the code
+
+Planned above and **not built yet**:
+
+| Area | Missing | Meanwhile |
+|---|---|---|
+| Background work (§14) | The scheduler, `cron.php`, the `cron` hook, `sp_cron_runs`, APCu | Data is fetched when a page needs it; the item catalog is updated by hand |
+| Steam Web API (§9.1) | The key, names and avatars in `sp_steam_profiles`, vanity addresses | Names come from the plugins, pictures are initials |
+| Accounts (§9) | Remember-me (`sp_sessions`), the users page (`panel.users`), `profile.edit`, a language per player | Sessions end with the browser; membership is given by a role's rules |
+| Theme and layout (§10) | Saved presets (`sp_theme_presets`), the operator's own links (`sp_nav_links`), uploads | A theme can be exported and imported as JSON |
+| Servers (§13) | `sp_server_meta`, map pictures, A2S_PLAYER | Players come from Admins' sessions |
+| Ranks (§8.2) | `ranks.settings` and `ranks.reset` | Its settings are under **Admin → Modules** |
+| WeaponSkins and Shop (§12.2) | Staff editing of a loadout; item pictures in the shop, its landing panel; the rows about to be written, on both pages | |
+| Pages (§4, §12.1) | htmx and `/api/…` | Pages load whole; the skin changer gets JSON from its own addresses |
+| Install and update (§16) | `config.php` above the document root, `web.config`, `robots.txt`, the maintenance page, the updater | Migrations do run by themselves, one request at a time |
+| Translations (§17) | Every language but English | |
+| Quality (§18) | GitHub Actions and the release ZIP, PHP-CS-Fixer, Playwright tests | PHPUnit and PHPStan are run by hand |
+
+The files follow §5, with fewer of them: a module's classes lie directly in `src/`, and what §5 splits
+over several files is often one, such as `Db\Dialect`.

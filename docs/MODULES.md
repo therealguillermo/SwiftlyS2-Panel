@@ -55,7 +55,7 @@ Every PHP file starts with `defined('SP_ROOT') || exit;` after its namespace and
 | `description`, `icon` | For **Admin → Modules**. Icons are [Bootstrap Icons](https://icons.getbootstrap.com) names |
 | `requires` | `panel` and `php` as `">=0.1"`; `modules` that must be enabled; `services` that some module must provide |
 | `provides` | Services this module offers to others, see [Credits](#credits) |
-| `plugin` | `name`, and `tables`: each table with the columns you read. The module cannot be enabled while one is missing. With `ledger` and `minVersion`, an older plugin gives a warning |
+| `plugin` | `name`, and `tables`: each table with the columns you read. The module cannot be enabled while one is missing. With `ledger` and `minVersion`, the table where the plugin lists its migrations and the one you need, an older plugin gives a warning |
 | `connections` | Databases by a name of your choice, with the `default` from the server's `database.jsonc`. The owner can pick another in the settings. `plugin.tables` are looked for in the first |
 | `permissions` | Key and what it allows. They appear under **Admin → Roles** |
 | `settings` | `type` (`string`, `int`, `bool`, `json`), `default`, `label`, `help` and an optional `pattern`. The settings page is made from these; a `json` setting also takes a pasted `.jsonc` file |
@@ -120,6 +120,10 @@ applies. The shared classes are in [the design system](../design/mockups/design-
 - Use `$db->quote('Name')` for table and column names with capitals or that are SQL words.
 - A SteamID is text in PHP. Cast it with `(int)` only for the query.
 - Never create or change a plugin's table: that is the plugin's job.
+- Let a failed query fail. The panel shows an error page or leaves the panel out; an empty list would
+  tell players that they have nothing, and saving over it would make that true.
+- On MySQL, text columns made with FluentMigrator's `AsString()` refuse emoji. Take them out of a name,
+  or say so to whoever typed one, before you write.
 - For data of the panel's own, add `migrations/0001_first.php`. It returns a function that takes a
   `Schema`; every table gets the panel's prefix. Do not edit one that you have released.
 
@@ -157,6 +161,16 @@ Only one enabled module can provide credits. To spend them in your own module, w
 
 ShopCore itself always uses Economy in game. Replace it on the website only if your servers sell with
 other credits too, or the website and the game will not agree.
+
+## Keep what others depend on
+
+Once your module is on somebody's site, these are promises: its id, permissions, setting names and what
+their defaults mean, route names and addresses, panel ids, translation keys, and released migrations.
+Add to them freely. Rename one and roles, saved settings, layouts or links stop working without an
+error; if you must, understand the old name too for a release.
+
+Permissions match as in SwiftlyS2: `duels.*` grants `duels` and everything below it, `*` grants all.
+So never use one to mean "only": everyone with `*` passes it.
 
 ## Before you share it
 
