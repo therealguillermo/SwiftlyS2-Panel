@@ -424,6 +424,8 @@ body::before {
 main { flex: 1 0 auto; }
 ::selection { background: var(--sp-accent-dim); color: #fff; }
 :focus-visible { outline: 2px solid var(--sp-accent); outline-offset: 2px; }
+/* Every icon is 1em square, so its place is kept while the icon font loads. Hidden overflow puts the baseline at its foot, as the font does. */
+.bi::before { width: 1em; height: 1em; overflow: hidden; }
 * { scrollbar-width: thin; scrollbar-color: var(--sp-edge) transparent; }
 
 h1, h2, h3, h4, h5, h6,
