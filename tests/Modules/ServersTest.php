@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Modules;
 
+use App\Core\Db\Schema;
 use App\Core\Module\ModuleSettings;
 use App\Core\Query\A2S;
+use App\Core\Settings;
 use App\Core\Support\{Cache, Time};
-use Modules\Servers\{Server, ServerList};
+use Modules\Servers\{Server, ServerList, ServerMeta};
 use PHPUnit\Framework\Attributes\DataProvider;
 
 final class ServersTest extends PluginTestCase
@@ -16,7 +18,7 @@ final class ServersTest extends PluginTestCase
     private const string ADMIN = '76561198000000002';
 
     /** @param array<string, array{name: string, map: string, players: int, max: int, bots: int}> $answers */
-    private function servers(ModuleSettings $settings, array $answers): ServerList
+    private function servers(ModuleSettings $settings, array $answers, ?ServerMeta $meta = null): ServerList
     {
         $a2s = new class ($answers) extends A2S {
             /** @param array<string, array{name: string, map: string, players: int, max: int, bots: int}> $answers */
@@ -30,7 +32,7 @@ final class ServersTest extends PluginTestCase
             }
         };
 
-        return new ServerList($settings, $a2s, new Cache('/nowhere'));
+        return new ServerList($settings, $a2s, new Cache('/nowhere'), $meta);
     }
 
     #[DataProvider('databases')]
@@ -62,6 +64,30 @@ final class ServersTest extends PluginTestCase
         self::assertSame(['sessions', 1, false], [$by['aim']->source(), $by['aim']->count(), $by['aim']->isFull()]);
         self::assertSame(['', true], [$by['new']->address(), $by['new']->online]);
         self::assertSame([false, [], 0], [$by['down']->online, $by['down']->players, $by['down']->count()]);
+    }
+
+    #[DataProvider('databases')]
+    public function testTheOwnerNamesOrdersAndHidesServers(string $uri): void
+    {
+        $settings = $this->pluginModule($uri, 'servers', 'admins', 'admins');
+        $migrate = require SP_ROOT . '/modules/servers/migrations/0001_server_meta.php';
+        $migrate(new Schema($this->panel, $this->tables()));
+        $db = $settings->connection('admins');
+        foreach (['a', 'b', 'c'] as $i => $guid) {
+            $db->insert('servers', ['GUID' => $guid, 'IP' => "10.0.0.$i", 'Port' => 27015, 'Hostname' => "Host $guid", 'LastSeenAt' => Time::nowMs()]);
+        }
+        $meta = new ServerMeta($this->panel, $this->tables(), new Settings($this->panel, $this->tables()));
+        $meta->save('b', ['name' => 'Retakes 🔥', 'mode' => 'Retakes', 'order' => 1, 'hidden' => false, 'query' => '192.168.1.5:27020']);
+        $meta->save('c', ['hidden' => true] + ServerMeta::NONE);
+        $meta->save('c', ['hidden' => true, 'order' => 2] + ServerMeta::NONE);
+        $meta->savePictures(['de_mirage' => 'uploads/maps/x.webp']);
+
+        $list = $this->servers($settings, ['192.168.1.5:27020' => ['name' => 'x', 'map' => 'de_Mirage', 'players' => 0, 'max' => 10, 'bots' => 0]], $meta);
+        self::assertSame(['b', 'a'], array_column($list->all(), 'guid'), 'Its place beats the name');
+        self::assertSame(['b', 'c', 'a'], array_column($list->everyone(), 'guid'));
+        $b = $list->all()[0];
+        self::assertSame(['Retakes 🔥', 'Host b', 'Retakes', 'uploads/maps/x.webp', '10.0.0.1:27015', 10], [$b->hostname, $b->reported, $b->mode, $b->picture, $b->address(), $b->live['max'] ?? 0]);
+        self::assertNull($list->find('c'));
     }
 
     #[DataProvider('databases')]

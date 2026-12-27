@@ -14,6 +14,9 @@ final readonly class Server
      * @param array{map: string, players: int, max: int, bots: int}|null $live from A2S
      * @param int $asOf Unix seconds when $live was received
      * @param list<array{steamId: string, name: string, ip: string, since: int}> $players with an open session, longest first
+     * @param string $reported the hostname the server itself reports; $hostname may be the owner's own
+     * @param string $mode the owner's tag, such as Retakes
+     * @param string $picture of the map, when the owner uploaded one
      */
     public function __construct(
         public string $guid,
@@ -26,6 +29,9 @@ final readonly class Server
         public int $asOf,
         public array $players,
         public int $sessions,
+        public string $reported = '',
+        public string $mode = '',
+        public string $picture = '',
     ) {
     }
 

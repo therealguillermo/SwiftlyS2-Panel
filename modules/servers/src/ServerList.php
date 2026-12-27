@@ -24,12 +24,18 @@ final class ServerList
     /** @var list<Server>|null the landing page asks for its list and its figures */
     private ?array $servers = null;
 
-    public function __construct(private readonly ModuleSettings $settings, private readonly A2S $a2s, private readonly Cache $cache)
+    public function __construct(private readonly ModuleSettings $settings, private readonly A2S $a2s, private readonly Cache $cache, private readonly ?ServerMeta $meta = null)
     {
     }
 
-    /** @return list<Server> those that are up first, the fullest at the top */
+    /** @return list<Server> those that are up first, in the owner's order, then the fullest at the top */
     public function all(): array
+    {
+        return array_values(array_filter($this->everyone(), fn (Server $s): bool => $this->about($s->guid)['hidden'] === false));
+    }
+
+    /** @return list<Server> with those the owner hides */
+    public function everyone(): array
     {
         return $this->servers ??= $this->read();
     }
@@ -54,33 +60,37 @@ final class ServerList
         ));
         $days = $this->settings->int('hideAfterDays');
         if ($days > 0) {
-            $rows = array_filter($rows, static fn (array $r): bool => (int) $r['LastSeenAt'] > $now - $days * 86_400_000);
+            $rows = array_values(array_filter($rows, static fn (array $r): bool => (int) $r['LastSeenAt'] > $now - $days * 86_400_000));
         }
         $isUp = static fn (array $r): bool => (int) $r['LastSeenAt'] > $now - self::HEARTBEAT_MS;
-        $live = $this->live(array_values(array_map(
-            static fn (array $r): string => "{$r['IP']}:{$r['Port']}",
-            array_filter($rows, static fn (array $r): bool => $isUp($r) && filter_var($r['IP'], FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false),
-        )));
+        $asked = array_map($this->queried(...), $rows);
+        $live = $this->live(array_values(array_filter($asked, static fn (string $address, int $i): bool => $isUp($rows[$i]) && filter_var(explode(':', $address)[0], FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false, ARRAY_FILTER_USE_BOTH)));
+        $pictures = $this->meta?->pictures() ?? [];
         [$sessions, $staff] = [$this->sessions($now), $this->staff()];
 
         $servers = [];
-        foreach ($rows as $r) {
-            $answer = $live["{$r['IP']}:{$r['Port']}"] ?? null;
+        foreach ($rows as $i => $r) {
+            $answer = $live[$asked[$i]] ?? null;
+            $about = $this->about((string) $r['GUID']);
             $on = $isUp($r) ? $sessions[(string) $r['GUID']] ?? [] : [];
             $servers[] = new Server(
                 (string) $r['GUID'],
                 (string) $r['IP'],
                 (int) $r['Port'],
-                (string) $r['Hostname'],
+                $about['name'] === '' ? (string) $r['Hostname'] : $about['name'],
                 (int) $r['LastSeenAt'],
                 $isUp($r),
                 $answer['info'] ?? null,
                 $answer['at'] ?? 0,
                 array_values(array_diff_key($on, $staff)),
                 count($on),
+                (string) $r['Hostname'],
+                $about['mode'],
+                $pictures[strtolower(basename($answer['info']['map'] ?? ''))] ?? '',
             );
         }
-        usort($servers, static fn (Server $a, Server $b): int => [$b->online, $b->count(), $a->hostname] <=> [$a->online, $a->count(), $b->hostname]);
+        $place = fn (Server $s): int => $this->about($s->guid)['order'] ?: PHP_INT_MAX;
+        usort($servers, static fn (Server $a, Server $b): int => [$b->online, $place($a), $b->count(), $a->hostname] <=> [$a->online, $place($b), $a->count(), $b->hostname]);
 
         return $servers;
     }
@@ -94,6 +104,20 @@ final class ServerList
         }
 
         return null;
+    }
+
+    /** @return array{name: string, mode: string, order: int, hidden: bool, query: string} */
+    private function about(string $guid): array
+    {
+        return $this->meta?->of($guid) ?? ServerMeta::NONE;
+    }
+
+    /** @param array<string, mixed> $row */
+    private function queried(array $row): string
+    {
+        $host = $this->about((string) $row['GUID'])['query'] ?: (string) $row['IP'];
+
+        return str_contains($host, ':') ? $host : "$host:{$row['Port']}";
     }
 
     /**

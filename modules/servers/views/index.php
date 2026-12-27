@@ -1,15 +1,16 @@
 <?php defined('SP_ROOT') || exit; $v->extend('layouts/public', ['title' => $t('nav.servers'), 'active' => 'servers.index', 'scripts' => ['modules/servers/public/servers.js']]);
-$up = array_filter($servers, static fn ($s) => $s->online) ?>
+$up = array_filter($servers, static fn ($s) => $s->online);
+$modes = array_unique(array_filter(array_column($servers, 'mode'))) ?>
 <section class="sp-shell"><div class="sp-shell-head"><div><span class="sp-eyebrow"><?= $t('nav.servers') ?></span><h1 class="sp-title"><?= $t('servers.title') ?></h1></div>
   <div class="d-flex flex-wrap gap-2"><span class="sp-pill lg tone-success"><span class="sp-dot live"></span><?= $t('servers.up', ['up' => count($up), 'all' => count($servers)]) ?></span><span class="sp-pill lg tone-info"><i class="bi bi-people-fill"></i><?= $t('servers.playing', ['count' => array_sum(array_map(static fn ($s) => $s->count(), $up))]) ?></span></div></div>
 <div class="sp-rule"></div><div class="sp-shell-body">
   <?php if ($servers === []): ?><div class="sp-empty"><i class="bi bi-hdd-network"></i><?= $t('servers.none') ?></div><?php else: ?>
-  <div class="sp-search mb-3"><i class="bi bi-search"></i><input class="form-control" data-filter placeholder="<?= $t('servers.filter') ?>" aria-label="<?= $t('servers.filter') ?>"></div>
+  <div class="d-flex flex-wrap gap-2 align-items-center mb-3"><?php if (count($modes) > 1): ?><div class="d-flex flex-wrap gap-1" role="group" aria-label="<?= $t('servers.mode') ?>"><button type="button" class="sp-chip active" data-mode="" aria-pressed="true"><?= $t('servers.allmodes') ?></button><?php foreach ($modes as $mode): ?><button type="button" class="sp-chip" data-mode="<?= $e($mode) ?>" aria-pressed="false"><?= $e($mode) ?></button><?php endforeach ?></div><?php endif ?><div class="sp-search ms-auto"><i class="bi bi-search"></i><input class="form-control" data-filter placeholder="<?= $t('servers.filter') ?>" aria-label="<?= $t('servers.filter') ?>"></div></div>
   <div class="sp-grid sp-grid-300">
   <?php foreach ($servers as $s): $full = $s->isFull(); $source = $s->source();
       $pill = !$s->online ? ['faint', 'servers.offline'] : ($full ? ['caution', 'servers.full'] : ['success', 'servers.online']) ?>
-    <article class="sp-tile sp-server<?= $s->online ? '' : ' offline' ?>" data-search="<?= $e(mb_strtolower($s->hostname . ' ' . $s->map() . ' ' . implode(' ', array_column($s->players, 'name')))) ?>">
-      <?= $v->partial('servers::map', ['server' => $s, 'corners' => '<span class="sp-corner"><span class="sp-pill solid tone-' . $pill[0] . '">' . $t($pill[1]) . '</span></span>']) ?>
+    <article class="sp-tile sp-server<?= $s->online ? '' : ' offline' ?>" data-is="<?= $e($s->mode) ?>" data-search="<?= $e(mb_strtolower($s->hostname . ' ' . $s->mode . ' ' . $s->map() . ' ' . implode(' ', array_column($s->players, 'name')))) ?>">
+      <?= $v->partial('servers::map', ['server' => $s, 'corners' => '<span class="sp-corner"><span class="sp-pill solid tone-' . $pill[0] . '">' . $t($pill[1]) . '</span></span>' . ($s->mode === '' ? '' : '<span class="sp-corner-l"><span class="sp-badge">' . $e($s->mode) . '</span></span>')]) ?>
       <div class="body"><a class="sp-hostname text-reset" href="<?= $e($url('servers.show', ['guid' => $s->guid])) ?>"><?= $e($s->hostname) ?></a>
         <div class="d-flex align-items-center gap-2 mono fs-8 text-muted2"><?php if ($s->address() !== ''): ?><?= $e($s->address()) ?> <button type="button" class="sp-copy" data-copy="<?= $e($s->address()) ?>" aria-label="<?= $t('servers.copy') ?>"><i class="bi bi-copy"></i></button><?php else: ?><?= $t('servers.noaddress') ?><?php endif ?>
           <?php if ($s->online): ?><span class="ms-auto text-faint" data-bs-toggle="tooltip" title="<?= $t("servers.source.$source.note") ?>"><i class="bi bi-<?= $source === 'a2s' ? 'reception-4' : 'database-fill' ?>"></i> <?= $t("servers.source.$source") ?></span><?php endif ?></div>
