@@ -23,7 +23,16 @@ abstract class PluginTestCase extends DatabaseTestCase
         $db = $connections->get($connection);
         $id = $db->dialect() === Dialect::MySql ? 'BIGINT PRIMARY KEY AUTO_INCREMENT' : ($db->dialect() === Dialect::Sqlite ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'BIGSERIAL PRIMARY KEY');
         foreach (require __DIR__ . "/../fixtures/plugins/$plugin.php" as $table => $columns) {
-            $defs = array_map(static fn (string $c, string $type): string => $db->quote($c) . ' ' . ($type === 'id' ? $id : "$type NOT NULL"), array_keys($columns), $columns);
+            $unique = $columns['unique'] ?? []; // a list of columns; an upsert needs the plugin's key
+            unset($columns['unique']);
+            $defs = array_map(static fn (string $c, string $type): string => $db->quote($c) . ' ' . match (true) {
+                $type === 'id' => $id,
+                str_ends_with($type, ' NULL') => $type,
+                default => "$type NOT NULL",
+            }, array_keys($columns), $columns);
+            if ($unique !== []) {
+                $defs[] = 'UNIQUE (' . implode(', ', array_map($db->quote(...), $unique)) . ')';
+            }
             // No IF NOT EXISTS and no DROP before it: on a database with a real plugin this must stop here.
             $db->execute("CREATE TABLE {$db->quote($table)} (" . implode(', ', $defs) . ')' . ($db->dialect() === Dialect::MySql ? ' DEFAULT CHARSET=utf8mb4' : ''));
             $this->made[] = [$db, $table];
