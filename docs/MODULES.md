@@ -40,7 +40,7 @@ modules/duels/
 ├── Module.php        what the panel calls
 ├── src/              your classes: Modules\Duels\Players is src/Players.php
 ├── views/            templates: duels::index is views/index.php
-├── lang/en.json      every text players see
+├── lang/en.json      every text on your pages; another language is another file beside it
 ├── public/           served to visitors; public/duels.css is loaded on every page
 └── migrations/       only for tables of the panel's own
 ```
@@ -79,9 +79,10 @@ A module that fails is logged in `storage/logs` and left out. The rest of the si
 | Hook | You get | You return |
 |---|---|---|
 | `landing.widgets`, `admin.dashboard` | — | `Panel` |
+| `landing.figures`, `admin.figures` | — | `Figure`, a number with a label and an icon |
 | `profile.overview`, `profile.tabs` | SteamID | `Panel` |
 | `profile.header` | SteamID | `Raw`, a badge |
-| `nav.public`, `nav.admin` | — | `NavEntry`, when an entry depends on something; otherwise use `nav` in `module.json` |
+| `nav.public`, `nav.admin`, `nav.footer` | — | `NavEntry`, when an entry depends on something; otherwise use `nav` in `module.json` |
 | `player.search` | what was typed | list of `[steamId, name]` |
 | `player.name` | list of SteamIDs | `steamId => name` for those you know |
 | `player.online` | SteamID | `true`, `false`, or `null` when you cannot tell, see [Writing](#writing-to-a-plugins-table) |

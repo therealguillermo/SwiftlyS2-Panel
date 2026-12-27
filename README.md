@@ -42,7 +42,7 @@ PostgreSQL and SQLite. None has run beside a live game server yet, and
 |---|---|---|
 | Servers | Admins (`servers`, `player_sessions`), plus A2S queries | Server browser |
 | Admins | Admins | Public bans and comms; staff ban, gag, mute and silence, lift and change lengths, and edit admins, groups and IP ban exclusions |
-| Ranks | Ranks, WeaponStats, EloPoints; Prestige and CustomCombos are not built yet | Leaderboards, rank ladder, player statistics |
+| Ranks | Ranks, WeaponStats, EloPoints, CustomCombos; Prestige from its config | Leaderboards, rank ladder, player statistics |
 | WeaponSkins | WeaponSkins | Skin changer that honours the plugin's item permissions |
 | VIPCore | VIPCore | VIP badges and tiers; staff grant, extend and remove |
 | Economy | Economy | Balance leaderboards; staff add credits, and take them while the player is offline |
@@ -51,6 +51,18 @@ PostgreSQL and SQLite. None has run beside a live game server yet, and
 
 Enable any of them, in any combination; only the shop needs another one, for its credits. For a plugin
 that is not here, [write your own module](docs/MODULES.md): there is a guide and a working example.
+
+## Make it yours
+
+Everything a visitor sees can be changed in the admin area, without touching a file:
+
+- **Content**: logo, pictures, headline and texts, your own pages (rules, a guide) and links (Discord, your store)
+- **Theme**: colours, corners and font, with presets
+- **Layout**: where the menu is, what is in it and what it is called, and which panels each page shows
+- **Servers**: names, game modes to filter by, order, map pictures
+- **Shop items**: icons, colours and pictures
+
+The panel is in English. [Another language](docs/POC.md#17-internationalisation) is one file per folder.
 
 ## Contents
 
