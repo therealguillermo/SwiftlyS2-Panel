@@ -473,7 +473,10 @@ h1, h2 { text-transform: uppercase; }
   border-bottom: 1px solid var(--sp-edge-soft);
 }
 .sp-topbar-inner { display: flex; align-items: stretch; gap: 1rem; height: 60px; }
-.sp-topbar-inner > nav { display: flex; align-items: center; min-width: 0; }
+.sp-topbar-inner > :not(nav) { flex-shrink: 0; }
+/* What does not fit loses its labels (panel.js), then scrolls: every module and link adds an entry. */
+.sp-topbar-inner > nav { display: flex; align-items: center; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.sp-topbar-inner > nav.is-tight .label { display: none; }
 .sp-brand { display: flex; align-items: center; gap: .65rem; color: var(--sp-text); padding-right: .5rem; }
 .sp-brand:hover { color: var(--sp-text); }
 .sp-brand-mark { width: 30px; height: 30px; flex-shrink: 0; }
@@ -935,7 +938,7 @@ button.sp-chip:hover, a.sp-chip:hover { border-color: color-mix(in srgb, var(--s
 .sp-player { display: inline-flex; align-items: center; gap: .6rem; min-width: 0; color: var(--sp-text); }
 a.sp-player:hover { color: var(--sp-accent-strong); }
 .sp-player-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sp-player-sub { display: block; font: 500 .72rem var(--sp-font-mono); color: var(--sp-text-faint); }
+.sp-player-sub { display: block; overflow: hidden; text-overflow: ellipsis; font: 500 .72rem var(--sp-font-mono); color: var(--sp-text-faint); }
 
 .sp-copy { border: 0; background: none; padding: 0 .2rem; color: var(--sp-text-faint); }
 .sp-copy:hover { color: var(--sp-accent); }
