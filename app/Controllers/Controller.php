@@ -28,14 +28,17 @@ abstract class Controller
         return $this->c->get(Authenticator::class)->user();
     }
 
-    /** @param array<string, string> $params */
-    protected function to(string $route, array $params = [], string $flash = '', string $tone = 'success'): Response
+    /**
+     * @param array<string, string> $params
+     * @param array<string, string|int> $query
+     */
+    protected function to(string $route, array $params = [], string $flash = '', string $tone = 'success', array $query = []): Response
     {
         if ($flash !== '') {
             $this->c->get(Session::class)->set('flash', ['message' => $flash, 'tone' => $tone]);
         }
 
-        return Response::redirect($this->c->get(Router::class)->url($route, $params));
+        return Response::redirect($this->c->get(Router::class)->url($route, $params, $query));
     }
 
     /** @param array<string, mixed> $details */
