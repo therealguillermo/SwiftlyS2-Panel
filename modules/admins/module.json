@@ -1,8 +1,8 @@
 {
   "id": "admins",
   "name": "Admins",
-  "version": "0.1.0",
-  "description": "Bans, gags and mutes, player sessions, admins and groups of the Admins plugin. Read only for now.",
+  "version": "0.2.0",
+  "description": "Bans, gags and mutes, player sessions, admins and groups of the Admins plugin.",
   "icon": "shield-fill-check",
   "requires": { "panel": ">=0.1", "php": ">=8.3", "modules": [] },
   "plugin": {
@@ -16,7 +16,7 @@
       "bans": ["Id", "SteamId64", "PlayerName", "PlayerIp", "BanType", "ExpiresAt", "Length", "Reason", "AdminSteamId64", "AdminName", "Server", "GlobalBan", "CreatedAt", "UpdatedAt", "Status"],
       "sanctions": ["Id", "SteamId64", "PlayerName", "PlayerIp", "SanctionType", "SanctionKind", "ExpiresAt", "Length", "Reason", "AdminSteamId64", "AdminName", "Server", "GlobalSanction", "CreatedAt", "UpdatedAt", "Status"],
       "player_sessions": ["Id", "SteamId64", "PlayerName", "PlayerIp", "Server", "ConnectedAt", "LastSeenAt", "DisconnectedAt"],
-      "ip_ban_exclusions": ["Id", "SteamId64", "PlayerName", "AdminName", "CreatedAt"]
+      "ip_ban_exclusions": ["Id", "SteamId64", "PlayerName", "AdminSteamId64", "AdminName", "CreatedAt"]
     }
   },
   "connections": { "admins": { "default": "admins", "label": "Admins database" } },
@@ -29,7 +29,8 @@
     "admins.comms.lift": "Lift gags, mutes and silences",
     "admins.ip.view": "See full IP addresses",
     "admins.sessions.view": "See when and where players connected",
-    "admins.admins.manage": "See admins, groups and IP ban exclusions"
+    "admins.admins.manage": "See and change admins and groups; see IP ban exclusions",
+    "admins.exclusions.manage": "Exclude players from IP bans"
   },
   "settings": {
     "public": { "type": "bool", "default": true, "label": "Everyone may see the punishments", "help": "Off: only staff see the pages, the landing panel and the tab on a player's page." },

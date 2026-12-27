@@ -22,8 +22,14 @@
   "admins.sessions": "Sessions", "admins.sessions.note": "Staff only. The latest hundred sessions; the plugin itself deletes old ones.", "admins.sessions.none": "No sessions recorded.",
   "admins.connected": "Connected", "admins.server": "Server", "admins.name": "Name", "admins.played": "Time",
   "admins.source.group": "Admins group", "admins.source.permission": "Admins permission",
-  "admins.admins": "Admins & groups", "admins.readonly": "Read only", "admins.tab.admins": "Admins", "admins.tab.groups": "Groups", "admins.tab.exclusions": "IP ban exclusions",
+  "admins.admins": "Admins & groups", "admins.tab.admins": "Admins", "admins.tab.groups": "Groups", "admins.tab.exclusions": "IP ban exclusions",
   "admins.immunity": "Immunity", "admins.immunity.own": "own {own}", "admins.own": "Own permissions", "admins.fromgroups": "from groups only", "admins.servers": "Servers", "admins.reach": "{count} of {all}",
   "admins.group": "Group", "admins.permissions": "Permissions", "admins.nogroup": "There is no such group, so it gives nothing", "admins.noadmins": "No admins in the database.", "admins.nogroups": "No groups in the database.",
-  "admins.exclusions.note": "An excluded SteamID is held only by bans on its own SteamID: bans that reach it only through its address let it in. Gags and mutes are not affected.", "admins.exclusions.by": "by {admin} · {span} ago", "admins.exclusions.none": "Nobody is excluded."
+  "admins.exclusions.note": "An excluded SteamID is held only by bans on its own SteamID: bans that reach it only through its address let it in. Gags and mutes are not affected.", "admins.exclusions.by": "by {admin} · {span} ago", "admins.exclusions.none": "Nobody is excluded.", "admins.exclusions.add": "Exclude",
+  "admins.edit": "Edit", "admins.edit.new.admin": "New admin", "admins.edit.new.group": "New group", "admins.edit.save": "Save", "admins.edit.remove": "Remove",
+  "admins.edit.name.admin": "Each admin's is different. It is the name on the punishments they give.", "admins.edit.name.group": "Admins carry it, so it stays once the group exists.",
+  "admins.edit.locked": "This has more immunity than you may change.", "admins.edit.gone": "no such group",
+  "admins.edit.permissions": "One a line. A permission that ends in .* gives everything under it.", "admins.edit.known": "Permissions the plugins ask for",
+  "admins.edit.everywhere": "All servers", "admins.edit.everywhere.note": "The plugin has no wildcard: this ticks every server listed now, and a new one has to be added later.",
+  "admins.edit.confirm.admin": "Remove {name} from the admins of every server?", "admins.edit.confirm.group": "Remove the group {name}? Its members keep its name but lose what it gives."
 }
