@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="<?= $e($asset('assets/css/fonts.css')) ?>">
   <link rel="stylesheet" href="<?= $e($asset('assets/css/panel.css')) ?>">
   <link rel="stylesheet" href="<?= $e($asset('assets/css/pages.css')) ?>">
-<?php foreach ($styles ?? [] as $style): ?>
+<?php foreach ([...$chrome->styles(), ...($styles ?? [])] as $style): ?>
   <link rel="stylesheet" href="<?= $e($asset($style)) ?>">
 <?php endforeach ?>
   <link rel="stylesheet" href="<?= $e($themeUrl) ?>">

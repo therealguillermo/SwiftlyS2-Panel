@@ -113,6 +113,19 @@ final readonly class Chrome
         return $panels === [] ? null : new Panel('overview', 'player.overview', fn (): Raw => $this->views->partial('partials/panels', ['panels' => $panels]));
     }
 
+    /** @return list<string> modules/<id>/public/<id>.css of each running module: its panels show on pages that are not its own */
+    public function styles(): array
+    {
+        $styles = [];
+        foreach ($this->modules->runningManifests() as $id => $manifest) {
+            if (is_file("$manifest->path/public/$id.css")) {
+                $styles[] = "modules/$id/public/$id.css";
+            }
+        }
+
+        return $styles;
+    }
+
     /** @return list<Panel> */
     public function allPanels(string $group, mixed ...$args): array
     {

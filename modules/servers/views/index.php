@@ -1,4 +1,4 @@
-<?php defined('SP_ROOT') || exit; $v->extend('layouts/public', ['title' => $t('nav.servers'), 'active' => 'servers.index', 'styles' => ['modules/servers/public/servers.css'], 'scripts' => ['modules/servers/public/servers.js']]);
+<?php defined('SP_ROOT') || exit; $v->extend('layouts/public', ['title' => $t('nav.servers'), 'active' => 'servers.index', 'scripts' => ['modules/servers/public/servers.js']]);
 $up = array_filter($servers, static fn ($s) => $s->online) ?>
 <section class="sp-shell"><div class="sp-shell-head"><div><span class="sp-eyebrow"><?= $t('nav.servers') ?></span><h1 class="sp-title"><?= $t('servers.title') ?></h1></div>
   <div class="d-flex flex-wrap gap-2"><span class="sp-pill lg tone-success"><span class="sp-dot live"></span><?= $t('servers.up', ['up' => count($up), 'all' => count($servers)]) ?></span><span class="sp-pill lg tone-info"><i class="bi bi-people-fill"></i><?= $t('servers.playing', ['count' => array_sum(array_map(static fn ($s) => $s->count(), $up))]) ?></span></div></div>
