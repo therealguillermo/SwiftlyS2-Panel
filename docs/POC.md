@@ -131,7 +131,7 @@ Browser ──HTTPS──► Web host (PHP 8.3+)                              Ga
 
 1. `index.php` loads `app/bootstrap.php`: autoloader, error handler, `config/config.php`.
 2. **Not installed** → redirect to `install/`. **Pending migrations** → run them under a lock, once.
-3. The module manager reads `storage/cache/modules.php` (manifest cache) and registers enabled modules.
+3. The module manager reads each `modules/*/module.json` and registers the enabled modules.
 4. The router matches the path (`/servers`) — or `index.php?r=/servers` where rewriting is off.
 5. Middleware: session → current user → roles (cached per session) → CSRF on unsafe methods → route permission.
 6. The controller calls repositories (one per plugin table group) on the module's named connection.
@@ -153,7 +153,7 @@ Browser ──HTTPS──► Web host (PHP 8.3+)                              Ga
 | `Access\Roles` | Roles, role links (auto-assignment), panel and game permission resolution |
 | `View\Engine` | Layouts, sections, partials, `e()` escaping, `Html` and `Form` helpers |
 | `View\Layout` | The saved menu position and content width, and the order of menu entries and arrangeable panels (§10.2) |
-| `Theme\Compiler` | Tokens → `theme-<hash>.css` (§10.1) |
+| `Theme\Compiler` | Tokens → `/theme.css` (§10.1) |
 | `Support\Cache` | File cache (atomic rename), APCu when present |
 | `Support\Http` | cURL client with timeouts; used for Steam and the item catalog |
 | `Support\Time`, `Duration` | Unit-explicit conversions and the plugins' own formatters (§8) |
@@ -221,7 +221,7 @@ swiftlys2-panel/                      ← upload the contents into public_html/ 
 │   └── config.php
 ├── storage/                          writable (denied)
 │   ├── .htaccess
-│   ├── cache/       modules.php theme/ a2s/ steam/ catalog/ fragments/
+│   ├── cache/       one file per entry (A2S, leaderboards, rate limits), and catalog/
 │   ├── logs/        panel-YYYY-MM-DD.log
 │   ├── sessions/
 │   └── locks/
@@ -333,6 +333,7 @@ Shown on the dashboard and before a module can be enabled:
    `shopcore_ledger` is created by FreeSql, so the probe alone checks it. A missing entry only warns:
    the tables were read already, and a plugin may move to a ledger of its own.
 4. Optional columns are detected rather than assumed (for example Ranks' `playtime`).
+5. What the module checks itself. Servers warns when servers are up and none answers A2S: the web host may block UDP.
 
 ### 6.5 Modules in scope
 
@@ -543,7 +544,7 @@ CREATE TABLE sp_server_meta (
 
 Map pictures belong to a map, not to a server: their paths are in `sp_settings` (`servers` / `maps`).
 
-Rate limits, A2S results, the module manifest cache and the item catalog live in `storage/cache`,
+Rate limits, A2S results and the item catalog live in `storage/cache`,
 not in tables: they are disposable and hot.
 
 ### 7.3 Cross-database identity
@@ -961,7 +962,7 @@ Web admins edit colours on **Admin → Theme**; the rest of the panel is derived
 | Tokens | Hues (`--sp-accent`, `--sp-gold`, `--sp-info`, `--sp-success`, `--sp-caution`, `--sp-danger`, `--sp-ct`, `--sp-t`, `--sp-legend`), surfaces (`--sp-bg`, `--sp-surface`, `--sp-surface-raised`, `--sp-surface-row`, `--sp-surface-hover`, `--sp-edge`, `--sp-tile`, `--sp-tile-deep`), text (`--sp-text`, `--sp-text-muted`, `--sp-text-faint`), shape (`--sp-radius` and `--sp-radius-lg`, from which the small and pill radii follow; `--sp-shell-opacity`), fonts, background image. Game colours (rarity 1–10, wear bands, CS Rating bands, level colours) are editable under *Advanced*, but no preset touches them. |
 | Ladder | Components derive CustomHUD's steps from one hue with `color-mix()`: Half 50 %, Dim 35 %, Soft ~18 %, Wash 8 %, Fade 0 %. A component reads a local `--hue`; tone classes (`.tone-gold`, `.r-6`) set it. |
 | Bootstrap | `panel.css` routes Bootstrap's variables, and the components that ship literal colours (buttons, form focus, checks, switches, pagination, dropdowns, progress, list groups, tabs), to the tokens. |
-| Compile | Saving writes the tokens to `sp_settings`, computes what CSS cannot — the ink colour on the accent by WCAG contrast, `--bs-*-rgb` triplets, SVG check marks in that ink — and writes `storage/cache/theme/theme-<sha1>.css`. `/theme.css?v=<sha1>` serves it with a one-year immutable cache. No inline styles, so the CSP stays strict. |
+| Compile | Saving writes the tokens to `sp_settings`. The panel computes what CSS cannot — the ink colour on the accent by WCAG contrast, `--bs-*-rgb` triplets, SVG check marks in that ink — when the file is asked for. `/theme.css?v=<hash>` serves it with a one-year immutable cache, so each browser asks once. No inline styles, so the CSP stays strict. |
 | Presets | Each sets the accent and a whole surface family. **CS2** (default: `#f0953a` Counter-Strike orange on CS2's slate blue), **CS2 Blue** (`#82d8ff`, the colour CS2 itself marks the selected tab with), **CS2 Locker** (`#ff8a1f` on near-black, CustomHUD's default), **SwiftlyS2** (`#00feed` on `#08090a`, from the SwiftlyS2 site), **Pink** (`#f8a8d8`, CustomHUD's documented alternative), Emerald, Crimson; operators save their own (`sp_theme_presets`) and import or export JSON. |
 | Guard rails | Live contrast report (text on page, muted on row, ink on accent, gold on surface) with AA/AAA grades; reset to a preset. |
 
@@ -1158,9 +1159,11 @@ by module. Plugin data read to make a write decision is always read fresh.
 **Install** — upload, open the site:
 
 1. Requirements: PHP version, extensions (`pdo_mysql`, `mbstring`, `json`, `openssl`, `curl`; optional
-   `intl`, `gd`, `apcu`, `pdo_pgsql`, `pdo_sqlite`, `zip`), writable `storage/` and `uploads/`, outbound UDP.
+   `intl`, `gd`, `pdo_pgsql`, `pdo_sqlite`, `zip`), writable `config/`, `storage/` and `uploads/`, and whether PHP can send UDP.
+   They are shown, and do not stop the installation.
 2. Panel database: host, name, user — or SQLite for very small installs.
-3. Plugin connections: add them by hand or **paste `database.jsonc`**; each is tested and its plugin tables probed.
+3. Plugin connections: add them by hand or **paste `database.jsonc`**; each must open. The page after the
+   installation shows what every module found there (§6.4): its plugin's tables, and whether a running game server answers over UDP.
 4. Community name, owner SteamID64, optional Steam Web API key.
 5. Create the panel tables, seed roles and presets, write `config/config.php`, lock the installer.
 
@@ -1226,7 +1229,7 @@ then appears under **Admin → Settings**.
 | Plugin schema changes | Broken queries | Ledger checks per module, probing optional columns, per-module minimum versions, CI against the plugins' migrations. |
 | Writes lost or doubled by in-memory plugin state | Lost edits, double charges or refunds | Read-only Ranks; Economy removals and every ShopCore write only while `player.online` says the player is offline, with 30 s of grace after a disconnect. |
 | A server without Admins sessions | The panel thinks a player on it is offline | Documented: every server that shares the Economy and Cookies databases must run Admins with `Sessions.Enabled`. Without the Admins module, Online check opens the shop only while every listed server is empty; without either, shop writes are off. |
-| ShopCore's catalog lives in memory | The web shows a stale catalog | Imported from the module configs, with a diff; a catalog table written by ShopCore itself is the proper fix (§21). |
+| ShopCore's catalog lives in memory | The web shows a stale catalog | Imported from the module configs, which staff paste again after a change; a catalog table written by ShopCore itself is the proper fix (§21). |
 | Module purchase hooks the web cannot run | A rule enforced in game is skipped on the web | Web sale per module, off for unknown modules; consumables, Shop_VIP and team-limited items stay in game. |
 | Eventual consistency confuses users | Support load | "Applies in game within …" messages after every write. |
 | UDP blocked | No live details | Up/down from the Admins heartbeat, players from sessions (§13). |
