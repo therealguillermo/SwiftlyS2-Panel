@@ -41,8 +41,8 @@ final class UsersTest extends DatabaseTestCase
         self::assertSame([$id => [$moderator->id => null]], $users->roles([$id]));
         $users->revoke($id, $moderator->id);
         self::assertSame([], $users->roles([$id]));
-        $users->prefer($id, 'pt-BR', true);
-        self::assertSame('pt-BR', $users->find($id)['locale'] ?? null);
+        $users->prefer($id, 'xx', true);
+        self::assertSame('xx', $users->find($id)['locale'] ?? null);
     }
 
     private function role(Roles $roles, string $slug): Role

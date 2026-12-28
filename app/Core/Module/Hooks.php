@@ -24,6 +24,7 @@ defined('SP_ROOT') || exit;
  * role.sources            () => RoleSource
  * game.permissions        (string $steamId) => list<string>
  * admin.dashboard         () => Panel
+ * cron                    () => Schedule\Task, work that repeats by itself
  */
 final class Hooks
 {

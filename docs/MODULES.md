@@ -40,7 +40,8 @@ modules/duels/
 ├── Module.php        what the panel calls
 ├── src/              your classes: Modules\Duels\Players is src/Players.php
 ├── views/            templates: duels::index is views/index.php
-├── lang/en.json      every text on your pages; another language is another file beside it
+├── lang/en.json      every text on your pages; another language is another file beside it.
+│                     What it lacks is shown in English
 ├── public/           served to visitors; public/duels.css is loaded on every page
 └── migrations/       only for tables of the panel's own
 ```
@@ -88,6 +89,7 @@ A module that fails is logged in `storage/logs` and left out. The rest of the si
 | `player.online` | SteamID | `true`, `false`, or `null` when you cannot tell, see [Writing](#writing-to-a-plugins-table) |
 | `role.sources` | — | `RoleSource`, so that a role can follow your plugin's groups |
 | `game.permissions` | SteamID | the in-game permissions your plugin gives them |
+| `cron` | — | `Task`, see [Repeating work](#repeating-work) |
 
 A `Panel` has an id that must stay the same between versions (the owner's layout is saved by it), a
 translation key, a function that draws it (its heading too), a size, and optionally a permission.
@@ -145,6 +147,26 @@ Answer `true` until half a minute after a player left, and `null` when you are n
 `false` lets players spend credits twice. One module saying `true` is enough to wait.
 
 Check the permission in the action as well as in the route, and call `audit()` after a staff change.
+
+## Repeating work
+
+For what should happen without a visitor asking, such as cleaning up or fetching a list:
+
+```php
+$h->on('cron', static fn (): Task => new Task('duels.cleanup', 86_400, static fn () => $c->get(Duels::class)->cleanUp()));
+```
+
+`App\Core\Schedule\Task` takes an id that starts with yours, the seconds between two runs (60 at least) and the
+work. It runs from `cron.php` where the host has cron, and otherwise after a page has been sent. So keep it short: do a
+part each time, and leave the rest for the next. It can run later than planned, and never twice at once. If it throws, that is
+logged, shown to the owner, and tried again within ten minutes. Never write a player's data in it without asking
+[who is online](#writing-to-a-plugins-table).
+
+## Players' names and pictures
+
+`$v->partial('partials/avatar', ['name' => …, 'steamId' => …])`, and `partials/player`, show a player's Steam picture when
+the owner has set a Steam Web API key, and an initial otherwise. You do nothing for it: all pictures of a page are looked
+up in one query, and players the panel has not seen are fetched later.
 
 ## Credits
 

@@ -62,7 +62,16 @@ Everything a visitor sees can be changed in the admin area, without touching a f
 - **Servers**: names, game modes to filter by, order, map pictures
 - **Shop items**: icons, colours and pictures
 
-The panel is in English. [Another language](docs/POC.md#17-internationalisation) is one file: a translated copy of [`app/lang/en.json`](app/lang/en.json).
+The panel is in English. Other languages are written and confirmed by native speakers.
+[Another language](docs/POC.md#17-internationalisation) is one file: a translated copy of [`app/lang/en.json`](app/lang/en.json).
+Once there is a second one, the owner chooses the site's language and each player can choose their own.
+
+## Keep it running
+
+- **Names and pictures**: paste a free Steam Web API key under **Admin → Settings**. Without one, everything else still works.
+- **Background tasks** run by themselves after visits. If your host has cron, **Admin → Settings** shows the line to use instead.
+- **Updates**: **Admin → Updates** installs a new release with one click, or upload it over the old one with SFTP. A fork's
+  releases update from that fork.
 
 ## Contents
 

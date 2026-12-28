@@ -193,7 +193,9 @@ swiftlys2-panel/                      ← upload the contents into public_html/ 
 │   │   ├── Support/     Cache.php Http.php Time.php Duration.php SteamId.php Csrf.php RateLimit.php Jsonc.php Ip.php
 │   │   ├── Query/       A2S.php
 │   │   ├── I18n/        Translator.php
-│   │   └── Cron/        Scheduler.php
+│   │   ├── Steam/       SteamProfiles.php
+│   │   ├── Update/      Releases.php Updater.php
+│   │   └── Schedule/    Scheduler.php Task.php
 │   ├── Controllers/     Home Auth Search Profile Account Admin/{Dashboard,Modules,Roles,Users,Theme,Layout,Settings,Audit}
 │   ├── views/           layouts/ partials/ pages/ admin/
 │   ├── migrations/      0001_core.php 0002_…
@@ -885,6 +887,9 @@ No Steam Web API key is needed to sign in. With one, names and avatars refresh d
 (`GetPlayerSummaries`, 100 SteamIDs per call) into `sp_steam_profiles`; without, names come from
 the plugins' tables and avatars are initials on a rarity tint (as in the mockups).
 
+**Staying signed in** is a second choice beside the sign-in button. The device gets a random token in a cookie for 30 days,
+and `sp_sessions` holds its SHA-256. Players see and sign out such devices under **My account**, which also ends the sessions they started.
+
 The first owner is set in the installer by SteamID64; nobody becomes owner by being first to sign in.
 
 ### 9.2 Roles
@@ -915,7 +920,8 @@ Upper and lower case are the same (SwiftlyS2 1.4.14 and later, `PermissionManage
 
 | Prefix | Keys |
 |---|---|
-| `panel.*` | `settings`, `content`, `theme`, `layout`, `modules`, `roles`, `users`, `audit` |
+| `panel.*` | `settings`, `content`, `theme`, `layout`, `modules`, `roles`, `users`, `update`, `audit` |
+| `profile.*` | `edit`: own language and privacy |
 | `admins.*` | `bans.create`, `bans.create.global`, `bans.lift`, `comms.create`, `comms.create.global`, `comms.lift`, `ip.view`, `sessions.view`, `admins.manage`, `exclusions.manage` |
 | `servers.*` | `manage` |
 | `ranks.*` | `settings`, `reset` |
@@ -933,6 +939,9 @@ modules' `RequiredPermission` check (`vip`, …). The panel cannot ask a running
 2. **VIPCore** — what VIP_Flags gives the group in force, from the pasted `vip_groups.jsonc`.
 3. **Roles** — `kind = 'game'` rows, which stand in for SwiftlyS2's `permissions.jsonc` entries
    the web cannot read (typically the VIP role → `vip`).
+
+Giving a role by hand (**Admin → Users**) follows the rules for editing one: it must be below the giver's own, and hold nothing
+that they do not. Nobody locks out or takes roles from someone whose role is not below theirs, and nobody can lock out themselves.
 
 The roles page includes a tester: pick a player, see their roles, panel permissions, game
 permissions and which WeaponSkins features they unlock.
@@ -1060,8 +1069,9 @@ only** in v1.
 | `/vip` | vipcore | everyone | landing section |
 | `/page/{slug}` | core | everyone; the owner's own pages (§10.3) | — |
 | `/auth/steam`, `/auth/steam/callback`, `/logout` | core | — | — |
+| `/account` | core | signed in | — |
 | `/admin` | core | staff | `admin.html` |
-| `/admin/roles`, `/admin/content`, `/admin/theme`, `/admin/layout`, `/admin/settings`, `/admin/audit`, `/admin/modules` | core | `panel.*` | `admin-roles.html`, `admin-theme.html`, `admin-layout.html`, `admin.html` |
+| `/admin/roles`, `/admin/content`, `/admin/theme`, `/admin/layout`, `/admin/settings`, `/admin/audit`, `/admin/modules`, `/admin/users`, `/admin/updates` | core | `panel.*` | `admin-roles.html`, `admin-theme.html`, `admin-layout.html`, `admin.html` |
 | `/admin/servers` | servers | `servers.manage` | — |
 | `/admin/admins`, `/admin/groups`, `/admin/exclusions` | admins | `admins.admins.manage` | `admin-admins.html` |
 | `/admin/shop`, `/admin/shop/catalog` | shop | `shop.ledger.view`; `shop.catalog`. Credits and items are managed on the player's page, with `shop.credits.manage` and `shop.items.manage` | `admin-shop.html` |
@@ -1104,15 +1114,17 @@ only** in v1.
 | Task | Interval | Notes |
 |---|---|---|
 | A2S refresh | 30 s | Only while someone views a page that shows servers |
-| Steam names and avatars | daily | Batches of 100 |
+| Steam names and avatars | daily per player, looked at every 5 min | Batches of 100, 500 at most in one run. A page queues the players it shows; it never waits for Steam |
+| New version of the panel | 12 h | One request to GitHub's API; only in a copy that came from a release |
 | Item catalog | manual, or weekly | Chunked so each request stays under `max_execution_time` |
 | Panel logs older than 30 days; cached files older than a day | with a day's first log entry; with one write in 200 | Needs no scheduler |
 | Expired `sp_sessions` | daily | |
 | Leaderboard fragments | 60–300 s cache | All-time ranking is the most expensive query |
 
 **Pseudo-cron**: after the response is flushed (`fastcgi_finish_request()` where available), the
-scheduler takes `storage/locks/cron.lock` without blocking and runs whatever is due. Hosts with
-cron call `cron.php?key=<secret>` instead and pseudo-cron switches off.
+scheduler takes `storage/locks/cron.lock` without blocking and runs whatever is due, looking at most once a minute.
+Hosts with cron call `cron.php?key=<secret>` or `php cron.php` instead, and pseudo-cron switches off until an hour
+passes without it. Modules add tasks through the hook `cron`. A failed task is tried again within ten minutes.
 
 **Cache**: file cache with atomic writes (temp file + `rename`), APCu when loaded; keys namespaced
 by module. Plugin data read to make a write decision is always read fresh.
@@ -1152,8 +1164,16 @@ by module. Plugin data read to make a write decision is always read fresh.
 
 **Update** — upload the new release over the old one (it never contains `config/`, `storage/` or
 `uploads/`). On the next request the panel sees a newer schema version and runs pending
-migrations once, under a lock, showing a maintenance page meanwhile. An optional one-click updater
-(cURL download, SHA-256 check, `ZipArchive`) can come later; SFTP stays the supported path.
+migrations once, under a lock.
+
+**One click** — **Admin → Updates** (`panel.update`) does the same for hosts with cURL and `ZipArchive` whose web server may
+write to the files. It downloads the archive and its SHA-256 from GitHub, checks and unpacks it in `storage/updates/`, copies every file it will
+replace, and only then replaces them one by one while visitors see a maintenance page. If one fails, all are put back. It
+never deletes, so own modules and languages stay, and it leaves `config/`, `storage/`, `uploads/` and the main `.htaccess` alone.
+The checksum finds a damaged download; it comes from the same place as the archive, so the trust is in that GitHub repository.
+The replaced files stay in `storage/updates/`; a changed database is only restored from the owner's own backup.
+The release workflow writes the repository it runs in into `app/version.php`, so a fork updates from itself. `'updates' =>
+['repository' => 'owner/name']` in `config/config.php` names another, and `''` turns updates off.
 
 **Module migrations** create `sp_*` tables only. **The panel never runs DDL on a plugin's tables**:
 the plugins own their schemas, migrate them themselves, and the panel adapts by probing.
@@ -1164,12 +1184,12 @@ the plugins own their schemas, migrate them themselves, and the panel adapts by 
 
 One JSON file per language, `app/lang/<code>.json`, holds the texts of the core and of every module that
 ships with the panel; a module from elsewhere brings its own `lang/<code>.json`. English is the fallback; a missing key
-logs once and shows the English string. The default language is a setting; signed-in users pick
-their own. Wording follows the plugins' translations (*Unbanned*, *Lifted*, *Before seasons*,
+shows the English string, and only one that English lacks too is logged. The default language is a setting; signed-in users pick
+their own under **My account**, once there is more than one. Wording follows the plugins' translations (*Unbanned*, *Lifted*, *Before seasons*,
 *Highest rank reached*; ShopCore's *Buy*, *Inventory*, *Equipped*, *Unequipped*, *Expired*,
 *This item cannot be sold*) so web and game agree. Dates use the panel's time zone with `intl` when
-present and a built-in formatter otherwise. Starting set: English; Lithuanian, Portuguese (Brazil)
-and Ukrainian can follow, as the plugins already ship them.
+present and a built-in formatter otherwise. Only English ships for now; other
+languages are written and confirmed by native speakers.
 
 To add a language, copy `app/lang/en.json` to `app/lang/<code>.json`, translate the values, keep the `{placeholders}`, and set `lang.name` to the language's own name. It
 then appears under **Admin → Settings**.
@@ -1216,7 +1236,7 @@ then appears under **Admin → Settings**.
 | 0 · Foundation | Micro-core, installer, Steam sign-in, roles and role links, theme compiler and editor, layout editor, module manager, audit log, design system | Install from a ZIP on a shared host; sign in; edit the theme |
 | 1 · Read | Servers, Admins (public bans and comms), Ranks (leaderboards, profile), player profile, search, shop catalog, inventory and history | Public pages live against real plugin data |
 | 2 · Write | Admins staff actions and admins/groups editor, WeaponSkins changer and catalog, VIPCore grants, shop purchases, sales and gifts, credit and item adjustments | Staff and players work from the web; changes reach the game |
-| 3 · Polish | i18n (lt, pt-BR, uk), Economy leaderboards, accessibility pass, one-click updater, operator wiki | 1.0 release |
+| 3 · Polish | i18n (languages from native speakers), Economy leaderboards, accessibility pass, one-click updater, operator wiki | 1.0 release |
 | Later | MapChooser map pool, Discord webhooks, optional RCON bridge for instant kicks; on the plugin side, a ShopCore catalog table and an in-game queue for web orders | — |
 
 ---
@@ -1247,17 +1267,16 @@ Planned above and **not built yet**:
 
 | Area | Missing | Meanwhile |
 |---|---|---|
-| Background work (§14) | The scheduler, `cron.php`, the `cron` hook, `sp_cron_runs`, APCu | Data is fetched when a page needs it; the item catalog is updated by hand |
-| Steam Web API (§9.1) | The key, names and avatars in `sp_steam_profiles`, vanity addresses | Names come from the plugins, pictures are initials |
-| Accounts (§9) | Remember-me (`sp_sessions`), the users page (`panel.users`), `profile.edit`, a language per player | Sessions end with the browser; membership is given by a role's rules |
+| Background work (§14) | APCu; a weekly update of the item catalog | The catalog is updated by hand |
+| Accounts (§9) | A time zone per player (`sp_users.time_zone`) | Times are in the site's zone |
 | Theme (§10) | Saved presets (`sp_theme_presets`) | A theme can be exported and imported as JSON |
 | Servers (§13) | A2S_PLAYER | Players come from Admins' sessions |
 | Ranks (§8.2) | `ranks.settings` and `ranks.reset` | Its settings are under **Admin → Modules** |
 | WeaponSkins and Shop (§12.2) | Staff editing of a loadout; the rows about to be written, on both pages | |
 | Pages (§4, §12.1) | htmx and `/api/…` | Pages load whole; the skin changer gets JSON from its own addresses |
-| Install and update (§16) | `config.php` above the document root, `web.config`, `robots.txt`, the maintenance page, the updater | Migrations do run by themselves, one request at a time |
+| Install and update (§16) | `config.php` above the document root, `web.config`, `robots.txt`, the Steam key in the installer | Migrations do run by themselves, one request at a time; the key is under **Admin → Settings** |
 | Shop (§8.6) | Item pictures from the item catalog, by `ImageKey` | Staff upload pictures; the rest show their colour or icon |
-| Translations (§17) | Every language but English. The short messages after an action, error pages, validation errors, and the labels in `module.json` are still written in the code, not in `lang/` | The rest of every page is in `app/lang/en.json`, and a test says what a new language lacks |
+| Translations (§17) | Every language but English, which native speakers write and confirm. Most short messages after an action, error pages, validation errors, and the labels in `module.json` are still written in the code, not in `lang/`, so they are English in every language | The rest of every page is in `app/lang/`, and a test says what a language lacks |
 | Quality (§18) | PHP-CS-Fixer, Playwright tests | PHPUnit and PHPStan run on GitHub for every pull request, and by hand |
 
 The files follow §5, with fewer of them: a module's classes lie directly in `src/`, and what §5 splits
