@@ -17,7 +17,7 @@ defined('SP_ROOT') || exit;
 /** Creates the panel's tables, seeds the roles and writes config/config.php, in that order (POC §16). */
 final readonly class Installer
 {
-    public function __construct(private string $configFile, private string $lockFile, private Log $log)
+    public function __construct(private string $configFile, private string $lockFile, private string $uploads, private Log $log)
     {
     }
 
@@ -50,7 +50,20 @@ final readonly class Installer
             'required' => true,
             'what' => new Phrase('install.writable', ['folder' => 'storage/']),
         ];
+        $list[] = [
+            'ok' => is_writable($this->uploads),
+            'required' => true,
+            'what' => new Phrase('install.writable', ['folder' => 'uploads/']),
+        ];
         $list[] = ['ok' => extension_loaded('intl'), 'required' => false, 'what' => new Phrase('install.intl')];
+        $list[] = ['ok' => function_exists('imagewebp'), 'required' => false, 'what' => new Phrase('install.gd')];
+        $list[] = ['ok' => extension_loaded('zip') && extension_loaded('curl'), 'required' => false, 'what' => new Phrase('install.zip')];
+        // Only whether PHP can send it. Whether the host lets it out shows when a game server answers: the Servers module's health.
+        $list[] = [
+            'ok' => function_exists('stream_socket_client') && in_array('udp', stream_get_transports(), true),
+            'required' => false,
+            'what' => new Phrase('install.udp'),
+        ];
 
         return $list;
     }

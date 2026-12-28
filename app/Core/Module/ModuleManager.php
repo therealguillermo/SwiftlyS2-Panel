@@ -160,18 +160,32 @@ final class ModuleManager
         if (isset($this->failed[$id]) && $this->failed[$id] !== $unmet) {
             $health->fail($this->failed[$id]);
         }
+        $this->inspect($manifest, $health);
+
+        return $health;
+    }
+
+    /** What the module would find, whichever others are enabled: for the installer, where none is yet. */
+    public function preview(string $id): Health
+    {
+        $health = new Health($this->settings($id));
+        $this->inspect($this->all()[$id], $health);
+
+        return $health;
+    }
+
+    private function inspect(Manifest $manifest, Health $health): void
+    {
         if ($manifest->plugin !== null && $this->connects($manifest, $health)) {
             $this->probePlugin($manifest, $health);
         }
         try {
-            $module = $this->running[$id] ?? ($health->status() === 'fail' ? null : $this->instantiate($manifest));
+            $module = $this->running[$manifest->id] ?? ($health->status() === 'fail' ? null : $this->instantiate($manifest));
             $module?->health($health);
         } catch (Throwable $e) {
-            $this->log->error("module $id", $e);
+            $this->log->error("module $manifest->id", $e);
             $health->fail('modules.no.check');
         }
-
-        return $health;
     }
 
     /** Why it cannot run next to the modules that are enabled, or null. */

@@ -62,9 +62,12 @@ final class ModuleManagerTest extends DatabaseTestCase
         $plugin = $this->connections->get('default');
         $plugin->execute('CREATE TABLE sptest_demo_scores (steam_id BIGINT NOT NULL)');
         self::assertNotNull($manager->enable('demo'), 'A missing column must be noticed');
+        self::assertSame('fail', $manager->preview('demo')->status());
 
         $plugin->execute('DROP TABLE sptest_demo_scores');
         $plugin->execute('CREATE TABLE sptest_demo_scores (steam_id BIGINT NOT NULL, score INTEGER NOT NULL)');
+        self::assertSame('warn', $manager->preview('demo')->status());
+        self::assertSame([], $manager->enabledIds(), 'A preview enables nothing');
         self::assertNull($manager->enable('demo'));
         self::assertSame('warn', $manager->health('demo')->status(), 'No ledger is a warning, not a failure');
 

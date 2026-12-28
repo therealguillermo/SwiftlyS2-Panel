@@ -56,6 +56,18 @@ final class ServerList
         ];
     }
 
+    /**
+     * Whether queries get out of this host and back. Only running servers with an address count.
+     *
+     * @return array{int, int} how many answered lately, and how many should have
+     */
+    public function answering(): array
+    {
+        $up = array_filter($this->everyone(), static fn (Server $s): bool => $s->online && $s->ip !== '');
+
+        return [count(array_filter($up, static fn (Server $s): bool => $s->source() === 'a2s')), count($up)];
+    }
+
     /** @return list<Server> */
     private function read(): array
     {

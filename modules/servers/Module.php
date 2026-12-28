@@ -63,5 +63,16 @@ final class Module implements ModuleInterface
 
     public function health(Health $h): void
     {
+        if ($h->settings()->get('a2s') !== true) {
+            return;
+        }
+        // While it is on, the answers that the pages use, so that this does not ask again.
+        $list = isset($this->c) ? $this->c->get(ServerList::class) : new ServerList($h->settings(), new A2S(), new Cache(SP_ROOT . '/storage/cache'));
+        [$answered, $up] = $list->answering();
+        if ($up > 0) {
+            $answered > 0
+                ? $h->ok('servers.health.ok', ['count' => $answered, 'up' => $up])
+                : $h->warn('servers.health.silent');
+        }
     }
 }

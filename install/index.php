@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Core\{App, Config, Installer};
 use App\Core\Auth\Session;
 use App\Core\Http\{HttpException, Request, Response};
 use App\Core\I18n\{Phrase, Translator};
-use App\Core\Installer;
+use App\Core\Module\{Manifest, ModuleManager};
 use App\Core\Support\{Csrf, Log};
 use App\Core\View\{Engine, Raw};
 
@@ -17,7 +18,7 @@ require SP_ROOT . '/app/bootstrap.php';
 
 $request = Request::fromGlobals();
 $log = new Log(SP_ROOT . '/storage/logs');
-$installer = new Installer(SP_ROOT . '/config/config.php', SP_ROOT . '/storage/locks/migrate.lock', $log);
+$installer = new Installer(SP_ROOT . '/config/config.php', SP_ROOT . '/storage/locks/migrate.lock', SP_ROOT . '/uploads', $log);
 $base = preg_replace('#/install$#D', '', Request::baseOf($request->server)) ?? '';
 $views = new Engine(SP_ROOT . '/app/views');
 $views->share('e', $views->e(...));
@@ -47,6 +48,7 @@ $form = [
 ];
 $error = null;
 $done = false;
+$modules = [];
 if ($installer->isInstalled()) {
     (new Response($views->render('install/locked'), 403))->send();
     exit;
@@ -63,5 +65,22 @@ if ($request->method === 'POST') {
         $error = $translator->get('install.no.reason');
     }
 }
-$data = ['form' => $form, 'error' => $error, 'requirements' => $installer->requirements(), 'token' => $done ? '' : $csrf->token()];
+// Without plugin databases there is nothing to look at yet.
+if ($done && trim($form['plugins']) !== '') {
+    try {
+        $config = Config::load(SP_ROOT . '/config/config.php') ?? throw new RuntimeException('config/config.php cannot be read.');
+        $panel = (new App($config, $request))->container;
+        $panel->get(Translator::class)->setLocale($translator->locale());
+        $texts = $panel->get(Translator::class)->get(...); // it also knows the texts of modules from elsewhere
+        $manager = $panel->get(ModuleManager::class);
+        $modules = array_values(array_map(static function (Manifest $m) use ($manager, $texts): array {
+            $health = $manager->preview($m->id);
+
+            return ['name' => $texts($m->name), 'status' => $health->status(), 'problems' => array_map($texts, $health->problems())];
+        }, $manager->all()));
+    } catch (Throwable $e) {
+        $log->error('installer', $e); // it is installed all the same; Admin -> Modules shows the checks again
+    }
+}
+$data = ['form' => $form, 'error' => $error, 'modules' => $modules, 'requirements' => $installer->requirements(), 'token' => $done ? '' : $csrf->token()];
 (new Response($views->render($done ? 'install/done' : 'install/form', $data), $error === null ? 200 : 422))->send();

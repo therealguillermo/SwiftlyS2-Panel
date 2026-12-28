@@ -68,6 +68,8 @@ final class ServersTest extends PluginTestCase
             ['10.0.0.1:27015' => ['name' => 'x', 'map' => 'workshop/3/awp_lego_2', 'players' => 9, 'max' => 9, 'bots' => 0]],
         );
         self::assertSame([10, 9], $list->playing(), 'Only one server said how many slots it has');
+        self::assertSame([1, 2], $list->answering(), 'Neither the one without an address nor those that are down should have');
+        self::assertSame([0, 2], $this->servers($settings, [])->answering());
         $all = $list->all();
         /** @var array<string, Server> $by */
         $by = array_column($all, null, 'guid');

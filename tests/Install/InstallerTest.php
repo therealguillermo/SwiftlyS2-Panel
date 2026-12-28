@@ -29,7 +29,7 @@ final class InstallerTest extends TestCase
     /** @param array<string, string|bool> $change */
     private function install(array $change = []): Installer
     {
-        $installer = new Installer("$this->folder/config.php", "$this->folder/lock", new Log($this->folder));
+        $installer = new Installer("$this->folder/config.php", "$this->folder/lock", $this->folder, new Log($this->folder));
         /** @var array{community: string, url: string, owner: string, database: string, plugins: string, rewrite: bool} $form */
         $form = $change + [
             'community' => "Northside's <1v1>",
@@ -52,6 +52,18 @@ final class InstallerTest extends TestCase
         self::assertSame('0600', substr(sprintf('%o', fileperms("$this->folder/config.php")), -4));
         $this->expectExceptionMessage('install.no.twice');
         $this->install();
+    }
+
+    public function testSaysWhenPicturesCannotBeStored(): void
+    {
+        $isOk = function (string $uploads): array {
+            $installer = new Installer("$this->folder/config.php", "$this->folder/lock", $uploads, new Log($this->folder));
+            $about = array_filter($installer->requirements(), static fn (array $r): bool => ($r['what']->values['folder'] ?? '') === 'uploads/');
+
+            return array_column($about, 'ok');
+        };
+        self::assertSame([true], $isOk($this->folder));
+        self::assertSame([false], $isOk("$this->folder/gone"));
     }
 
     public function testAMistakeInstallsNothing(): void

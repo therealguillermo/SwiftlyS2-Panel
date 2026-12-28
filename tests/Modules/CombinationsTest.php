@@ -27,7 +27,7 @@ final class CombinationsTest extends PluginTestCase
         $this->folder = sys_get_temp_dir() . '/sp-combine-' . bin2hex(random_bytes(6));
         mkdir($this->folder);
         $uri = "sqlite://$this->folder/panel.db";
-        (new Installer("$this->folder/config.php", "$this->folder/lock", new Log($this->folder)))->install([
+        (new Installer("$this->folder/config.php", "$this->folder/lock", $this->folder, new Log($this->folder)))->install([
             'community' => 'Test', 'url' => 'https://panel.example.com', 'owner' => self::OWNER, 'database' => $uri, 'rewrite' => true,
             'plugins' => '',
         ]);
