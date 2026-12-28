@@ -1,4 +1,14 @@
-<?php defined('SP_ROOT') || exit; ?>
+<?php
+
+defined('SP_ROOT') || exit;
+
+$fonts = [
+    'assets/fonts/barlow-semi-condensed/barlow-semi-condensed-latin-600-normal.woff2',
+    'assets/fonts/barlow-semi-condensed/barlow-semi-condensed-latin-700-normal.woff2',
+    'assets/fonts/noto-sans/noto-sans-latin-wght-normal.woff2',
+    'assets/vendor/bootstrap-icons/fonts/bootstrap-icons.woff2?e34853135f9e39acf64315236852cd5a',
+];
+?>
 <!doctype html>
 <html lang="<?= $e($locale) ?>" data-bs-theme="dark" class="<?= $e($layout->htmlClass()) ?>">
 <head>
@@ -7,7 +17,7 @@
   <title><?= $title === '' ? '' : $e($title) . ' · ' ?><?= $e($community) ?></title>
   <?php if ($site['logo'] !== ''): ?><link rel="icon" href="<?= $e($asset($site['logo'])) ?>"><?php endif ?>
 <?php // The addresses the stylesheets use, or the browser would fetch the files twice
-foreach (['assets/fonts/barlow-semi-condensed/barlow-semi-condensed-latin-600-normal.woff2', 'assets/fonts/barlow-semi-condensed/barlow-semi-condensed-latin-700-normal.woff2', 'assets/fonts/noto-sans/noto-sans-latin-wght-normal.woff2', 'assets/vendor/bootstrap-icons/fonts/bootstrap-icons.woff2?e34853135f9e39acf64315236852cd5a'] as $font): ?>
+foreach ($fonts as $font): ?>
   <link rel="preload" href="<?= $e(substr($asset($font), 0, -strlen('?v=' . SP_VERSION))) ?>" as="font" type="font/woff2" crossorigin>
 <?php endforeach ?>
   <link rel="stylesheet" href="<?= $e($asset('assets/vendor/bootstrap/bootstrap.min.css')) ?>">

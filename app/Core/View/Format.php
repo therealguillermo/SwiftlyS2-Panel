@@ -22,6 +22,12 @@ final readonly class Format
         return Time::fromMs($ms)->setTimezone($this->zone)->format('Y-m-d H:i');
     }
 
+    /** From a UTC time in one of the panel's own tables. */
+    public function utc(string $time): string
+    {
+        return Time::fromUtc($time)->setTimezone($this->zone)->format('Y-m-d H:i');
+    }
+
     public function span(int $ms): string
     {
         return Duration::compact($ms);
