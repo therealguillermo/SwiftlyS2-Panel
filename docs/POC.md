@@ -310,6 +310,8 @@ interface ModuleInterface
 | `role.sources` | Auto-assignment sources for role links | `admins.group`, `vipcore.group` |
 | `game.permissions` | In-game permission strings held by a SteamID | Admins rows and groups |
 | `admin.dashboard` | Dashboard widgets | Active bans, VIP expiring this week |
+| `game.servers` | The community's game servers, for any module that needs them | `servers`, from Admins' `servers` |
+| `changed` | Every change that the audit log records, after the response | A webhook module |
 | `cron` | Scheduled tasks with an interval | Refresh A2S, refresh Steam names, catalog |
 
 `nav.public`, `landing.widgets`, `landing.figures`, `admin.figures`, `profile.tabs` and `profile.overview` are arrangeable: the saved

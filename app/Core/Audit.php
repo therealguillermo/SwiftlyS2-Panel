@@ -6,14 +6,18 @@ namespace App\Core;
 
 use App\Core\Auth\User;
 use App\Core\Db\{Connection, PanelTables};
+use App\Core\Module\Change;
 use App\Core\Support\Time;
 
 defined('SP_ROOT') || exit;
 
 /** sp_audit_log: every write the panel makes anywhere, with what was there before (POC §15). */
-final readonly class Audit
+final class Audit
 {
-    public function __construct(private Connection $db, private PanelTables $tables)
+    /** @var list<Change> */
+    private array $new = [];
+
+    public function __construct(private readonly Connection $db, private readonly PanelTables $tables)
     {
     }
 
@@ -30,6 +34,15 @@ final readonly class Audit
             'ip' => $ip,
             'created_at' => Time::now(),
         ]);
+        $this->new[] = new Change($action, $user->steamId, $targetType, $targetId, $details);
+    }
+
+    /** @return list<Change> recorded in this request; each is handed out once */
+    public function takeNew(): array
+    {
+        [$new, $this->new] = [$this->new, []];
+
+        return $new;
     }
 
     /** @return list<array<string, mixed>> newest first */

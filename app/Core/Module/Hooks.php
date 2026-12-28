@@ -23,8 +23,12 @@ defined('SP_ROOT') || exit;
  *                         them; null when unknown. Whoever needs them gone asks Access\Presence
  * role.sources            () => RoleSource
  * game.permissions        (string $steamId) => list<string>
+ * game.servers            () => list<GameServer>; whoever needs them asks GameServers
  * admin.dashboard         () => Panel
+ * changed                 (Change $change) => nothing; after the page is sent, for whoever wants to pass it on
  * cron                    () => Schedule\Task, work that repeats by itself
+ *
+ * A module can ask a hook of its own in the same way, named after its id, for others to add to its pages.
  */
 final class Hooks
 {

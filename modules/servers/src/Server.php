@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Servers;
 
+use App\Core\Module\GameServer;
+
 defined('SP_ROOT') || exit;
 
 /** One game server, as the browser shows it. */
@@ -60,6 +62,11 @@ final readonly class Server
     public function isFull(): bool
     {
         return $this->online && $this->live !== null && $this->live['max'] > 0 && $this->count() >= $this->live['max'];
+    }
+
+    public function forOthers(): GameServer
+    {
+        return new GameServer($this->guid, $this->hostname, $this->address(), $this->online, $this->map() ?: null, $this->online ? $this->count() : 0, $this->live['max'] ?? null);
     }
 
     /** Workshop maps report 'workshop/123/awp_lego_2'. */

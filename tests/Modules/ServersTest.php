@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Modules;
 
 use App\Core\Db\Schema;
-use App\Core\Module\ModuleSettings;
+use App\Core\Module\{GameServer, ModuleSettings};
 use App\Core\Query\A2S;
 use App\Core\Settings;
 use App\Core\Support\{Cache, Time};
@@ -88,6 +88,7 @@ final class ServersTest extends PluginTestCase
         $b = $list->all()[0];
         self::assertSame(['Retakes 🔥', 'Host b', 'Retakes', 'uploads/maps/x.webp', '10.0.0.1:27015', 10], [$b->hostname, $b->reported, $b->mode, $b->picture, $b->address(), $b->live['max'] ?? 0]);
         self::assertNull($list->find('c'));
+        self::assertEquals(new GameServer('b', 'Retakes 🔥', '10.0.0.1:27015', true, 'de_Mirage', 0, 10), $b->forOthers());
     }
 
     #[DataProvider('databases')]

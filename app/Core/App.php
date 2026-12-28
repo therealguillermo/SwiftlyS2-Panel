@@ -11,7 +11,7 @@ use App\Core\Auth\{Authenticator, RememberMe, Session, SteamOpenId, User, Users}
 use App\Core\Db\{ConnectionManager, DbException, Migrator, PanelTables};
 use App\Core\Http\{HttpException, Request, Response, Router};
 use App\Core\I18n\{Phrase, Translator};
-use App\Core\Module\{Figure, Hooks, ModuleManager, NavEntry, Panel};
+use App\Core\Module\{Figure, GameServers, Hooks, ModuleManager, NavEntry, Panel};
 use App\Core\Query\A2S;
 use App\Core\Schedule\{Scheduler, Task};
 use App\Core\Site\{Address, Markup, Pages, Site, Uploads};
@@ -68,6 +68,7 @@ final class App
         $c->set(Csrf::class, static fn (Container $c) => new Csrf($c->get(Session::class)));
         $c->set(Roles::class, static fn (Container $c) => new Roles($c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class), $c->get(Hooks::class), $c->get(Log::class)));
         $c->set(Presence::class, static fn (Container $c) => new Presence($c->get(Hooks::class)));
+        $c->set(GameServers::class, static fn (Container $c) => new GameServers($c->get(Hooks::class)));
         $c->set(GamePermissions::class, static fn (Container $c) => new GamePermissions($c->get(Hooks::class)));
         $c->set(Authenticator::class, static fn (Container $c) => new Authenticator($c->get(Session::class), $c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class), $c->get(Roles::class), $c->get(RememberMe::class)));
         $c->set(Format::class, static fn (Container $c) => new Format(new DateTimeZone($c->get(Settings::class)->string('core', 'time_zone', 'UTC'))));
@@ -110,24 +111,45 @@ final class App
     /** After the page is sent: the visitor does not wait for it where the host can end the request first. */
     public function afterResponse(): void
     {
-        // Never after a form: an update may just have replaced the files that this would load.
-        if (!$this->isBooted || !$this->request->isSafe()) {
+        if (!$this->isBooted) {
             return;
         }
         try {
-            $scheduler = $this->container->get(Scheduler::class);
-            if (!$scheduler->wantsVisitor()) {
-                return;
-            }
-            if (session_status() === PHP_SESSION_ACTIVE) {
-                session_write_close(); // or the visitor's next page would wait for it
-            }
-            ignore_user_abort(true);
-            function_exists('fastcgi_finish_request') ? fastcgi_finish_request() : flush();
-            $scheduler->run(5);
+            $this->request->isSafe() ? $this->runTasks() : $this->announceChanges();
         } catch (Throwable $e) {
-            $this->container->get(Log::class)->error('scheduler', $e);
+            $this->container->get(Log::class)->error('after the response', $e);
         }
+    }
+
+    private function runTasks(): void
+    {
+        $scheduler = $this->container->get(Scheduler::class);
+        if ($scheduler->wantsVisitor()) {
+            $this->endRequest();
+            $scheduler->run(5);
+        }
+    }
+
+    private function announceChanges(): void
+    {
+        $changes = $this->container->get(Audit::class)->takeNew();
+        // After an update the files are the new version's, and what is loaded is the old one's.
+        if ($changes === [] || in_array('panel.update', array_column($changes, 'action'), true)) {
+            return;
+        }
+        $this->endRequest();
+        foreach ($changes as $change) {
+            $this->container->get(Hooks::class)->collect('changed', $change);
+        }
+    }
+
+    private function endRequest(): void
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close(); // or the visitor's next page would wait for it
+        }
+        ignore_user_abort(true);
+        function_exists('fastcgi_finish_request') ? fastcgi_finish_request() : flush();
     }
 
     /**

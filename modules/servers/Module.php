@@ -7,7 +7,7 @@ namespace Modules\Servers;
 use App\Core\Container;
 use App\Core\Db\{ConnectionManager, PanelTables};
 use App\Core\Http\{Request, Router};
-use App\Core\Module\{Figure, Health, Hooks, ModuleInterface, ModuleManager, Panel};
+use App\Core\Module\{Figure, GameServer, Health, Hooks, ModuleInterface, ModuleManager, Panel};
 use App\Core\Query\A2S;
 use App\Core\Settings;
 use App\Core\Support\Cache;
@@ -46,6 +46,7 @@ final class Module implements ModuleInterface
             Panel::NARROW,
         ), 10);
         $list = static fn (): ServerList => $c->get(ServerList::class);
+        $h->on('game.servers', static fn (): array => array_map(static fn (Server $s): GameServer => $s->forOthers(), $list()->all()));
         $playing = static function () use ($list): int|array {
             [$players, $slots] = $list()->playing();
 

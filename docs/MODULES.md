@@ -91,10 +91,16 @@ A module that fails is logged in `storage/logs` and left out. The rest of the si
 | `player.online` | SteamID | `true`, `false`, or `null` when you cannot tell, see [Writing](#writing-to-a-plugins-table) |
 | `role.sources` | — | `RoleSource`, so that a role can follow your plugin's groups |
 | `game.permissions` | SteamID | the in-game permissions your plugin gives them |
+| `game.servers` | — | list of `GameServer`, when your plugin knows the servers, see [Game servers](#game-servers) |
+| `changed` | `Change` | nothing, see [When something changes](#when-something-changes) |
 | `cron` | — | `Task`, see [Repeating work](#repeating-work) |
 
 A `Panel` has an id that must stay the same between versions (the owner's layout is saved by it), a
 translation key, a function that draws it (its heading too), a size, and optionally a permission.
+
+You can offer hooks too. Name one after your id and ask it where others may add something:
+`$c->get(Hooks::class)->collect('duels.match', $matchId)` returns what every other module answered, and `[]` when
+there is none. Say in your README what it gives and expects. Neither module then needs the other.
 
 ## Pages and templates
 
@@ -165,6 +171,38 @@ part each time, and leave the rest for the next. It can run later than planned, 
 logged, shown to the owner, and tried again within ten minutes. Never write a player's data in it without asking
 [who is online](#writing-to-a-plugins-table).
 
+## When something changes
+
+Every `audit()`, yours too, is told to the modules that listen, once the page has been sent. It is how a module can post
+bans to Discord or count what is sold, without the module that did it knowing:
+
+```php
+$h->on('changed', static function (Change $change) use ($c): void {
+    if ($change->action === 'admins.bans.create') {
+        $c->get(Webhook::class)->post($change);
+    }
+});
+```
+
+`App\Core\Module\Change` has the `action`, who did it (`by`, a SteamID), the `targetType` and `targetId`, and `details` that
+differ per action. **Admin → Audit log** shows them all; do something on the site and look. Ignore actions and details
+that you do not know, because more will come.
+
+- Only what is done on the website is told. For what happens in game, read the plugin's table in a [task](#repeating-work).
+- An address that was banned is the `targetId` itself, and other details can be private too. Choose what you pass on.
+- Keep it short, and do not count on it: it is told once, and is lost if that fails. For what must arrive, note it in a
+  table of your own and send it in a task.
+- An update of the panel itself is not told.
+
+## Game servers
+
+`$c->get(GameServers::class)->all()` lists the community's servers, and `find($id)` gives one: `id`, `name`, `address`, `isUp`,
+`map`, `players` and `slots`. What is not known is `null`. The Servers module answers with those that the owner shows, under
+the GUID that Admins gives each. Without a module that knows any, the list is empty, so your pages must do without.
+
+If your plugin knows the servers, answer the hook `game.servers` with a list of `App\Core\Module\GameServer`. Use named
+arguments. When two modules give the same `id`, the first one counts.
+
 ## Players' names and pictures
 
 `$v->partial('partials/avatar', ['name' => …, 'steamId' => …])`, and `partials/player`, show a player's Steam picture when
@@ -210,12 +248,16 @@ in English.
 ## Keep what others depend on
 
 Once your module is on somebody's site, these are promises: its id, permissions, setting names and what
-their defaults mean, route names and addresses, panel ids, translation keys, and released migrations.
+their defaults mean, route names and addresses, panel ids, translation keys, `audit()` actions, hooks you offer,
+and released migrations.
 Add to them freely. Rename one and roles, saved settings, layouts or links stop working without an
 error; if you must, understand the old name too for a release.
 
 Permissions match as in SwiftlyS2: `duels.*` grants `duels` and everything below it, `*` grants all.
 So never use one to mean "only": everyone with `*` passes it.
+
+The panel itself is not 1.0 yet. What this guide describes can still change until then, so say in `requires` which
+version you wrote for.
 
 ## Before you share it
 
