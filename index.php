@@ -17,6 +17,12 @@ if (PHP_SAPI === 'cli-server') {
 
         return true;
     }
+    if ($file === '/cron.php') {
+        $_SERVER['SCRIPT_NAME'] = $file;
+        require __DIR__ . $file;
+
+        return true;
+    }
     if (!str_ends_with((string) $_SERVER['SCRIPT_NAME'], '/index.php')) {
         $_SERVER['SCRIPT_NAME'] = '/index.php'; // as a router script, PHP puts the requested path here
     }
@@ -32,4 +38,6 @@ if ($config === null) {
     exit;
 }
 
-(new App($config, Request::fromGlobals()))->handle()->send();
+$app = new App($config, Request::fromGlobals());
+$app->handle()->send();
+$app->afterResponse();

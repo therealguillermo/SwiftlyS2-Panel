@@ -7,8 +7,10 @@ namespace App\Controllers;
 use App\Core\Db\{ConnectionManager, PanelTables};
 use App\Core\Http\{HttpException, Request, Response, Router};
 use App\Core\Module\Hooks;
-use App\Core\Support\{RateLimit, SteamId};
+use App\Core\Steam\SteamProfiles;
+use App\Core\Support\{Log, RateLimit, SteamId};
 use App\Core\View\Chrome;
+use RuntimeException;
 
 defined('SP_ROOT') || exit;
 
@@ -49,7 +51,7 @@ final class PlayerController extends Controller
     public function search(Request $request): Response
     {
         $query = trim($request->query('q'));
-        $steamId = SteamId::parse($query);
+        $steamId = SteamId::parse($query) ?? $this->fromAddress($request, $query);
         if ($steamId !== null) {
             return Response::redirect($this->c->get(Router::class)->url('player', ['steamid' => $steamId]));
         }
@@ -78,6 +80,23 @@ final class PlayerController extends Controller
         }
 
         return $names;
+    }
+
+    /** steamcommunity.com/id/<name>, which only Steam can turn into a SteamID. */
+    private function fromAddress(Request $request, string $query): ?string
+    {
+        $profiles = $this->c->get(SteamProfiles::class);
+        if (!preg_match('#^(?:https?://)?(?:www\.)?steamcommunity\.com/id/([A-Za-z0-9_-]+)/?$#Di', $query, $m) || !$profiles->hasKey()) {
+            return null;
+        }
+        $this->c->get(RateLimit::class)->check('search', $this->user()->steamId ?? $request->ip(), self::SEARCHES, 60);
+        try {
+            return $profiles->resolve($m[1]);
+        } catch (RuntimeException $e) {
+            $this->c->get(Log::class)->error('steam', $e);
+
+            return null;
+        }
     }
 
     private function isPrivate(string $steamId): bool

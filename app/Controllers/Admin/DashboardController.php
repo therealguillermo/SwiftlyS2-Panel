@@ -9,7 +9,9 @@ use App\Core\{Audit, Config};
 use App\Core\Db\ConnectionManager;
 use App\Core\Http\{HttpException, Response};
 use App\Core\Module\ModuleManager;
+use App\Core\Schedule\Scheduler;
 use App\Core\Support\Log;
+use App\Core\Update\Releases;
 use App\Core\View\Chrome;
 use Throwable;
 
@@ -53,6 +55,14 @@ final class DashboardController extends Controller
         $checks[] = str_starts_with($this->c->get(Config::class)->string('app.url'), 'https://')
             ? $check('ok', 'The panel uses HTTPS')
             : $check('warn', 'The panel does not use HTTPS', 'Sessions can be read on the way. Set up a certificate, then change app.url in config/config.php.');
+        $newer = $this->c->get(Releases::class)->newer();
+        if ($newer !== null) {
+            $checks[] = $check('warn', $this->phrase('update.available', ['version' => $newer->version]), $this->phrase('update.where'));
+        }
+        $failed = array_keys(array_filter($this->c->get(Scheduler::class)->overview(), static fn (array $t): bool => $t['status'] === 'failed'));
+        $checks[] = $failed === []
+            ? $check('ok', $this->phrase('tasks.ok'), $this->phrase($this->c->get(Scheduler::class)->isExternal() ? 'tasks.cron' : 'tasks.visitors'))
+            : $check('warn', $this->phrase('tasks.failed', ['tasks' => implode(', ', $failed)]), $this->phrase('tasks.failed.note'));
         foreach ($this->c->get(ModuleManager::class)->failed() as $id => $reason) {
             $checks[] = $check('fail', "Module $id is enabled but not running", $reason);
         }

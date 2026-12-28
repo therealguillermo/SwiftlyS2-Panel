@@ -73,10 +73,12 @@ final readonly class Chrome
             new NavEntry('admin', 'admin.dashboard', $this->router->url('admin'), 'speedometer2'),
             new NavEntry('admin.modules', 'admin.modules', $this->router->url('admin.modules'), 'puzzle-fill', permission: 'panel.modules'),
             new NavEntry('admin.roles', 'admin.roles', $this->router->url('admin.roles'), 'person-badge', permission: 'panel.roles'),
+            new NavEntry('admin.users', 'admin.users', $this->router->url('admin.users'), 'people-fill', permission: 'panel.users'),
             new NavEntry('admin.theme', 'admin.theme', $this->router->url('admin.theme'), 'palette-fill', permission: 'panel.theme'),
             new NavEntry('admin.layout', 'admin.layout', $this->router->url('admin.layout'), 'layout-sidebar-inset', permission: 'panel.layout'),
             new NavEntry('admin.content', 'admin.content', $this->router->url('admin.content'), 'pencil-square', permission: 'panel.content'),
             new NavEntry('admin.settings', 'admin.settings', $this->router->url('admin.settings'), 'gear-fill', permission: 'panel.settings'),
+            new NavEntry('admin.updates', 'admin.updates', $this->router->url('admin.updates'), 'cloud-arrow-down-fill', permission: 'panel.update'),
             new NavEntry('admin.audit', 'admin.audit', $this->router->url('admin.audit'), 'journal-text', permission: 'panel.audit'),
         ];
 

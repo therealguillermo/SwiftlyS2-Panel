@@ -23,6 +23,7 @@ final class Authenticator
         private readonly Connection $db,
         private readonly PanelTables $tables,
         private readonly Roles $roles,
+        private readonly ?RememberMe $remember = null,
     ) {
     }
 
@@ -31,8 +32,11 @@ final class Authenticator
         return $this->current ??= $this->load();
     }
 
-    /** @return bool false when the account is locked out of the panel */
-    public function signIn(string $steamId, string $ip): bool
+    /**
+     * @param ?string $device the browser's name, when it is to stay signed in
+     * @return bool false when the account is locked out of the panel
+     */
+    public function signIn(string $steamId, string $ip, ?string $device = null): bool
     {
         $table = $this->db->quote($this->tables->name('users'));
         $row = $this->db->one("SELECT id, disabled FROM $table WHERE steam_id = :id", ['id' => (int) $steamId]);
@@ -51,6 +55,10 @@ final class Authenticator
         }
         $this->session->renew();
         $this->session->set('steam_id', $steamId);
+        if ($device !== null && $this->remember !== null) {
+            $id = (int) $this->db->value("SELECT id FROM $table WHERE steam_id = :id", ['id' => (int) $steamId]);
+            $this->session->set('device', $this->remember->issue($id, $ip, $device));
+        }
         $this->current = null;
 
         return true;
@@ -58,15 +66,16 @@ final class Authenticator
 
     public function signOut(): void
     {
+        $this->remember?->forgetThis();
         $this->session->destroy();
         $this->current = null;
     }
 
     private function load(): User
     {
-        $steamId = $this->session->get('steam_id');
+        $steamId = $this->steamId();
         $row = !is_string($steamId) ? null : $this->db->one(
-            "SELECT id, persona_name, avatar_hash, disabled FROM {$this->db->quote($this->tables->name('users'))} WHERE steam_id = :id",
+            "SELECT id, persona_name, avatar_hash, locale, disabled FROM {$this->db->quote($this->tables->name('users'))} WHERE steam_id = :id",
             ['id' => (int) $steamId],
         );
         if (!is_string($steamId) || $row === null || (bool) $row['disabled']) {
@@ -79,7 +88,34 @@ final class Authenticator
             (string) $row['persona_name'],
             $row['avatar_hash'] === null ? null : (string) $row['avatar_hash'],
             $this->roleIds($steamId, (int) $row['id']),
+            $row['locale'] === null ? null : (string) $row['locale'],
         );
+    }
+
+    /** The session's, or that of a device which stays signed in. */
+    private function steamId(): mixed
+    {
+        $steamId = $this->session->get('steam_id');
+        if ($this->remember === null) {
+            return $steamId;
+        }
+        $device = $this->session->get('device');
+        if (is_string($steamId) && is_string($device) && !$this->remember->isKnown($device)) {
+            $this->session->renew(); // it was signed out from another device
+            $steamId = null;
+        }
+        if (is_string($steamId)) {
+            return $steamId;
+        }
+        $restored = $this->remember->restore();
+        if ($restored === null) {
+            return null;
+        }
+        $this->session->renew();
+        $this->session->set('steam_id', $restored['steamId']);
+        $this->session->set('device', $restored['id']);
+
+        return $restored['steamId'];
     }
 
     /** @return list<int> */
@@ -98,11 +134,11 @@ final class Authenticator
     }
 
     /** @param list<int> $roleIds */
-    private function build(?int $id, ?string $steamId, string $name, ?string $avatar, array $roleIds): User
+    private function build(?int $id, ?string $steamId, string $name, ?string $avatar, array $roleIds, ?string $locale = null): User
     {
         // Permissions are read from the roles each time, so editing a role applies at once.
         $roles = array_values(array_intersect_key($this->roles->all(), array_flip($roleIds)));
 
-        return new User($id, $steamId, $name !== '' ? $name : (string) $steamId, $avatar, $roles);
+        return new User($id, $steamId, $name !== '' ? $name : (string) $steamId, $avatar, $roles, $locale);
     }
 }

@@ -4,19 +4,22 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-use App\Controllers\{AuthController, HomeController, PageController, PlayerController, ThemeCssController};
-use App\Controllers\Admin\{AuditController, ContentController, DashboardController, LayoutController, ModulesController, RolesController, SettingsController, ThemeController};
+use App\Controllers\{AccountController, AuthController, HomeController, PageController, PlayerController, ThemeCssController};
+use App\Controllers\Admin\{AuditController, ContentController, DashboardController, LayoutController, ModulesController, RolesController, SettingsController, ThemeController, UpdatesController, UsersController};
 use App\Core\Access\{GamePermissions, Presence, Roles};
-use App\Core\Auth\{Authenticator, Session, SteamOpenId, User};
+use App\Core\Auth\{Authenticator, RememberMe, Session, SteamOpenId, User, Users};
 use App\Core\Db\{ConnectionManager, DbException, Migrator, PanelTables};
 use App\Core\Http\{HttpException, Request, Response, Router};
 use App\Core\I18n\Translator;
 use App\Core\Module\{Figure, Hooks, ModuleManager, NavEntry, Panel};
 use App\Core\Query\A2S;
+use App\Core\Schedule\{Scheduler, Task};
 use App\Core\Site\{Address, Markup, Pages, Site, Uploads};
+use App\Core\Steam\SteamProfiles;
 use App\Core\Support\{Cache, Csrf, HttpClient, Log, RateLimit};
 use App\Core\Theme\Theme;
-use App\Core\View\{Chrome, Engine, Format, Layout, Raw, Text};
+use App\Core\Update\{Releases, Updater};
+use App\Core\View\{Avatars, Chrome, Engine, Format, Layout, Raw, Text};
 use DateTimeZone;
 use Throwable;
 
@@ -28,6 +31,8 @@ final class App
     public readonly Container $container;
 
     private readonly Router $router;
+
+    private bool $isBooted = false;
 
     public function __construct(private readonly Config $config, private readonly Request $request)
     {
@@ -54,11 +59,17 @@ final class App
         $c->set(HttpClient::class, static fn () => new HttpClient());
         $c->set(SteamOpenId::class, static fn (Container $c) => new SteamOpenId($c->get(HttpClient::class)));
         $c->set(Session::class, static fn () => new Session(SP_ROOT . '/storage/sessions', "$base/", str_starts_with($config->string('app.url'), 'https://')));
+        $c->set(RememberMe::class, static fn (Container $c) => new RememberMe($c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class), "$base/", str_starts_with($config->string('app.url'), 'https://')));
+        $c->set(Users::class, static fn (Container $c) => new Users($c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class)));
+        $c->set(SteamProfiles::class, static fn (Container $c) => new SteamProfiles($c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class), $c->get(Settings::class), $c->get(HttpClient::class)));
+        $c->set(Scheduler::class, static fn (Container $c) => new Scheduler($c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class), $c->get(Hooks::class), $c->get(Log::class), SP_ROOT . '/storage/locks'));
+        $c->set(Releases::class, static fn (Container $c) => new Releases($config, $c->get(Settings::class), $c->get(HttpClient::class)));
+        $c->set(Updater::class, static fn (Container $c) => new Updater(SP_ROOT, $c->get(HttpClient::class)));
         $c->set(Csrf::class, static fn (Container $c) => new Csrf($c->get(Session::class)));
         $c->set(Roles::class, static fn (Container $c) => new Roles($c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class), $c->get(Hooks::class), $c->get(Log::class)));
         $c->set(Presence::class, static fn (Container $c) => new Presence($c->get(Hooks::class)));
         $c->set(GamePermissions::class, static fn (Container $c) => new GamePermissions($c->get(Hooks::class)));
-        $c->set(Authenticator::class, static fn (Container $c) => new Authenticator($c->get(Session::class), $c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class), $c->get(Roles::class)));
+        $c->set(Authenticator::class, static fn (Container $c) => new Authenticator($c->get(Session::class), $c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class), $c->get(Roles::class), $c->get(RememberMe::class)));
         $c->set(Format::class, static fn (Container $c) => new Format(new DateTimeZone($c->get(Settings::class)->string('core', 'time_zone', 'UTC'))));
         $c->set(Site::class, static fn (Container $c) => new Site($c->get(Settings::class)));
         $c->set(Pages::class, static fn (Container $c) => new Pages($c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class)));
@@ -83,12 +94,75 @@ final class App
 
     public function handle(): Response
     {
+        $response = $this->respond();
+        if (!str_contains($response->body, '<!--avatar:')) {
+            return $response;
+        }
         try {
-            $this->container->get(Migrator::class)->migrate(Migrator::CORE, SP_ROOT . '/app/migrations');
-            $this->container->get(Translator::class)->setLocale($this->container->get(Settings::class)->string('core', 'locale', 'en'));
-            $this->coreRoutes();
-            $this->container->get(ModuleManager::class)->boot($this->container, $this->router);
-            $this->coreContent();
+            return new Response((new Avatars($this->container->get(SteamProfiles::class)))->fill($response->body), $response->status, $response->headers);
+        } catch (Throwable $e) {
+            $this->container->get(Log::class)->error('avatars', $e);
+
+            return $response; // with initials
+        }
+    }
+
+    /** After the page is sent: the visitor does not wait for it where the host can end the request first. */
+    public function afterResponse(): void
+    {
+        // Never after a form: an update may just have replaced the files that this would load.
+        if (!$this->isBooted || !$this->request->isSafe()) {
+            return;
+        }
+        try {
+            $scheduler = $this->container->get(Scheduler::class);
+            if (!$scheduler->wantsVisitor()) {
+                return;
+            }
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                session_write_close(); // or the visitor's next page would wait for it
+            }
+            ignore_user_abort(true);
+            function_exists('fastcgi_finish_request') ? fastcgi_finish_request() : flush();
+            $scheduler->run(5);
+        } catch (Throwable $e) {
+            $this->container->get(Log::class)->error('scheduler', $e);
+        }
+    }
+
+    /**
+     * For cron.php.
+     *
+     * @return array<string, string>|null what ran; null when the key is wrong
+     */
+    public function cron(?string $key): ?array
+    {
+        $this->boot();
+        $wanted = $this->container->get(Settings::class)->string('core', 'cron_key');
+        if ($key !== null && ($wanted === '' || !hash_equals($wanted, $key))) {
+            return null;
+        }
+        $scheduler = $this->container->get(Scheduler::class);
+        $scheduler->markExternal();
+
+        return $scheduler->run(50);
+    }
+
+    private function boot(): void
+    {
+        $this->container->get(Migrator::class)->migrate(Migrator::CORE, SP_ROOT . '/app/migrations');
+        $this->container->get(Translator::class)->setLocale($this->container->get(Settings::class)->string('core', 'locale', 'en'));
+        $this->coreRoutes();
+        $this->container->get(ModuleManager::class)->boot($this->container, $this->router);
+        $this->coreContent();
+        $this->coreTasks();
+        $this->isBooted = true;
+    }
+
+    private function respond(): Response
+    {
+        try {
+            $this->boot();
             $this->shareWithViews();
 
             [$route, $params] = $this->router->match($this->request);
@@ -133,6 +207,10 @@ final class App
         $r->get('auth.callback', '/auth/steam/callback', static fn (Request $q, array $p) => (new AuthController($c))->callback($q));
         $r->post('auth.logout', '/logout', static fn (Request $q, array $p) => (new AuthController($c))->signOut());
 
+        $r->get('account', '/account', static fn (Request $q, array $p) => (new AccountController($c))->show());
+        $r->post('account.save', '/account', static fn (Request $q, array $p) => (new AccountController($c))->save($q), 'profile.edit');
+        $r->post('account.forget', '/account/devices', static fn (Request $q, array $p) => (new AccountController($c))->forget($q));
+
         $r->get('admin', '/admin', static fn (Request $q, array $p) => (new DashboardController($c))->show());
         $r->get('admin.modules', '/admin/modules', static fn (Request $q, array $p) => (new ModulesController($c))->show(), 'panel.modules');
         $r->post('admin.modules.toggle', '/admin/modules/{id:[a-z0-9]+}', static fn (Request $q, array $p) => (new ModulesController($c))->toggle($q, $p['id']), 'panel.modules');
@@ -141,6 +219,15 @@ final class App
         $r->get('admin.roles', '/admin/roles', static fn (Request $q, array $p) => (new RolesController($c))->show($q), 'panel.roles');
         $r->post('admin.roles.save', '/admin/roles', static fn (Request $q, array $p) => (new RolesController($c))->save($q), 'panel.roles');
         $r->post('admin.roles.delete', '/admin/roles/delete', static fn (Request $q, array $p) => (new RolesController($c))->delete($q), 'panel.roles');
+        $r->get('admin.users', '/admin/users', static fn (Request $q, array $p) => (new UsersController($c))->index($q), 'panel.users');
+        $r->post('admin.users.add', '/admin/users', static fn (Request $q, array $p) => (new UsersController($c))->add($q), 'panel.users');
+        $r->get('admin.user', '/admin/users/{id:\d+}', static fn (Request $q, array $p) => (new UsersController($c))->show((int) $p['id']), 'panel.users');
+        $r->post('admin.user.grant', '/admin/users/{id:\d+}/roles', static fn (Request $q, array $p) => (new UsersController($c))->grant($q, (int) $p['id']), 'panel.users');
+        $r->post('admin.user.revoke', '/admin/users/{id:\d+}/roles/remove', static fn (Request $q, array $p) => (new UsersController($c))->revoke($q, (int) $p['id']), 'panel.users');
+        $r->post('admin.user.lock', '/admin/users/{id:\d+}/lock', static fn (Request $q, array $p) => (new UsersController($c))->lock($q, (int) $p['id']), 'panel.users');
+        $r->get('admin.updates', '/admin/updates', static fn (Request $q, array $p) => (new UpdatesController($c))->show(), 'panel.update');
+        $r->post('admin.updates.check', '/admin/updates/check', static fn (Request $q, array $p) => (new UpdatesController($c))->check(), 'panel.update');
+        $r->post('admin.updates.apply', '/admin/updates', static fn (Request $q, array $p) => (new UpdatesController($c))->apply($q), 'panel.update');
         $r->get('admin.theme', '/admin/theme', static fn (Request $q, array $p) => (new ThemeController($c))->show(), 'panel.theme');
         $r->post('admin.theme.save', '/admin/theme', static fn (Request $q, array $p) => (new ThemeController($c))->save($q), 'panel.theme');
         $r->get('admin.layout', '/admin/layout', static fn (Request $q, array $p) => (new LayoutController($c))->show(), 'panel.layout');
@@ -184,12 +271,31 @@ final class App
         }
     }
 
+    /** What core repeats by itself; modules add theirs to the same hook. */
+    private function coreTasks(): void
+    {
+        $c = $this->container;
+        $hooks = $c->get(Hooks::class);
+        $hooks->on('cron', static fn (): Task => new Task('core.devices', 86_400, static fn () => $c->get(RememberMe::class)->sweep()));
+        if ($c->get(SteamProfiles::class)->hasKey()) {
+            $hooks->on('cron', static fn (): Task => new Task('steam.profiles', 300, static fn () => $c->get(SteamProfiles::class)->refreshOldest()));
+        }
+        if ($c->get(Releases::class)->repository() !== null) {
+            $hooks->on('cron', static fn (): Task => new Task('core.updates', 43_200, static fn () => $c->get(Releases::class)->check()));
+        }
+        // Before the plugins' tables: this is the name they have now.
+        $hooks->on('player.name', static fn (array $ids): array => $c->get(SteamProfiles::class)->names($ids), 10);
+    }
+
     private function shareWithViews(): void
     {
         $c = $this->container;
         $views = $c->get(Engine::class);
         $settings = $c->get(Settings::class);
         $user = $c->get(Authenticator::class)->user();
+        if ($user->locale !== null) {
+            $c->get(Translator::class)->setLocale($user->locale);
+        }
         // $e escapes; $t translates and escapes. Printing anything else in a template is a bug.
         $views->share('e', $views->e(...));
         $views->share('t', static fn (string|Text $key, array $values = []): Raw => new Raw($views->e($key instanceof Text ? $key->value : $c->get(Translator::class)->get(

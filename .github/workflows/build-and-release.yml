@@ -78,12 +78,15 @@ jobs:
         run: |
           mkdir -p dist
           git archive --prefix=SwiftlyS2-Panel/ HEAD | tar -x -C dist
+          # A release updates itself from the repository that made it, so a fork stays that fork.
+          sed -i "s#^const SP_REPOSITORY = '';#const SP_REPOSITORY = '${GITHUB_REPOSITORY}';#" dist/SwiftlyS2-Panel/app/version.php
+          grep -q "^const SP_REPOSITORY = '${GITHUB_REPOSITORY}';" dist/SwiftlyS2-Panel/app/version.php
 
       - name: Verify package
         shell: bash
         run: |
           cd dist/SwiftlyS2-Panel
-          for FILE in index.php .htaccess app/version.php app/lang/en.json install assets/css/panel.css modules/servers/module.json config/.htaccess storage/.htaccess uploads/.htaccess; do
+          for FILE in index.php cron.php .htaccess app/version.php app/lang/en.json install assets/css/panel.css modules/servers/module.json config/.htaccess storage/.htaccess uploads/.htaccess; do
             if [[ ! -e "${FILE}" ]]; then
               echo "::error::${FILE} is missing from the package."
               exit 1

@@ -9,6 +9,13 @@ if (version_compare(PHP_VERSION, '8.3.0', '<')) {
     exit('SwiftlyS2 Panel needs PHP 8.3 or later. This host runs PHP ' . PHP_VERSION . '.');
 }
 
+// The updater is replacing files. It takes seconds; one that was cut off does not keep the site closed.
+if ((int) @filemtime(SP_ROOT . '/storage/locks/maintenance') > time() - 300) {
+    http_response_code(503);
+    header('Retry-After: 30');
+    exit('The site is being updated. Please try again in half a minute.');
+}
+
 error_reporting(E_ALL);
 ini_set('display_errors', '0'); // errors go to the log, never to a visitor
 date_default_timezone_set('UTC');

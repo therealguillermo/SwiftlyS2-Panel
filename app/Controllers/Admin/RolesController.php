@@ -24,7 +24,8 @@ final class RolesController extends Controller
         'panel.content' => 'Content: home page texts and pictures, own pages, links',
         'panel.modules' => 'Enable and configure modules',
         'panel.roles' => 'Roles and auto-assignment',
-        'panel.users' => 'Panel users',
+        'panel.users' => 'Panel users: give roles, lock out',
+        'panel.update' => 'Install new versions of the panel',
         'panel.audit' => 'Read the audit log',
     ];
 
@@ -108,7 +109,7 @@ final class RolesController extends Controller
     /** @return array<string, array<string, string>> group => key => what it allows */
     private function catalog(): array
     {
-        $catalog = ['Panel' => self::PANEL];
+        $catalog = ['Panel' => self::PANEL, 'Account' => ['profile.edit' => 'Choose a language and hide their own player page']];
         foreach ($this->c->get(ModuleManager::class)->runningManifests() as $manifest) {
             if ($manifest->permissions !== []) {
                 $catalog[$manifest->name] = $manifest->permissions;

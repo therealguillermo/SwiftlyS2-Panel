@@ -7,8 +7,10 @@ namespace App\Controllers;
 use App\Core\Auth\{Authenticator, Session, SteamOpenId};
 use App\Core\Config;
 use App\Core\Http\{HttpException, Request, Response, Router};
+use App\Core\Steam\SteamProfiles;
 use App\Core\Support\{Log, RateLimit};
 use RuntimeException;
+use Throwable;
 
 defined('SP_ROOT') || exit;
 
@@ -25,6 +27,7 @@ final class AuthController extends Controller
         $session = $this->c->get(Session::class);
         $session->set('openid_nonce', $nonce);
         $session->set('openid_to', self::localPath($request->query('to')));
+        $session->set('openid_remember', $request->query('remember') === '1');
 
         return Response::redirect($this->c->get(SteamOpenId::class)->startUrl($this->origin(), $this->callbackUrl($nonce)));
     }
@@ -34,6 +37,7 @@ final class AuthController extends Controller
         $session = $this->c->get(Session::class);
         $nonce = $session->pull('openid_nonce'); // works once
         $to = $session->pull('openid_to');
+        $remember = $session->pull('openid_remember') === true;
         if (!is_string($nonce) || !hash_equals($nonce, $request->query('nonce'))) {
             throw new HttpException(400, 'This sign-in was started in another browser or has already been used. Please try again.');
         }
@@ -46,8 +50,14 @@ final class AuthController extends Controller
         if ($steamId === null) {
             throw new HttpException(400, 'Steam did not confirm this sign-in.');
         }
-        if (!$this->c->get(Authenticator::class)->signIn($steamId, $request->ip())) {
+        if (!$this->c->get(Authenticator::class)->signIn($steamId, $request->ip(), $remember ? $request->header('User-Agent') : null)) {
             throw new HttpException(403, 'This account is locked out of the panel.');
+        }
+        try {
+            $profiles = $this->c->get(SteamProfiles::class);
+            $profiles->hasKey() && $profiles->refresh([$steamId], 4); // their name and picture on the first page already
+        } catch (Throwable $e) {
+            $this->c->get(Log::class)->error('sign-in', $e); // the scheduler asks again
         }
 
         return Response::redirect(is_string($to) ? $to : $this->c->get(Router::class)->url('home'));

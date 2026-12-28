@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Core\{Audit, Container};
 use App\Core\Auth\{Authenticator, Session, User};
 use App\Core\Http\{Request, Response, Router};
+use App\Core\I18n\Translator;
 use App\Core\View\Engine;
 
 defined('SP_ROOT') || exit;
@@ -39,6 +40,16 @@ abstract class Controller
         }
 
         return Response::redirect($this->c->get(Router::class)->url($route, $params, $query));
+    }
+
+    /**
+     * For a message: templates have $t, which escapes.
+     *
+     * @param array<string, string|int> $values
+     */
+    protected function phrase(string $key, array $values = []): string
+    {
+        return $this->c->get(Translator::class)->get($key, $values);
     }
 
     /** @param array<string, mixed> $details */

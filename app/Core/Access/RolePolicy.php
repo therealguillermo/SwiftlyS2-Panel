@@ -54,6 +54,52 @@ final class RolePolicy
     }
 
     /**
+     * Giving a role to one user by hand. It gives all the role holds, so all of that must be the giver's own.
+     *
+     * @return ?string a translation key for why it is refused
+     */
+    public static function grantRefusal(User $user, Role $role): ?string
+    {
+        if ($role->isSystem) {
+            return $role->slug === Roles::OWNER ? 'users.no.owner' : 'users.no.builtin'; // the others follow by themselves
+        }
+        if ($user->can('*')) {
+            return null;
+        }
+        if ($role->weight >= $user->weight()) {
+            return 'users.no.weight';
+        }
+        $game = array_merge(...array_column($user->roles, 'game'));
+        foreach ([[$role->panel, $user->permissions()], [$role->game, $game]] as [$permissions, $held]) {
+            foreach ($permissions as $permission) {
+                if (!Permissions::any($held, $permission)) {
+                    return 'users.no.permission';
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Locking someone out, or taking a role from them.
+     *
+     * @param list<Role> $roles all that the other one holds
+     * @param bool $isComplete whether those are certain
+     * @return ?string a translation key for why it is refused
+     */
+    public static function userRefusal(User $user, string $steamId, array $roles, bool $isComplete): ?string
+    {
+        return match (true) {
+            $user->steamId === $steamId => 'users.no.self',
+            $user->can('*') => null,
+            !$isComplete => 'users.no.unknown',
+            max([0, ...array_column($roles, 'weight')]) >= $user->weight() => 'users.no.above',
+            default => null,
+        };
+    }
+
+    /**
      * Roles follow what the plugins hold, so writing there can give one: a group in Admins, a VIP group. That of a role
      * which is not below the user's own is refused, unless it is theirs already.
      *

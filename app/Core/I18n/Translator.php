@@ -70,11 +70,13 @@ final class Translator
     {
         $text = $this->load($this->locale)[$key] ?? null;
         if ($text === null) {
-            if (!isset($this->reported[$key])) {
+            $text = $this->load(self::FALLBACK)[$key] ?? null;
+            // A language may be half done, and a module may have fewer than the site: that is no fault worth a line each time.
+            if ($text === null && !isset($this->reported[$key])) {
                 $this->reported[$key] = true;
-                $this->log->warning('i18n', "No $this->locale text for $key.");
+                $this->log->warning('i18n', "There is no text for $key.");
             }
-            $text = $this->load(self::FALLBACK)[$key] ?? $key;
+            $text ??= $key;
         }
 
         return strtr($text, array_combine(array_map(static fn (string $k): string => '{' . $k . '}', array_keys($values)), array_map(strval(...), $values)));

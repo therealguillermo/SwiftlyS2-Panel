@@ -18,6 +18,7 @@ final readonly class User
         public string $name,
         public ?string $avatarHash,
         public array $roles,
+        public ?string $locale = null,
     ) {
     }
 
