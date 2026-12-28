@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\WeaponSkins;
 
 use App\Core\Access\Permissions;
+use App\Core\I18n\Phrase;
 use App\Core\Module\ModuleSettings;
 
 defined('SP_ROOT') || exit;
@@ -21,7 +22,7 @@ final readonly class ItemPermissions
 
     /**
      * @param array<string, ?string> $needs key => permission, '' for everyone, null for nobody
-     * @param list<string> $problems
+     * @param list<Phrase> $problems
      */
     private function __construct(public array $needs, public ?bool $syncsOnJoin, public array $problems)
     {
@@ -51,18 +52,18 @@ final readonly class ItemPermissions
             $permission = is_array($item) ? self::value($item, 'Permission') ?? '' : $item;
             $enabled = is_array($item) ? self::value($item, 'Enabled') ?? true : true;
             if (!is_string($permission) || !is_bool($enabled)) {
-                $problems[] = "ItemPermissions.$key is not understood, so nobody can use it on the website.";
+                $problems[] = new Phrase('weaponskins.health.key', ['key' => $key]);
                 $needs[$key] = null;
                 continue;
             }
             $needs[$key] = $enabled ? trim($permission) : null;
         }
         if ($config !== [] && $found === 0) {
-            $problems[] = 'The pasted config.jsonc has no ItemPermissions, so everyone may choose everything.';
+            $problems[] = new Phrase('weaponskins.health.nopermissions');
         }
         $backend = self::value($main, 'StorageBackend');
         if (is_string($backend) && $backend !== 'inherit') {
-            $problems[] = "The plugin's StorageBackend is \"$backend\", so it does not use this database. It must be \"inherit\".";
+            $problems[] = new Phrase('weaponskins.health.backend', ['backend' => $backend]);
         }
         $sync = self::value($main, 'SyncFromDatabaseWhenPlayerJoin');
 

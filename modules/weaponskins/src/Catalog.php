@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\WeaponSkins;
 
+use App\Core\I18n\{Phrase, Refusal};
 use App\Core\Support\{HttpClient, JsonList};
 use InvalidArgumentException;
 use RuntimeException;
@@ -133,7 +134,8 @@ final class Catalog
      * Downloads one list and replaces the stored one. When anything is wrong with it, the stored one stays.
      *
      * @return int how many items it holds
-     * @throws RuntimeException
+     * @throws RuntimeException when the source does not answer
+     * @throws Refusal when the list cannot be used
      */
     public function import(string $kind, HttpClient $http, string $source): int
     {
@@ -141,16 +143,16 @@ final class Catalog
         try {
             $items = self::condense($kind, JsonList::each($http->fetch($url, timeout: 60)));
         } catch (InvalidArgumentException $e) {
-            throw new RuntimeException(self::KINDS[$kind] . ' is not the list it should be. ' . $e->getMessage());
+            throw new Refusal('weaponskins.catalog.wrong', ['file' => self::KINDS[$kind], 'why' => Phrase::of($e)]);
         }
         if ($items === []) {
-            throw new RuntimeException(self::KINDS[$kind] . ' holds none of the items it should.');
+            throw new Refusal('weaponskins.catalog.empty', ['file' => self::KINDS[$kind]]);
         }
         is_dir($this->folder) || @mkdir($this->folder, 0755, true);
         $temporary = $this->file($kind) . '.' . bin2hex(random_bytes(4));
         if (@file_put_contents($temporary, json_encode($items, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)) === false || !@rename($temporary, $this->file($kind))) {
             @unlink($temporary);
-            throw new RuntimeException('The catalog could not be written to storage/cache.');
+            throw new Refusal('weaponskins.catalog.nowrite');
         }
         $this->read[$kind] = $items;
 

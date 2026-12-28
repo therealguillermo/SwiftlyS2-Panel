@@ -6,7 +6,7 @@ namespace Modules\Shop;
 
 use App\Controllers\{Controller, PlayerController};
 use App\Core\Http\{HttpException, Request, Response};
-use App\Core\I18n\Translator;
+use App\Core\I18n\Phrase;
 use App\Core\Module\{Figure, Hooks};
 use App\Core\Site\{UploadException, Uploads};
 use App\Core\Support\{Cache, Money, SteamId};
@@ -43,7 +43,7 @@ final class StaffController extends Controller
         $steamId = $this->player($request);
         $credits = ShopController::whole($request->post('credits'));
         if ($credits === null) {
-            return $this->back($steamId, 'Write a whole number of credits above zero.', 'danger');
+            return $this->back($steamId, 'shop.no.amount', 'danger');
         }
         $isGiving = $request->post('do') !== 'remove';
         try {
@@ -54,7 +54,7 @@ final class StaffController extends Controller
         }
         $this->audit($request, $isGiving ? 'shop.credits.give' : 'shop.credits.remove', 'player', $steamId, ['credits' => Money::sql($moved)]);
 
-        return $this->back($steamId, Money::format($moved) . ($isGiving ? ' credits given; if they are playing, they see them after they rejoin.' : ' credits removed.'));
+        return $this->back($steamId, new Phrase($isGiving ? 'shop.staff.given' : 'shop.staff.taken', ['credits' => Money::format($moved)]));
     }
 
     public function item(Request $request): Response
@@ -70,10 +70,10 @@ final class StaffController extends Controller
         }
         $this->audit($request, $isGrant ? 'shop.item.grant' : 'shop.item.revoke', 'player', $steamId, ['item' => $id] + ($isGrant ? [] : ['before' => $had]));
 
-        return $this->back($steamId, $isGrant ? 'Granted. They equip it in game with !inventory.' : 'Revoked.');
+        return $this->back($steamId, $isGrant ? 'shop.staff.granted' : 'shop.staff.revoked');
     }
 
-    public function catalog(string $module = '', string $config = '', ?string $error = null): Response
+    public function catalog(string $module = '', string $config = '', ?Phrase $error = null): Response
     {
         $this->require('shop.catalog');
         $catalog = $this->c->get(Catalog::class);
@@ -102,11 +102,11 @@ final class StaffController extends Controller
                 default => $catalog->import($module, $request->post('config')),
             };
         } catch (InvalidArgumentException $e) {
-            return $this->catalog($module, $request->post('config'), $e->getMessage());
+            return $this->catalog($module, $request->post('config'), Phrase::of($e));
         }
         $this->audit($request, 'shop.catalog', 'module', $module, ['do' => $request->post('do') ?: 'import', 'before' => $before, 'items' => count($catalog->items())]);
 
-        return $this->to('shop.catalog', flash: 'Saved. The shop has ' . count($catalog->items()) . ' items.');
+        return $this->to('shop.catalog', flash: new Phrase('shop.import.saved', ['count' => count($catalog->items())]));
     }
 
     public function saveLook(Request $request): Response
@@ -118,7 +118,7 @@ final class StaffController extends Controller
             $icon = is_array($sent) && is_string($sent['icon'] ?? null) ? trim($sent['icon']) : '';
             $tone = is_array($sent) && is_string($sent['tone'] ?? null) ? $sent['tone'] : '';
             if (!Look::isIcon($icon) || !in_array($tone, Look::TONES, true)) {
-                return $this->to('shop.catalog', flash: "The icon of $name is not a name from icons.getbootstrap.com, such as gem.", tone: 'danger');
+                return $this->to('shop.catalog', flash: new Phrase('shop.look.noicon', ['name' => (string) $name]), tone: 'danger');
             }
             $before[(string) $name] = $look->category((string) $name);
             $after[(string) $name] = ['icon' => $icon, 'tone' => $tone];
@@ -126,7 +126,7 @@ final class StaffController extends Controller
         $look->saveCategories($after);
         $this->audit($request, 'shop.look', 'shop', 'categories', ['before' => $before, 'after' => $after]);
 
-        return $this->to('shop.catalog', flash: 'The look of the shop is saved.');
+        return $this->to('shop.catalog', flash: 'shop.look.saved');
     }
 
     public function picture(Request $request): Response
@@ -139,23 +139,23 @@ final class StaffController extends Controller
         $isDelete = $request->post('do') === 'delete';
         $file = $request->file('picture');
         if (!$isDelete && ($file === null || $this->c->get(Catalog::class)->item($id) === null)) {
-            return $this->to('shop.catalog', flash: 'Choose an item and a picture.', tone: 'danger');
+            return $this->to('shop.catalog', flash: 'shop.picture.choose', tone: 'danger');
         }
         try {
             $new = $isDelete || $file === null ? '' : $uploads->store($file, 'shop', 640);
         } catch (UploadException $e) {
-            return $this->to('shop.catalog', flash: $e->getMessage(), tone: 'danger');
+            return $this->to('shop.catalog', flash: Phrase::of($e), tone: 'danger');
         }
         $look->savePictures(array_filter([$id => $new] + $pictures, static fn (string $p): bool => $p !== ''));
         $uploads->remove($old);
         $this->audit($request, $isDelete ? 'shop.picture.delete' : 'shop.picture.update', 'item', $id, ['before' => $old, 'after' => $new]);
 
-        return $this->to('shop.catalog', flash: $isDelete ? 'The picture is removed.' : 'The item has its picture.');
+        return $this->to('shop.catalog', flash: $isDelete ? 'shop.picture.removed' : 'shop.picture.saved');
     }
 
     private function player(Request $request): string
     {
-        return SteamId::parse($request->post('steamid')) ?? throw HttpException::notFound('That is not a SteamID.');
+        return SteamId::parse($request->post('steamid')) ?? throw HttpException::notFound('error.notsteam');
     }
 
     private function name(string $steamId): string
@@ -165,10 +165,10 @@ final class StaffController extends Controller
 
     private function refuse(Refused $no, string $steamId): Response
     {
-        return $this->back($steamId, $this->c->get(Translator::class)->get("shop.no.$no->reason", $no->values), 'danger');
+        return $this->back($steamId, new Phrase("shop.no.$no->reason", $no->values), 'danger');
     }
 
-    private function back(string $steamId, string $flash, string $tone = 'success'): Response
+    private function back(string $steamId, string|Phrase $flash, string $tone = 'success'): Response
     {
         return $this->to('player', ['steamid' => $steamId], $flash, $tone, ['tab' => 'shop']);
     }

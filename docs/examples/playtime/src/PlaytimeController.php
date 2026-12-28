@@ -27,7 +27,7 @@ final class PlaytimeController extends Controller
     public function reset(Request $request): Response
     {
         $this->user()->can(self::MANAGE) || throw HttpException::forbidden(self::MANAGE);
-        $steamId = SteamId::parse($request->post('steamid')) ?? throw HttpException::notFound('That is not a SteamID.');
+        $steamId = SteamId::parse($request->post('steamid')) ?? throw HttpException::notFound('error.notsteam');
         // The plugin holds the minutes of whoever is playing in memory and would write them back.
         $wait = $this->c->get(Presence::class)->reasonToWait($steamId);
         if ($wait !== null) {
@@ -37,6 +37,6 @@ final class PlaytimeController extends Controller
             $this->audit($request, 'playtime.reset', 'player', $steamId);
         }
 
-        return $this->to('player', ['steamid' => $steamId], 'Their hours are back at zero.');
+        return $this->to('player', ['steamid' => $steamId], 'playtime.reset.done');
     }
 }

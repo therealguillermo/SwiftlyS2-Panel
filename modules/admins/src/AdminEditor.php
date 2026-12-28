@@ -7,6 +7,7 @@ namespace Modules\Admins;
 use App\Core\Access\Permissions;
 use App\Core\Auth\User;
 use App\Core\Db\Connection;
+use App\Core\I18n\Refusal;
 use App\Core\Module\ModuleSettings;
 use App\Core\Support\{SteamId, Time};
 use InvalidArgumentException;
@@ -36,15 +37,15 @@ final readonly class AdminEditor
      */
     public function saveAdmin(User $user, ?string $steamId, string $newId, array $entry): string
     {
-        $before = $steamId === null ? null : ($this->access->admins()[$steamId] ?? throw new InvalidArgumentException('That admin no longer exists.'));
-        $id = $steamId ?? SteamId::parse($newId) ?? throw new InvalidArgumentException('That is not a SteamID.');
+        $before = $steamId === null ? null : ($this->access->admins()[$steamId] ?? throw new Refusal('admins.no.admin'));
+        $id = $steamId ?? SteamId::parse($newId) ?? throw new Refusal('error.notsteam');
         if ($before === null && isset($this->access->admins()[$id])) {
-            throw new InvalidArgumentException($this->access->admins()[$id]['name'] . ' has this SteamID and is an admin already.');
+            throw new Refusal('admins.no.twice', ['name' => $this->access->admins()[$id]['name']]);
         }
         $entry = $this->checked($entry, $before, 255);
         foreach ($this->access->admins() as $other => $admin) {
             if ((string) $other !== $id && AdminAccess::fold($admin['name']) === AdminAccess::fold($entry['name'])) {
-                throw new InvalidArgumentException("Another admin is called {$admin['name']}.");
+                throw new Refusal('admins.no.samename', ['name' => $admin['name']]);
             }
         }
         $this->mayEdit($user, $id, 0);
@@ -70,10 +71,10 @@ final readonly class AdminEditor
      */
     public function saveGroup(User $user, ?string $name, array $entry): string
     {
-        $before = $name === null ? null : ($this->access->groups()[AdminAccess::fold($name)] ?? throw new InvalidArgumentException('That group no longer exists.')) + ['groups' => []];
+        $before = $name === null ? null : ($this->access->groups()[AdminAccess::fold($name)] ?? throw new Refusal('admins.no.groupgone')) + ['groups' => []];
         $entry = $this->checked(['name' => $before['name'] ?? $entry['name'], 'groups' => []] + $entry, $before, 100);
         if ($before === null && isset($this->access->groups()[AdminAccess::fold($entry['name'])])) {
-            throw new InvalidArgumentException('There is such a group already.');
+            throw new Refusal('admins.no.grouptwice');
         }
         $this->mayEdit($user, null, $before['immunity'] ?? 0);
         // Its name can be the rule of a website role, so making it anew counts as giving it.
@@ -86,7 +87,7 @@ final readonly class AdminEditor
 
     public function deleteGroup(User $user, string $name): void
     {
-        $group = $this->access->groups()[AdminAccess::fold($name)] ?? throw new InvalidArgumentException('That group no longer exists.');
+        $group = $this->access->groups()[AdminAccess::fold($name)] ?? throw new Refusal('admins.no.groupgone');
         $this->mayEdit($user, null, $group['immunity']);
         $this->delete('groups', 'Name', $group['name']);
     }
@@ -95,7 +96,7 @@ final readonly class AdminEditor
     public function exclude(User $user, string $steamId, string $name): void
     {
         if (in_array($steamId, array_column($this->access->exclusions(), 'steamId'), true)) {
-            throw new InvalidArgumentException('This player is excluded already.');
+            throw new Refusal('admins.no.excluded');
         }
         $text = new TextColumns($this->db());
         $this->db()->insert('ip_ban_exclusions', [
@@ -122,26 +123,26 @@ final readonly class AdminEditor
         $entry['name'] = trim($entry['name']);
         // The two name columns are utf8mb3 in MySQL and MariaDB, which refuse emoji.
         if ($entry['name'] === '' || mb_strlen($entry['name']) > $nameLength || preg_match('/[\x{10000}-\x{10FFFF}\p{Cc}]/u', $entry['name']) !== 0) {
-            throw new InvalidArgumentException("Give a name of up to $nameLength characters, without emoji.");
+            throw new Refusal('admins.no.name', ['length' => $nameLength]);
         }
         if ($entry['immunity'] < 0 || $entry['immunity'] > 0x7FFFFFFF) {
-            throw new InvalidArgumentException('Immunity is a number from 0 up.');
+            throw new Refusal('admins.no.immunity');
         }
         $folded = static fn (array $list): array => array_map(AdminAccess::fold(...), $list);
         foreach (array_diff($entry['permissions'], $before['permissions'] ?? []) as $permission) {
-            Permissions::isValid($permission) || throw new InvalidArgumentException("$permission is not a permission.");
+            Permissions::isValid($permission) || throw new Refusal('roles.no.permission', ['permission' => $permission]);
         }
         foreach (array_diff($folded($entry['groups']), $folded($before['groups'] ?? [])) as $group) {
-            isset($this->access->groups()[$group]) || throw new InvalidArgumentException("There is no group $group.");
+            isset($this->access->groups()[$group]) || throw new Refusal('admins.no.unknowngroup', ['name' => $group]);
         }
         if (array_diff($folded($entry['servers']), $folded($before['servers'] ?? []), $folded(array_keys($this->punishments->servers()))) !== []) {
-            throw new InvalidArgumentException('There is no such server.');
+            throw new Refusal('servers.gone');
         }
         if ($entry['servers'] === []) {
-            throw new InvalidArgumentException('Choose at least one server: on none, it would have no effect.');
+            throw new Refusal('admins.no.servers');
         }
         foreach (['permissions', 'groups', 'servers'] as $list) {
-            strlen(self::json($entry[$list])) <= self::LIST_BYTES || throw new InvalidArgumentException("There are too many $list.");
+            strlen(self::json($entry[$list])) <= self::LIST_BYTES || throw new Refusal("admins.no.many.$list");
         }
 
         return $entry;
@@ -149,7 +150,7 @@ final readonly class AdminEditor
 
     private function mayEdit(User $user, ?string $target, int $immunity): void
     {
-        $this->policy->canEdit($user, $target, $immunity) || throw new InvalidArgumentException('Their immunity is too high for you.');
+        $this->policy->canEdit($user, $target, $immunity) || throw new Refusal('admins.no.above');
     }
 
     /**
@@ -159,7 +160,7 @@ final readonly class AdminEditor
     private function mustPass(User $user, ?array $before, array $after): void
     {
         $refused = $this->policy->refusal($user, $before, $after);
-        $refused === null || throw new InvalidArgumentException($refused);
+        $refused === null || throw new Refusal($refused);
     }
 
     /** @param array<string, scalar> $row */

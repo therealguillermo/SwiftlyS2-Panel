@@ -9,6 +9,7 @@ use App\Core\Module\{Health, ModuleSettings};
 use InvalidArgumentException;
 use Modules\Ranks\{Combos, Ladders, Leaderboard, Module, Prestige, Tiers, Weapons};
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\Texts;
 
 final class RanksTest extends PluginTestCase
 {
@@ -126,7 +127,7 @@ final class RanksTest extends PluginTestCase
 
     public function testWeaponsHaveReadableNames(): void
     {
-        self::assertSame(['M4A1-S', 'Knife Karambit', 'Fire', 'World'], array_map(Weapons::name(...), ['weapon_m4a1_silencer', 'weapon_knife_karambit', 'inferno', 'world']));
+        self::assertSame(['M4A1-S', 'Knife Karambit', 'Fire', 'World'], array_map(static fn (string $w): string => Texts::of(Weapons::name($w)), ['weapon_m4a1_silencer', 'weapon_knife_karambit', 'inferno', 'world']));
     }
 
     #[DataProvider('databases')]
@@ -138,7 +139,7 @@ final class RanksTest extends PluginTestCase
         }
         self::assertTrue($this->board($settings)->hasCombos());
         self::assertSame(['my_own_combo' => 9, 'knife_hs' => 2], $this->board($settings)->combos(self::A));
-        self::assertSame(['Knife headshot', 'Shank', 'My own combo'], [Combos::name('knife_hs', []), Combos::name('knife_hs', ['knife_hs' => 'Shank']), Combos::name('my_own_combo', null)]);
+        self::assertSame(['Knife headshot', 'Shank', 'My own combo'], [Texts::of(Combos::name('knife_hs', [])), Combos::name('knife_hs', ['knife_hs' => 'Shank']), Combos::name('my_own_combo', null)]);
     }
 
     public function testPrestigeFollowsFromThePoints(): void

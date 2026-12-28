@@ -7,6 +7,7 @@ namespace Modules\Economy;
 use App\Controllers\{Controller, PlayerController};
 use App\Core\Access\Presence;
 use App\Core\Http\{HttpException, Request, Response};
+use App\Core\I18n\Phrase;
 use App\Core\Module\{Hooks, ModuleManager};
 use App\Core\Support\{Cache, Money, SteamId};
 
@@ -39,7 +40,7 @@ final class WalletController extends Controller
         $amount = Money::parse($request->post('amount'));
         $isTaking = $request->post('do') === 'take';
         if ($steamId === null || $amount === null || !in_array($wallet, $this->wallets()->kinds(), true)) {
-            return $this->back($request, $steamId, $steamId === null ? 'That is not a SteamID.' : 'Write an amount above zero, such as 500 or 12.50.', 'danger');
+            return $this->back($request, $steamId, $steamId === null ? 'error.notsteam' : 'economy.no.amount', 'danger');
         }
         if ($isTaking) {
             $wait = $this->c->get(Presence::class)->reasonToWait($steamId);
@@ -47,7 +48,7 @@ final class WalletController extends Controller
                 return $this->back($request, $steamId, $wait, 'danger');
             }
             if (!$this->wallets()->take($steamId, $wallet, $amount)) {
-                return $this->back($request, $steamId, 'They have ' . Money::format($this->wallets()->balance($steamId, $wallet)) . " $wallet, which is less than that.", 'danger');
+                return $this->back($request, $steamId, new Phrase('economy.no.toolittle', ['balance' => Money::format($this->wallets()->balance($steamId, $wallet)), 'wallet' => $wallet]), 'danger');
             }
         } else {
             $this->wallets()->add($steamId, $wallet, $amount);
@@ -55,7 +56,7 @@ final class WalletController extends Controller
         $balance = $this->wallets()->balance($steamId, $wallet);
         $this->audit($request, $isTaking ? 'economy.take' : 'economy.add', 'player', $steamId, ['wallet' => $wallet, 'amount' => Money::sql($amount), 'balance' => Money::sql($balance)]);
 
-        return $this->back($request, $steamId, ($isTaking ? 'Taken' : 'Added') . '. They now have ' . Money::format($balance) . " $wallet" . ($isTaking ? '.' : '; if they are playing, they see it after they rejoin.'));
+        return $this->back($request, $steamId, new Phrase($isTaking ? 'economy.taken' : 'economy.added', ['balance' => Money::format($balance), 'wallet' => $wallet]));
     }
 
     /** @return array<string, mixed> */
@@ -63,7 +64,7 @@ final class WalletController extends Controller
     {
         $kinds = $this->wallets()->kinds();
         $wallet = $wallet === '' ? $kinds[0] ?? '' : $wallet;
-        in_array($wallet, $kinds, true) || $kinds === [] || throw HttpException::notFound('There is no such wallet.');
+        in_array($wallet, $kinds, true) || $kinds === [] || throw HttpException::notFound('economy.no.wallet');
         $page = max(1, min(100_000, (int) $request->query('page')));
         $top = fn (): array => $this->wallets()->top($wallet, $page);
         $found = $cacheSeconds === 0 ? $top() : $this->c->get(Cache::class)->remember("economy.$wallet.$page", $cacheSeconds, $top);
@@ -77,7 +78,7 @@ final class WalletController extends Controller
         ];
     }
 
-    private function back(Request $request, ?string $steamId, string $flash, string $tone = 'success'): Response
+    private function back(Request $request, ?string $steamId, string|Phrase $flash, string $tone = 'success'): Response
     {
         return $steamId !== null && $request->post('from') === 'player'
             ? $this->to('player', ['steamid' => $steamId], $flash, $tone, ['tab' => 'economy'])

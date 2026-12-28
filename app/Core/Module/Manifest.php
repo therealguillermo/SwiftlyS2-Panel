@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace App\Core\Module;
 
+use App\Core\I18n\Phrase;
+
 defined('SP_ROOT') || exit;
 
-/** module.json (POC §6.1), checked when read: a module is listed, and can be refused, before any of its PHP runs. */
+/**
+ * module.json (POC §6.1), checked when read: a module is listed, and can be refused, before any of its PHP runs.
+ * Its name, description, labels and help are translation keys or plain text.
+ */
 final readonly class Manifest
 {
     /**
@@ -99,7 +104,7 @@ final readonly class Manifest
      *
      * @param list<string> $enabledModules
      */
-    public function unmet(array $enabledModules, string $panel = SP_VERSION, string $php = PHP_VERSION): ?string
+    public function unmet(array $enabledModules, string $panel = SP_VERSION, string $php = PHP_VERSION): ?Phrase
     {
         foreach (['panel' => $panel, 'php' => $php] as $what => $have) {
             $want = $this->requires[$what] ?? null;
@@ -107,14 +112,14 @@ final readonly class Manifest
                 continue;
             }
             if (!preg_match('/^>=\s*(\d+(?:\.\d+)*)$/D', $want, $m)) {
-                return "The requirement $what \"$want\" is not understood; write \">=1.2\".";
+                return new Phrase('modules.no.requirement', ['what' => $what, 'want' => $want]);
             }
             if (version_compare($have, $m[1], '<')) {
-                return ($what === 'php' ? 'PHP' : 'Panel') . " $m[1] or later is needed; this is $have.";
+                return new Phrase("modules.no.$what", ['want' => $m[1], 'have' => $have]);
             }
         }
         $missing = array_diff($this->requiredModules, $enabledModules);
 
-        return $missing === [] ? null : 'Enable these modules first: ' . implode(', ', $missing) . '.';
+        return $missing === [] ? null : new Phrase('modules.no.modules', ['modules' => array_values($missing)]);
     }
 }

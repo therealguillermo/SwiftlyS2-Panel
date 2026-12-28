@@ -33,26 +33,26 @@ final readonly class Uploads
     public function store(array $file, string $kind, int $side): string
     {
         if (in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || $file['size'] > self::MAX_BYTES) {
-            throw new UploadException('The image is too large for this host. Use one below ' . min(8, max(1, (int) ini_get('upload_max_filesize'))) . ' MB.');
+            throw new UploadException('upload.large', ['size' => min(8, max(1, (int) ini_get('upload_max_filesize')))]);
         }
         if ($file['error'] !== UPLOAD_ERR_OK) {
-            throw new UploadException('The image did not arrive. Try again.');
+            throw new UploadException('upload.lost');
         }
         $type = (string) (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
         $size = isset(self::TYPES[$type]) ? @getimagesize($file['tmp_name']) : false;
         if ($size === false || $size[0] < 1 || $size[1] < 1) {
-            throw new UploadException('Use a PNG, JPEG or WebP image.');
+            throw new UploadException('upload.type');
         }
         if ($size[0] * $size[1] > self::MAX_PIXELS) {
-            throw new UploadException("The image is $size[0] × $size[1] pixels, which is too many. 3840 × 2160 fits.");
+            throw new UploadException('upload.pixels', ['width' => $size[0], 'height' => $size[1]]);
         }
         $drawn = $this->redraw($file['tmp_name'], $side);
         $path = "$kind/" . bin2hex(random_bytes(12)) . '.' . ($drawn === null ? self::TYPES[$type] : 'webp');
         if (!is_dir("$this->folder/$kind") && !@mkdir("$this->folder/$kind", 0755, true) && !is_dir("$this->folder/$kind")) {
-            throw new UploadException('uploads/ is not writable. Allow it over SFTP (755).');
+            throw new UploadException('upload.write');
         }
         if (@file_put_contents("$this->folder/$path", $drawn ?? (string) file_get_contents($file['tmp_name'])) === false) {
-            throw new UploadException('uploads/ is not writable. Allow it over SFTP (755).');
+            throw new UploadException('upload.write');
         }
         @chmod("$this->folder/$path", 0644);
 
@@ -79,7 +79,7 @@ final readonly class Uploads
         }
         $image = @imagecreatefromstring((string) file_get_contents($file));
         if (!$image instanceof GdImage) {
-            throw new UploadException('The image is damaged. Save it again and retry.');
+            throw new UploadException('upload.damaged');
         }
         imagepalettetotruecolor($image);
         [$w, $h] = [imagesx($image), imagesy($image)];

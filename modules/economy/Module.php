@@ -57,7 +57,7 @@ final class Module implements ModuleInterface
     public function health(Health $h): void
     {
         if ((new Wallets($h->settings()))->kinds() === []) {
-            $h->warn('No wallet is listed. Write the plugin\'s WalletKinds into the settings.');
+            $h->warn('economy.no.wallets');
         }
     }
 }

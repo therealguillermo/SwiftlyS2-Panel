@@ -6,6 +6,7 @@ namespace Modules\Admins;
 
 use App\Controllers\Controller;
 use App\Core\Http\{HttpException, Request, Response};
+use App\Core\I18n\Phrase;
 use App\Core\Support\SteamId;
 use InvalidArgumentException;
 
@@ -47,11 +48,11 @@ final class AdminsController extends Controller
      * @param ?string $id an admin's SteamID or a group's name; null for a new one
      * @param Entry|null $entered what was sent and refused
      */
-    public function form(string $type, ?string $id, ?array $entered = null, string $refused = '', string $newId = ''): Response
+    public function form(string $type, ?string $id, ?array $entered = null, ?Phrase $refused = null, string $newId = ''): Response
     {
         $this->require(self::MANAGE);
         $access = $this->c->get(AdminAccess::class);
-        $stored = $id === null ? null : (($type === 'admin' ? $access->admins()[$id] ?? null : $access->groups()[AdminAccess::fold($id)] ?? null) ?? throw HttpException::notFound('There is no such entry.'));
+        $stored = $id === null ? null : (($type === 'admin' ? $access->admins()[$id] ?? null : $access->groups()[AdminAccess::fold($id)] ?? null) ?? throw HttpException::notFound('admins.no.entry'));
 
         return $this->view('admins::admin-edit', [
             'type' => $type,
@@ -63,7 +64,7 @@ final class AdminsController extends Controller
             'access' => $access,
             'servers' => $this->c->get(Punishments::class)->servers(),
             'known' => self::KNOWN,
-        ], $refused === '' ? 200 : 422);
+        ], $refused === null ? 200 : 422);
     }
 
     public function save(Request $request, string $type, ?string $id): Response
@@ -82,27 +83,27 @@ final class AdminsController extends Controller
         try {
             $saved = $type === 'admin' ? $editor->saveAdmin($this->user(), $id, $request->post('steamid'), $entry) : $editor->saveGroup($this->user(), $id, $entry);
         } catch (InvalidArgumentException $e) {
-            return $this->form($type, $id, ['name' => $entry['name'] === '' ? ($before['name'] ?? '') : $entry['name']] + $entry, $e->getMessage(), $request->post('steamid'));
+            return $this->form($type, $id, ['name' => $entry['name'] === '' ? ($before['name'] ?? '') : $entry['name']] + $entry, Phrase::of($e), $request->post('steamid'));
         }
         $this->audit($request, "admins.$type." . ($id === null ? 'create' : 'update'), $type === 'admin' ? 'player' : 'group', $saved, ['before' => $before, 'after' => $entry]);
 
-        return $this->to(self::list($type), flash: 'Saved. Servers read it within a minute, or at !reloadadmins.');
+        return $this->to(self::list($type), flash: 'admins.edit.saved');
     }
 
     public function delete(Request $request, string $type, string $id): Response
     {
         $this->require(self::MANAGE);
         $access = $this->c->get(AdminAccess::class);
-        $before = ($type === 'admin' ? $access->admins()[$id] ?? null : $access->groups()[AdminAccess::fold($id)] ?? null) ?? throw HttpException::notFound('There is no such entry.');
+        $before = ($type === 'admin' ? $access->admins()[$id] ?? null : $access->groups()[AdminAccess::fold($id)] ?? null) ?? throw HttpException::notFound('admins.no.entry');
         $editor = $this->c->get(AdminEditor::class);
         try {
             $type === 'admin' ? $editor->deleteAdmin($this->user(), $id) : $editor->deleteGroup($this->user(), $id);
         } catch (InvalidArgumentException $e) {
-            return $this->to(self::list($type), flash: $e->getMessage(), tone: 'danger');
+            return $this->to(self::list($type), flash: Phrase::of($e), tone: 'danger');
         }
         $this->audit($request, "admins.$type.delete", $type === 'admin' ? 'player' : 'group', $id, ['before' => $before]);
 
-        return $this->to(self::list($type), flash: "{$before['name']} is removed.");
+        return $this->to(self::list($type), flash: new Phrase('admins.edit.removed', ['name' => $before['name']]));
     }
 
     public function exclude(Request $request): Response
@@ -110,27 +111,27 @@ final class AdminsController extends Controller
         $this->require(self::EXCLUDE);
         $steamId = SteamId::parse($request->post('steamid'));
         if ($steamId === null) {
-            return $this->to('admins.exclusions', flash: 'That is not a SteamID.', tone: 'danger');
+            return $this->to('admins.exclusions', flash: 'error.notsteam', tone: 'danger');
         }
         try {
             $this->c->get(AdminEditor::class)->exclude($this->user(), $steamId, $this->c->get(Sessions::class)->names([$steamId])[$steamId] ?? '');
         } catch (InvalidArgumentException $e) {
-            return $this->to('admins.exclusions', flash: $e->getMessage(), tone: 'danger');
+            return $this->to('admins.exclusions', flash: Phrase::of($e), tone: 'danger');
         }
         $this->audit($request, 'admins.exclusion.create', 'player', $steamId);
 
-        return $this->to('admins.exclusions', flash: 'Excluded. Bans now reach this player by their SteamID only.');
+        return $this->to('admins.exclusions', flash: 'admins.exclusions.done');
     }
 
     public function removeExclusion(Request $request): Response
     {
         $this->require(self::EXCLUDE);
-        $steamId = SteamId::parse($request->post('steamid')) ?? throw HttpException::notFound('That is not a SteamID.');
-        $before = array_column($this->c->get(AdminAccess::class)->exclusions(), null, 'steamId')[$steamId] ?? throw HttpException::notFound('This player is not excluded.');
+        $steamId = SteamId::parse($request->post('steamid')) ?? throw HttpException::notFound('error.notsteam');
+        $before = array_column($this->c->get(AdminAccess::class)->exclusions(), null, 'steamId')[$steamId] ?? throw HttpException::notFound('admins.no.exclusion');
         $this->c->get(AdminEditor::class)->removeExclusion($steamId);
         $this->audit($request, 'admins.exclusion.delete', 'player', $steamId, ['before' => $before]);
 
-        return $this->to('admins.exclusions', flash: 'Removed.');
+        return $this->to('admins.exclusions', flash: 'admins.exclusions.removed');
     }
 
     private function page(string $tab): Response

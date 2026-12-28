@@ -10,7 +10,7 @@ use App\Core\Access\{GamePermissions, Presence, Roles};
 use App\Core\Auth\{Authenticator, RememberMe, Session, SteamOpenId, User, Users};
 use App\Core\Db\{ConnectionManager, DbException, Migrator, PanelTables};
 use App\Core\Http\{HttpException, Request, Response, Router};
-use App\Core\I18n\Translator;
+use App\Core\I18n\{Phrase, Translator};
 use App\Core\Module\{Figure, Hooks, ModuleManager, NavEntry, Panel};
 use App\Core\Query\A2S;
 use App\Core\Schedule\{Scheduler, Task};
@@ -180,11 +180,11 @@ final class App
             // An outage says so, with a status that keeps search engines and monitors from storing it as the page.
             $this->container->get(Log::class)->error($this->request->path, $e);
 
-            return $this->errorPage(503, 'A database the panel needs is not answering. Nothing is lost; try again in a minute.');
+            return $this->errorPage(503, 'error.database');
         } catch (Throwable $e) {
             $this->container->get(Log::class)->error($this->request->path, $e);
 
-            return $this->errorPage(500, 'Something went wrong. The reason is in storage/logs.');
+            return $this->errorPage(500, 'error.internal');
         }
     }
 
@@ -298,7 +298,7 @@ final class App
         }
         // $e escapes; $t translates and escapes. Printing anything else in a template is a bug.
         $views->share('e', $views->e(...));
-        $views->share('t', static fn (string|Text $key, array $values = []): Raw => new Raw($views->e($key instanceof Text ? $key->value : $c->get(Translator::class)->get(
+        $views->share('t', static fn (string|Text|Phrase $key, array $values = []): Raw => new Raw($views->e($key instanceof Text ? $key->value : $c->get(Translator::class)->get(
             $key,
             array_map(static fn (mixed $v): mixed => $v instanceof Raw ? $v->plain() : $v, $values), // it is escaped as a whole
         ))));
@@ -320,7 +320,7 @@ final class App
     /** With the site's chrome when it can be drawn, otherwise on its own. */
     private function errorPage(int $status, string $message, ?string $permission = null): Response
     {
-        $data = ['status' => $status, 'message' => $message, 'permission' => $permission];
+        $data = ['status' => $status, 'message' => $this->container->get(Translator::class)->get($message), 'permission' => $permission];
         $views = $this->container->get(Engine::class);
         if ($status < 500) {
             try {
@@ -330,6 +330,6 @@ final class App
             }
         }
 
-        return new Response($views->render('pages/error-bare', $data + ['asset' => $this->router->asset(...), 'e' => $views->e(...)]), $status);
+        return new Response($views->render('pages/error-bare', $data + ['locale' => $this->container->get(Translator::class)->locale(), 'asset' => $this->router->asset(...), 'e' => $views->e(...)]), $status);
     }
 }

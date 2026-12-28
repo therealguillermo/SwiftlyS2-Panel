@@ -44,17 +44,17 @@ final class DashboardController extends Controller
     private function checks(): array
     {
         $check = static fn (string $level, string $title, string $detail = ''): array => compact('level', 'title', 'detail');
-        $checks = [$check('ok', 'PHP ' . PHP_VERSION, 'Minimum 8.3')];
+        $checks = [$check('ok', 'PHP ' . PHP_VERSION, $this->phrase('dashboard.php'))];
         $storage = array_filter(['logs', 'sessions', 'locks', 'cache'], static fn (string $d): bool => !is_writable(SP_ROOT . "/storage/$d"));
         $checks[] = $storage === []
-            ? $check('ok', 'storage/ is writable', 'logs, sessions, locks, cache')
-            : $check('fail', 'storage/ is not writable', 'Make these writable: ' . implode(', ', $storage));
+            ? $check('ok', $this->phrase('dashboard.storage'), 'logs, sessions, locks, cache')
+            : $check('fail', $this->phrase('dashboard.nostorage'), $this->phrase('dashboard.nostorage.note', ['folders' => array_values($storage)]));
         $checks[] = is_dir(SP_ROOT . '/install')
-            ? $check('warn', 'install/ still exists', 'It is locked, but delete it over SFTP: it should not stay online.')
-            : $check('ok', 'install/ is deleted');
+            ? $check('warn', $this->phrase('dashboard.install'), $this->phrase('dashboard.install.note'))
+            : $check('ok', $this->phrase('dashboard.noinstall'));
         $checks[] = str_starts_with($this->c->get(Config::class)->string('app.url'), 'https://')
-            ? $check('ok', 'The panel uses HTTPS')
-            : $check('warn', 'The panel does not use HTTPS', 'Sessions can be read on the way. Set up a certificate, then change app.url in config/config.php.');
+            ? $check('ok', $this->phrase('dashboard.https'))
+            : $check('warn', $this->phrase('dashboard.nohttps'), $this->phrase('dashboard.nohttps.note'));
         $newer = $this->c->get(Releases::class)->newer();
         if ($newer !== null) {
             $checks[] = $check('warn', $this->phrase('update.available', ['version' => $newer->version]), $this->phrase('update.where'));
@@ -64,7 +64,7 @@ final class DashboardController extends Controller
             ? $check('ok', $this->phrase('tasks.ok'), $this->phrase($this->c->get(Scheduler::class)->isExternal() ? 'tasks.cron' : 'tasks.visitors'))
             : $check('warn', $this->phrase('tasks.failed', ['tasks' => implode(', ', $failed)]), $this->phrase('tasks.failed.note'));
         foreach ($this->c->get(ModuleManager::class)->failed() as $id => $reason) {
-            $checks[] = $check('fail', "Module $id is enabled but not running", $reason);
+            $checks[] = $check('fail', $this->phrase('dashboard.stopped', ['id' => $id]), $this->phrase($reason));
         }
 
         return $checks;

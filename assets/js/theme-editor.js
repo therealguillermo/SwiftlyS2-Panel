@@ -18,14 +18,16 @@
   const ink = () => (contrast(read('--sp-accent'), '#10171f') >= contrast(read('--sp-accent'), '#ffffff') ? '#10171f' : '#ffffff');
 
   function report() {
-    const pairs = [['Text on page', '--sp-text', '--sp-bg'], ['Muted on row', '--sp-text-muted', '--sp-surface-row'], ['Faint on row', '--sp-text-faint', '--sp-surface-row'],
-      ['Accent on page', '--sp-accent', '--sp-bg'], ['Ink on accent', null, '--sp-accent'], ['Gold on surface', '--sp-gold', '--sp-surface']];
-    document.querySelector('[data-contrast]').replaceChildren(...pairs.map(([label, front, back]) => {
+    const pairs = [['--sp-text', '--sp-bg'], ['--sp-text-muted', '--sp-surface-row'], ['--sp-text-faint', '--sp-surface-row'],
+      ['--sp-accent', '--sp-bg'], [null, '--sp-accent'], ['--sp-gold', '--sp-surface']];
+    const panel = document.querySelector('[data-contrast]');
+    const labels = JSON.parse(panel.dataset.pairs);
+    panel.replaceChildren(...pairs.map(([front, back], i) => {
       const ratio = contrast(front ? read(front) : ink(), read(back));
-      const [grade, tone] = ratio >= 7 ? ['AAA', 'success'] : ratio >= 4.5 ? ['AA', 'success'] : ratio >= 3 ? ['AA large', 'caution'] : ['Fail', 'danger'];
+      const [grade, tone] = ratio >= 7 ? ['AAA', 'success'] : ratio >= 4.5 ? ['AA', 'success'] : ratio >= 3 ? [form.dataset.large, 'caution'] : [form.dataset.fail, 'danger'];
       const row = document.createElement('div');
       row.className = 'd-flex align-items-center gap-2 py-1';
-      for (const [text, cls] of [[label, 'flex-grow-1 fs-7'], [`${ratio.toFixed(1)}:1`, 'mono fs-8'], [grade, `sp-pill tone-${tone}`]]) {
+      for (const [text, cls] of [[labels[i], 'flex-grow-1 fs-7'], [`${ratio.toFixed(1)}:1`, 'mono fs-8'], [grade, `sp-pill tone-${tone}`]]) {
         row.append(Object.assign(document.createElement('span'), { textContent: text, className: cls }));
       }
       return row;
@@ -38,7 +40,7 @@
     document.querySelectorAll('[data-token]').forEach((el) => { el.value = read(el.dataset.token); });
     document.querySelectorAll('[data-hex]').forEach((el) => { if (el !== document.activeElement) el.value = read(el.dataset.hex); });
     document.querySelectorAll('[data-preset]').forEach((el) => el.classList.toggle('active', el.dataset.preset === preset));
-    document.querySelector('[data-preset-name]').textContent = presets[preset]?.label ?? 'Custom';
+    document.querySelector('[data-preset-name]').textContent = presets[preset]?.label ?? form.dataset.custom;
     form.elements.preset.value = preset;
     form.elements.tokens.value = JSON.stringify(tokens);
     report();
@@ -66,7 +68,7 @@
     try {
       const file = JSON.parse(await e.target.files[0].text());
       set(Object.fromEntries(Object.entries(file.tokens ?? {}).filter(([k, v]) => k in original && HEX.test(v))));
-    } catch { alert('This file is not a theme.'); }
+    } catch { alert(form.dataset.refused); }
     e.target.value = '';
   });
   show();

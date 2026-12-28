@@ -34,7 +34,7 @@ final readonly class RateLimit
         fwrite($file, "$since $count ");
         fclose($file);
         if ($count > $most) {
-            throw new HttpException(429, 'That was a lot at once. Please try again in a few minutes.');
+            throw new HttpException(429, 'error.toomany');
         }
     }
 

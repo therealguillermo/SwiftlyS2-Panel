@@ -27,7 +27,7 @@ final class ShopController extends Controller
         }
         $category = $request->query('category');
         if ($category !== '' && !isset($categories[$category])) {
-            throw HttpException::notFound('There is no such category.');
+            throw HttpException::notFound('shop.nocategory');
         }
 
         return $this->view('shop::index', $this->common() + [
@@ -42,7 +42,7 @@ final class ShopController extends Controller
     {
         $item = $this->c->get(Catalog::class)->item($request->query('id'));
         if ($item === null) {
-            throw HttpException::notFound('There is no such item.');
+            throw HttpException::notFound('shop.noitem');
         }
         $common = $this->common();
         $steamId = $common['steamId'];

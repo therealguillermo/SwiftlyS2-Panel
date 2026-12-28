@@ -10,6 +10,7 @@ use App\Core\Support\Time;
 use InvalidArgumentException;
 use Modules\Admins\{AdminAccess, Penalties, Punishment, Punishments, Sessions};
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\Texts;
 
 final class AdminsTest extends PluginTestCase
 {
@@ -225,7 +226,7 @@ final class AdminsTest extends PluginTestCase
                 $this->penalties($settings)->give('ban', self::PLAYER, 0, 'Aimbot 🎯', null, $boss, true);
                 self::fail('The column cannot hold it');
             } catch (InvalidArgumentException $e) {
-                self::assertStringContainsString('without emoji', $e->getMessage());
+                self::assertStringContainsString('without emoji', Texts::of($e));
             }
             $db->execute('ALTER TABLE bans MODIFY AdminName VARCHAR(255) CHARACTER SET utf8mb4 NOT NULL, MODIFY Reason VARCHAR(255) CHARACTER SET utf8mb4 NOT NULL');
             $db->insert('VersionInfo', ['Version' => 20270219000000]);
@@ -259,7 +260,7 @@ final class AdminsTest extends PluginTestCase
                 $penalties->give('ban', $target, 0, 'x', $server, $mod, false);
                 self::fail('Immunity did not stop it');
             } catch (InvalidArgumentException $e) {
-                self::assertStringStartsWith('Boss is an admin', $e->getMessage());
+                self::assertStringStartsWith('Boss is an admin', Texts::of($e));
             }
         }
         foreach ([['nonsense', 'x', 'awp'], [self::PLAYER, ' ', 'awp'], [self::PLAYER, 'x', 'gone']] as [$target, $reason, $server]) {

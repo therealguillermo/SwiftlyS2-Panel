@@ -67,14 +67,16 @@ final class Module implements ModuleInterface
     {
         $settings = $h->settings();
         $ladders = new Ladders($settings);
-        array_map($h->warn(...), $ladders->problems());
+        foreach ($ladders->problems() as $problem) {
+            $h->warn($problem);
+        }
         foreach (array_diff_key($ladders->all(), [Ladders::MAIN => true]) as $ladder) {
             foreach (['ranks_players', 'ranks_players_history'] as $table) {
                 $name = $ladder->table($table);
                 // Only a warning: the main ladder works without this one.
                 (new SchemaProbe())->table($settings->connectionNamed($ladder->connection), $name, ['steam_id', 'points', 'playtime', 'period']) === ProbeResult::Ready
-                    ? $h->ok("Table $name of $ladder->name has what the module reads.")
-                    : $h->warn("Table $name of $ladder->name could not be read, so that ladder will not open.");
+                    ? $h->ok('ranks.health.table', ['table' => $name, 'ladder' => $ladder->name])
+                    : $h->warn('ranks.health.notable', ['table' => $name, 'ladder' => $ladder->name]);
             }
         }
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Vipcore;
 
 use App\Core\Db\Connection;
+use App\Core\I18n\Refusal;
 use App\Core\Module\ModuleSettings;
 use App\Core\Support\{SteamId, Time};
 use InvalidArgumentException;
@@ -121,10 +122,10 @@ final class Grants
         $known = $this->groups->all();
         $group = $known[Groups::fold(trim($group))]['name'] ?? trim($group);
         if ($group === '' || mb_strlen($group) > 64 || ($known !== [] && !isset($known[Groups::fold($group)]))) {
-            throw new InvalidArgumentException('There is no such VIP group.');
+            throw new Refusal('vipcore.no.group');
         }
         if ($server !== 0 && !isset($this->servers()[$server])) {
-            throw new InvalidArgumentException('Choose where it applies.');
+            throw new Refusal('vipcore.no.where');
         }
 
         return $this->db()->transaction(function (Connection $db) use ($steamId, $name, $group, $server, $seconds): Grant {
@@ -136,7 +137,7 @@ final class Grants
             $now = self::now();
             $expires = (int) ($held['expires'] ?? 0);
             if ($held !== null && $expires === 0 && $seconds !== 0) {
-                throw new InvalidArgumentException("They have $held[group] for good. Remove it first to give it for a time.");
+                throw new Refusal('vipcore.no.forever', ['group' => (string) $held['group']]);
             }
             $isRunning = $held !== null && ($expires === 0 || $expires > $now);
             $row = [

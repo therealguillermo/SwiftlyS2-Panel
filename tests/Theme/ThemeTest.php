@@ -25,8 +25,8 @@ final class ThemeTest extends TestCase
     public function testDefaultsComeFromPanelCss(): void
     {
         $defaults = Tokens::defaults((string) file_get_contents(SP_ROOT . '/assets/css/panel.css'));
-        foreach (array_merge(...array_values(Tokens::editable())) as $token => $label) {
-            self::assertMatchesRegularExpression('/^#[0-9a-f]{6}$/', $defaults[$token] ?? '', "$token ($label)");
+        foreach (array_keys(array_merge(...array_values(Tokens::editable()))) as $token) {
+            self::assertMatchesRegularExpression('/^#[0-9a-f]{6}$/', $defaults[$token] ?? '', $token);
         }
     }
 

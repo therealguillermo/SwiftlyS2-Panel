@@ -10,15 +10,18 @@ defined('SP_ROOT') || exit;
 final class Combos
 {
     private const array SHIPPED = [
-        'noscope_hs' => 'No-scope headshot', 'wallbang_hs' => 'Wallbang headshot', 'knife_hs' => 'Knife headshot', 'airborne_sniper' => 'Airborne sniper kill',
-        'blind_nade' => 'Blind grenade kill', 'nade_double' => 'Grenade double kill', 'long_noscope' => 'Long-range no-scope',
+        'noscope_hs', 'wallbang_hs', 'knife_hs', 'airborne_sniper',
+        'blind_nade', 'nade_double', 'long_noscope',
     ];
 
-    /** @param mixed $own key => name, as the owner wrote them */
+    /**
+     * @param mixed $own key => name, as the owner wrote them
+     * @return string that name, or a translation key
+     */
     public static function name(string $key, mixed $own): string
     {
         $name = is_array($own) ? $own[$key] ?? null : null;
 
-        return is_string($name) && trim($name) !== '' ? $name : self::SHIPPED[$key] ?? ucfirst(str_replace('_', ' ', $key));
+        return is_string($name) && trim($name) !== '' ? $name : (in_array($key, self::SHIPPED, true) ? "ranks.combo.$key" : ucfirst(str_replace('_', ' ', $key)));
     }
 }

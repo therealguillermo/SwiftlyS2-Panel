@@ -38,16 +38,16 @@ final class Module implements ModuleInterface
     {
         [$servers, $wrong] = EmptyServers::read($h->settings()->get('servers'));
         if ($wrong !== []) {
-            $h->warn('Not an address with a port, such as "203.0.113.5:27015": ' . implode(', ', $wrong) . '. Until that is corrected, players count as playing.');
+            $h->warn('online.health.wrong', ['addresses' => array_values($wrong)]);
         }
         if ($servers === []) {
-            $h->warn('List every game server in the settings. Until then this module does nothing.');
+            $h->warn('online.health.none');
 
             return;
         }
         $silent = array_diff($servers, array_keys((new A2S())->info($servers)));
         $silent === []
-            ? $h->ok(count($servers) . ' servers answer.')
-            : $h->warn('No answer from ' . implode(', ', $silent) . '. The server may be down, or the web host may block outgoing UDP. Until all answer, players count as playing.');
+            ? $h->ok('online.health.ok', ['count' => count($servers)])
+            : $h->warn('online.health.silent', ['addresses' => array_values($silent)]);
     }
 }

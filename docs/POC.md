@@ -159,7 +159,7 @@ Browser ──HTTPS──► Web host (PHP 8.3+)                              Ga
 | `Support\Time`, `Duration` | Unit-explicit conversions and the plugins' own formatters (§8) |
 | `Support\SteamId` | SteamID64 ⇄ `STEAM_0:X:Y` ⇄ `[U:1:Z]`, 64-bit safe |
 | `Query\A2S` | A2S_INFO / A2S_PLAYER over UDP with the challenge handshake |
-| `I18n\Translator` | JSON catalogues per module, fallback chain |
+| `I18n\Translator` | JSON catalogues per module, fallback chain; `Phrase` is a text to translate when shown, `Refusal` an exception that carries one |
 | `Cron\Scheduler` | Pseudo-cron and the cron URL |
 | `Audit` | Writes `sp_audit_log` for every write the panel makes anywhere |
 
@@ -192,7 +192,7 @@ swiftlys2-panel/                      ← upload the contents into public_html/ 
 │   │   ├── Theme/       Tokens.php Compiler.php Presets.php
 │   │   ├── Support/     Cache.php Http.php Time.php Duration.php SteamId.php Csrf.php RateLimit.php Jsonc.php Ip.php
 │   │   ├── Query/       A2S.php
-│   │   ├── I18n/        Translator.php
+│   │   ├── I18n/        Translator.php, Phrase.php, Refusal.php
 │   │   ├── Steam/       SteamProfiles.php
 │   │   ├── Update/      Releases.php Updater.php
 │   │   └── Schedule/    Scheduler.php Task.php
@@ -1191,6 +1191,12 @@ their own under **My account**, once there is more than one. Wording follows the
 present and a built-in formatter otherwise. Only English ships for now; other
 languages are written and confirmed by native speakers.
 
+This covers messages after an action, error pages, the installer, the permission names and the texts in `module.json` too. Messages are
+made as `I18n\Phrase`, a key with its values, and translated when shown. A module may give plain words instead of a key; they
+are then the same in every language ([MODULES.md](MODULES.md#texts)). Always English: logs and `cron.php`, errors in a `module.json` or in code (for
+developers), and the messages of `bootstrap.php`, which come before a language is known. Names that Valve, the plugins or the owner
+give stay as they are.
+
 To add a language, copy `app/lang/en.json` to `app/lang/<code>.json`, translate the values, keep the `{placeholders}`, and set `lang.name` to the language's own name. It
 then appears under **Admin → Settings**.
 
@@ -1276,7 +1282,7 @@ Planned above and **not built yet**:
 | Pages (§4, §12.1) | htmx and `/api/…` | Pages load whole; the skin changer gets JSON from its own addresses |
 | Install and update (§16) | `config.php` above the document root, `web.config`, `robots.txt`, the Steam key in the installer | Migrations do run by themselves, one request at a time; the key is under **Admin → Settings** |
 | Shop (§8.6) | Item pictures from the item catalog, by `ImageKey` | Staff upload pictures; the rest show their colour or icon |
-| Translations (§17) | Every language but English, which native speakers write and confirm. Most short messages after an action, error pages, validation errors, and the labels in `module.json` are still written in the code, not in `lang/`, so they are English in every language | The rest of every page is in `app/lang/`, and a test says what a language lacks |
+| Translations (§17) | Every language but English, which native speakers write and confirm. | Every text is in `app/lang/en.json`. Tests check that what the code and `module.json` ask for is there, and say what a language lacks |
 | Quality (§18) | PHP-CS-Fixer, Playwright tests | PHPUnit and PHPStan run on GitHub for every pull request, and by hand |
 
 The files follow §5, with fewer of them: a module's classes lie directly in `src/`, and what §5 splits

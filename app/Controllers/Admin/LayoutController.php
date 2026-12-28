@@ -69,6 +69,6 @@ final class LayoutController extends Controller
         ]);
         $this->audit($request, 'panel.layout.update', 'layout', 'site', ['before' => $before, 'after' => $layout->get()]);
 
-        return $this->to('admin.layout', flash: 'Layout saved. Every visitor gets it now.');
+        return $this->to('admin.layout', flash: 'layout.saved');
     }
 }

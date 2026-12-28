@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Admins;
 
 use App\Core\Db\Connection;
+use App\Core\I18n\Refusal;
 use App\Core\Module\ModuleSettings;
 use App\Core\Support\{Ip, SteamId, Time};
 use InvalidArgumentException;
@@ -41,14 +42,14 @@ final readonly class Penalties
     {
         $reason = trim($reason);
         if ($reason === '' || mb_strlen($reason) > 255) {
-            throw new InvalidArgumentException('Give a reason of up to 255 characters.');
+            throw new Refusal('admins.no.reason');
         }
         $text = new TextColumns($this->db());
         if (!$text->canHold($reason)) {
-            throw new InvalidArgumentException('Give the reason without emoji: this version of Admins cannot store them.');
+            throw new Refusal('admins.no.emoji');
         }
         if ($server !== null && !isset($this->punishments->servers()[$server])) {
-            throw new InvalidArgumentException('Choose where it applies.');
+            throw new Refusal('admins.no.where');
         }
         [$steamId, $name, $ip, $type] = $this->subject($kind, $target, $server, $isAbove ? null : $issuer['id']);
         $now = Time::nowMs();
@@ -71,7 +72,7 @@ final readonly class Penalties
             if ($kind === 'ban') {
                 $db->insert('bans', $row + ['BanType' => $type, 'GlobalBan' => $server === null]);
             } else {
-                foreach (self::SANCTIONS[$kind] ?? throw new InvalidArgumentException('There is no such punishment.') as $sanction) {
+                foreach (self::SANCTIONS[$kind] ?? throw new Refusal('admins.no.punishment') as $sanction) {
                     $db->insert('sanctions', $row + ['SanctionType' => $type, 'SanctionKind' => $sanction, 'GlobalSanction' => $server === null]);
                 }
             }
@@ -79,7 +80,7 @@ final readonly class Penalties
             return $db->lastInsertId();
         });
 
-        return $this->punishments->find($list, $id) ?? throw new InvalidArgumentException('It was stored, but cannot be read back.');
+        return $this->punishments->find($list, $id) ?? throw new Refusal('admins.no.readback');
     }
 
     /** Ends it now and marks it lifted. False when it had ended by itself or by someone else. */
@@ -127,7 +128,7 @@ final readonly class Penalties
     {
         $ip = Ip::parse($target);
         if ($ip === null) {
-            $steamId = SteamId::parse($target) ?? throw new InvalidArgumentException('Enter a SteamID or an IP address.');
+            $steamId = SteamId::parse($target) ?? throw new Refusal('admins.no.target');
             $this->mustReach($issuer, $steamId, $server);
 
             return [$steamId, $this->sessions->names([$steamId])[$steamId] ?? 'Unknown', $this->sessions->address($steamId), self::BY_STEAMID];
@@ -147,7 +148,7 @@ final readonly class Penalties
     private function mustReach(?string $issuer, string $steamId, ?string $server): void
     {
         if ($issuer !== null && !$this->access->canTarget($issuer, $steamId, $server)) {
-            throw new InvalidArgumentException(($this->access->admins()[$steamId]['name'] ?? $steamId) . ' is an admin with too high an immunity.');
+            throw new Refusal('admins.no.reach', ['name' => $this->access->admins()[$steamId]['name'] ?? $steamId]);
         }
     }
 

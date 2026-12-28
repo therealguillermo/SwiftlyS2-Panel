@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Ranks;
 
+use App\Core\I18n\Refusal;
 use App\Core\Support\Jsonc;
 use InvalidArgumentException;
 
@@ -28,7 +29,7 @@ final readonly class Prestige
         foreach (is_array($given) ? $given : [] as $l) {
             [$level, $points] = [Jsonc::at($l, 'Level'), Jsonc::at($l, 'MinimumPoints')];
             if (!is_int($level) || !is_int($points)) {
-                throw new InvalidArgumentException('Every prestige level needs a whole "Level" and "MinimumPoints".');
+                throw new Refusal('ranks.no.level');
             }
             $levels[] = ['level' => $level, 'points' => $points];
         }

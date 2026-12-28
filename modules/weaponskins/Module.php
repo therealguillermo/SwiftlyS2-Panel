@@ -57,11 +57,13 @@ final class Module implements ModuleInterface
     public function health(Health $h): void
     {
         $permissions = ItemPermissions::of($h->settings());
-        array_map($h->warn(...), $permissions->problems);
-        if ($permissions->problems === []) {
-            $h->ok('The item permissions are understood.');
+        foreach ($permissions->problems as $problem) {
+            $h->warn($problem);
         }
-        (new Catalog(self::CATALOG))->isReady() ? $h->ok('The item catalog is there.') : $h->warn('There is no item catalog yet. Download it under Admin -> Skins once the module is on.');
+        if ($permissions->problems === []) {
+            $h->ok('weaponskins.health.permissions');
+        }
+        (new Catalog(self::CATALOG))->isReady() ? $h->ok('weaponskins.health.catalog') : $h->warn('weaponskins.health.nocatalog');
     }
 
     private function showcase(): Raw

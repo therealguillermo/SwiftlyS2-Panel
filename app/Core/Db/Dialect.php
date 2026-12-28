@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Db;
 
+use App\Core\I18n\Refusal;
 use InvalidArgumentException;
 
 defined('SP_ROOT') || exit;
@@ -22,7 +23,7 @@ enum Dialect: string
             'mysql', 'mariadb' => self::MySql,
             'postgresql', 'postgres', 'pgsql' => self::PostgreSql,
             'sqlite', 'sqlite3' => self::Sqlite,
-            default => throw new InvalidArgumentException("The database driver \"$driver\" is not supported."),
+            default => throw new Refusal('install.no.driver', ['driver' => $driver]),
         };
     }
 

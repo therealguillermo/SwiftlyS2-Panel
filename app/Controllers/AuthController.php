@@ -39,19 +39,19 @@ final class AuthController extends Controller
         $to = $session->pull('openid_to');
         $remember = $session->pull('openid_remember') === true;
         if (!is_string($nonce) || !hash_equals($nonce, $request->query('nonce'))) {
-            throw new HttpException(400, 'This sign-in was started in another browser or has already been used. Please try again.');
+            throw new HttpException(400, 'auth.used');
         }
         try {
             $steamId = $this->c->get(SteamOpenId::class)->verify($request->query, $this->callbackUrl($nonce));
         } catch (RuntimeException $e) {
             $this->c->get(Log::class)->error('sign-in', $e);
-            throw new HttpException(502, 'Steam did not answer. Please try again in a moment.');
+            throw new HttpException(502, 'auth.noanswer');
         }
         if ($steamId === null) {
-            throw new HttpException(400, 'Steam did not confirm this sign-in.');
+            throw new HttpException(400, 'auth.unconfirmed');
         }
         if (!$this->c->get(Authenticator::class)->signIn($steamId, $request->ip(), $remember ? $request->header('User-Agent') : null)) {
-            throw new HttpException(403, 'This account is locked out of the panel.');
+            throw new HttpException(403, 'auth.locked');
         }
         try {
             $profiles = $this->c->get(SteamProfiles::class);
@@ -74,7 +74,7 @@ final class AuthController extends Controller
     {
         $url = parse_url($this->c->get(Config::class)->string('app.url'));
         if (!is_array($url) || !isset($url['scheme'], $url['host'])) {
-            throw new HttpException(500, 'app.url in config/config.php must be the panel\'s address.');
+            throw new HttpException(500, 'auth.address');
         }
 
         return "{$url['scheme']}://{$url['host']}" . (isset($url['port']) ? ":{$url['port']}" : '');

@@ -6,6 +6,7 @@ namespace App\Core;
 
 use App\Core\Access\Roles;
 use App\Core\Db\{Connection, ConnectionInfo, DbException, Dialect, Migrator, PanelTables};
+use App\Core\I18n\{Phrase, Refusal};
 use App\Core\Module\Hooks;
 use App\Core\Support\{Jsonc, Log, SteamId};
 use InvalidArgumentException;
@@ -25,19 +26,19 @@ final readonly class Installer
         return is_file($this->configFile);
     }
 
-    /** @return list<array{ok: bool, required: bool, what: string}> */
+    /** @return list<array{ok: bool, required: bool, what: Phrase}> */
     public function requirements(): array
     {
-        $list = [['ok' => version_compare(PHP_VERSION, '8.3.0', '>='), 'required' => true, 'what' => 'PHP 8.3 or later (this is ' . PHP_VERSION . ')']];
+        $list = [['ok' => version_compare(PHP_VERSION, '8.3.0', '>='), 'required' => true, 'what' => new Phrase('install.php', ['version' => PHP_VERSION])]];
         foreach (['pdo', 'mbstring', 'json', 'openssl', 'session'] as $extension) {
-            $list[] = ['ok' => extension_loaded($extension), 'required' => true, 'what' => "PHP extension $extension"];
+            $list[] = ['ok' => extension_loaded($extension), 'required' => true, 'what' => new Phrase('install.extension', ['name' => $extension])];
         }
         $drivers = array_filter(['pdo_mysql', 'pdo_pgsql', 'pdo_sqlite'], extension_loaded(...));
-        $list[] = ['ok' => $drivers !== [], 'required' => true, 'what' => 'A database driver: pdo_mysql, pdo_pgsql or pdo_sqlite'];
-        $list[] = ['ok' => extension_loaded('curl') || (bool) ini_get('allow_url_fopen'), 'required' => true, 'what' => 'PHP extension curl, or allow_url_fopen, to reach Steam'];
-        $list[] = ['ok' => is_writable(dirname($this->configFile)), 'required' => true, 'what' => 'config/ is writable'];
-        $list[] = ['ok' => is_writable(dirname($this->lockFile)), 'required' => true, 'what' => 'storage/ is writable'];
-        $list[] = ['ok' => extension_loaded('intl'), 'required' => false, 'what' => 'PHP extension intl (optional: localised dates)'];
+        $list[] = ['ok' => $drivers !== [], 'required' => true, 'what' => new Phrase('install.driver')];
+        $list[] = ['ok' => extension_loaded('curl') || (bool) ini_get('allow_url_fopen'), 'required' => true, 'what' => new Phrase('install.curl')];
+        $list[] = ['ok' => is_writable(dirname($this->configFile)), 'required' => true, 'what' => new Phrase('install.writable', ['folder' => 'config/'])];
+        $list[] = ['ok' => is_writable(dirname($this->lockFile)), 'required' => true, 'what' => new Phrase('install.writable', ['folder' => 'storage/'])];
+        $list[] = ['ok' => extension_loaded('intl'), 'required' => false, 'what' => new Phrase('install.intl')];
 
         return $list;
     }
@@ -49,17 +50,17 @@ final readonly class Installer
     public function install(array $form): void
     {
         if ($this->isInstalled()) {
-            throw new InvalidArgumentException('The panel is already installed.');
+            throw new Refusal('install.no.twice');
         }
         $community = trim($form['community']);
         if ($community === '' || mb_strlen($community) > 48) {
-            throw new InvalidArgumentException('Give the community a name of at most 48 characters.');
+            throw new Refusal('settings.no.community');
         }
         $url = rtrim(trim($form['url']), '/');
         if (!filter_var($url, FILTER_VALIDATE_URL) || !preg_match('#^https?://[^/?\#@]+(/[^?\#]*)?$#D', $url)) {
-            throw new InvalidArgumentException('The panel address must look like https://panel.example.com.');
+            throw new Refusal('install.no.url');
         }
-        $owner = SteamId::parse($form['owner']) ?? throw new InvalidArgumentException('The owner must be a SteamID, such as 76561198000000001.');
+        $owner = SteamId::parse($form['owner']) ?? throw new Refusal('install.no.owner');
 
         [$default, $connections] = $this->pluginConnections($form['plugins']);
         $connections = ['panel' => trim($form['database'])] + $connections;
@@ -91,10 +92,10 @@ final readonly class Installer
         $data = Jsonc::decode($jsonc);
         $connections = $data['connections'] ?? null;
         if (!is_array($connections) || $connections === []) {
-            throw new InvalidArgumentException('database.jsonc has no "connections".');
+            throw new Refusal('install.no.connections');
         }
         if (isset($connections['panel'])) {
-            throw new InvalidArgumentException('"panel" is the panel\'s own connection. Rename that one in the text you pasted.');
+            throw new Refusal('install.no.panel');
         }
         $default = $data['default_connection'] ?? '';
 
@@ -104,22 +105,22 @@ final readonly class Installer
     private function open(string $name, mixed $value): Connection
     {
         if (!is_string($value) && !is_array($value)) {
-            throw new InvalidArgumentException("The connection \"$name\" is neither text nor an object.");
+            throw new Refusal('install.no.shape', ['name' => $name]);
         }
         try {
             $info = ConnectionInfo::parse($value);
         } catch (InvalidArgumentException $e) {
-            throw new InvalidArgumentException("Connection \"$name\": {$e->getMessage()}");
+            throw new Refusal('install.no.connection', ['name' => $name, 'why' => Phrase::of($e)]);
         }
         if ($info->dialect === Dialect::Sqlite && $name !== 'panel') {
-            throw new InvalidArgumentException("The connection \"$name\" is SQLite, a file on the game server that a website cannot reach. The plugins must use MySQL, MariaDB or PostgreSQL.");
+            throw new Refusal('install.no.sqlite', ['name' => $name]);
         }
         $connection = new Connection($name, $info);
         try {
             $connection->value('SELECT 1');
         } catch (DbException $e) {
             $this->log->error('installer', $e);
-            throw new InvalidArgumentException("The connection \"$name\" does not open. Check the host, name, user and password, and that the database lets this web host in. The database's own answer is in storage/logs.");
+            throw new Refusal('install.no.answer', ['name' => $name]);
         }
 
         return $connection;

@@ -25,12 +25,12 @@ final class PlayerController extends Controller
 
     public function show(Request $request, string $value): Response
     {
-        $steamId = SteamId::parse($value) ?? throw HttpException::notFound('That is not a SteamID.');
+        $steamId = SteamId::parse($value) ?? throw HttpException::notFound('error.notsteam');
         if ($steamId !== $value) {
             return Response::redirect($this->c->get(Router::class)->url('player', ['steamid' => $steamId]));
         }
         if ($this->isPrivate($steamId) && $this->user()->steamId !== $steamId && !$this->user()->isStaff()) {
-            throw new HttpException(403, 'This player keeps their page private.');
+            throw new HttpException(403, 'player.private');
         }
         $hooks = $this->c->get(Hooks::class);
         $chrome = $this->c->get(Chrome::class);

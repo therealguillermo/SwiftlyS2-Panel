@@ -41,9 +41,9 @@ final class SettingsController extends Controller
     {
         $new = ['community' => trim($request->post('community')), 'time_zone' => $request->post('time_zone'), 'locale' => $request->post('locale')];
         $wrong = match (true) {
-            $new['community'] === '' || mb_strlen($new['community']) > 48 => 'Give the community a name of at most 48 characters.',
-            !in_array($new['time_zone'], DateTimeZone::listIdentifiers(), true) => 'There is no such time zone.',
-            !isset($this->c->get(Translator::class)->available()[$new['locale']]) => 'There is no such language.',
+            $new['community'] === '' || mb_strlen($new['community']) > 48 => 'settings.no.community',
+            !in_array($new['time_zone'], DateTimeZone::listIdentifiers(), true) => 'settings.no.timezone',
+            !isset($this->c->get(Translator::class)->available()[$new['locale']]) => 'account.nolanguage',
             default => null,
         };
         if ($wrong !== null) {
@@ -69,6 +69,6 @@ final class SettingsController extends Controller
         }
         $this->audit($request, 'panel.settings.update', 'settings', 'core', ['before' => $before, 'after' => $new]);
 
-        return $this->to('admin.settings', flash: 'Settings saved.');
+        return $this->to('admin.settings', flash: 'settings.saved');
     }
 }

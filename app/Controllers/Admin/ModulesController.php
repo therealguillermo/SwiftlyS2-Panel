@@ -7,6 +7,7 @@ namespace App\Controllers\Admin;
 use App\Controllers\Controller;
 use App\Core\Db\ConnectionManager;
 use App\Core\Http\{HttpException, Request, Response};
+use App\Core\I18n\Phrase;
 use App\Core\Module\{Health, Manifest, ModuleManager, ModuleSettings};
 use App\Core\Settings;
 
@@ -33,17 +34,18 @@ final class ModulesController extends Controller
     public function toggle(Request $request, string $id): Response
     {
         $manifest = $this->manifest($id);
+        $name = new Phrase($manifest->name);
         $on = $request->post('enabled') === '1';
         $refused = $on ? $this->manager()->enable($id) : $this->manager()->disable($id);
         if ($refused !== null) {
-            return $this->to('admin.modules', flash: "$manifest->name: $refused", tone: 'danger');
+            return $this->to('admin.modules', flash: new Phrase('modules.refused', ['name' => $name, 'why' => $refused]), tone: 'danger');
         }
         $this->audit($request, $on ? 'panel.module.enable' : 'panel.module.disable', 'module', $id, ['version' => $manifest->version]);
 
-        return $this->to('admin.modules', flash: $manifest->name . ($on ? ' is enabled.' : ' is disabled. Its data and settings stay.'));
+        return $this->to('admin.modules', flash: new Phrase($on ? 'modules.enabled' : 'modules.disabled', ['name' => $name]));
     }
 
-    /** @param array<string, string> $errors */
+    /** @param array<string, Phrase> $errors */
     public function settings(string $id, array $errors = []): Response
     {
         $manifest = $this->manifest($id);
@@ -81,12 +83,12 @@ final class ModulesController extends Controller
         }
         $this->audit($request, 'panel.module.settings', 'module', $id, ['before' => $before, 'after' => $sent]);
 
-        return $this->to('admin.modules', flash: "$manifest->name: settings saved.");
+        return $this->to('admin.modules', flash: new Phrase('modules.saved', ['name' => new Phrase($manifest->name)]));
     }
 
     private function manifest(string $id): Manifest
     {
-        return $this->manager()->all()[$id] ?? throw HttpException::notFound('There is no such module.');
+        return $this->manager()->all()[$id] ?? throw HttpException::notFound('modules.gone');
     }
 
     private function manager(): ModuleManager

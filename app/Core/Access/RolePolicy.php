@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Access;
 
 use App\Core\Auth\User;
+use App\Core\I18n\Phrase;
 
 defined('SP_ROOT') || exit;
 
@@ -26,15 +27,15 @@ final class RolePolicy
      * @param list<string> $panel panel permissions the role would have
      * @param list<string> $game game permissions the role would have
      * @param list<array{source: string, value: string}> $links its rules for automatic membership
-     * @return ?string why it is refused
+     * @return ?Phrase why it is refused
      */
-    public static function refusal(User $user, ?Role $role, int $weight, array $panel, array $game, array $links): ?string
+    public static function refusal(User $user, ?Role $role, int $weight, array $panel, array $game, array $links): ?Phrase
     {
         if ($user->can('*')) {
             return null;
         }
         if (!self::canEdit($user, $role) || $weight >= $user->weight()) {
-            return 'You can only change roles below your own.';
+            return new Phrase('roles.no.weight');
         }
         $sameMembers = $role !== null && self::sorted($role->links) === self::sorted($links);
         $given = [
@@ -45,7 +46,7 @@ final class RolePolicy
             foreach ($permissions as $permission) {
                 // 'panel.*' is held only by someone with panel.* or *, not by the holder of one key below it.
                 if (!Permissions::any($held, $permission)) {
-                    return "You cannot give a permission you do not have: $permission.";
+                    return new Phrase('roles.no.give', ['permission' => $permission]);
                 }
             }
         }
@@ -105,9 +106,9 @@ final class RolePolicy
      *
      * @param array<Role> $roles all of them
      * @param array<string, array<string>> $given role source => the values that would be given
-     * @return ?string why it is refused
+     * @return ?Phrase why it is refused
      */
-    public static function rulesRefusal(User $user, array $roles, array $given): ?string
+    public static function rulesRefusal(User $user, array $roles, array $given): ?Phrase
     {
         if ($user->can('*')) {
             return null;
@@ -117,7 +118,7 @@ final class RolePolicy
             foreach ($role->links as $link) {
                 $values = array_map(mb_strtolower(...), $given[$link['source']] ?? []);
                 if ($role->weight >= $user->weight() && !in_array($role->id, $mine, true) && in_array(mb_strtolower($link['value']), $values, true)) {
-                    return "That would give the website role $role->name, which is not below your own.";
+                    return new Phrase('roles.no.follows', ['role' => $role->name]);
                 }
             }
         }

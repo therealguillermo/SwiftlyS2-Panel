@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Ranks;
 
+use App\Core\I18n\Phrase;
 use App\Core\Module\ModuleSettings;
 use InvalidArgumentException;
 
@@ -14,7 +15,7 @@ final class Ladders
 {
     public const string MAIN = 'main';
 
-    /** @var list<string> */
+    /** @var list<Phrase> */
     private array $problems = [];
 
     public readonly Prestige $prestige;
@@ -34,13 +35,13 @@ final class Ladders
             $settings->string('tablePrefix'),
             $settings->string('tableSuffix'),
             $settings->int('startPoints'),
-            $this->tiers($settings->get('tiers'), Tiers::premier(), 'The rank ladder'),
+            $this->tiers($settings->get('tiers'), Tiers::premier(), $settings->string('name')),
         )];
         $more = $settings->get('ladders');
         foreach (is_array($more) ? array_values($more) : [] as $i => $l) {
             $ladder = is_array($l) ? $this->read($l) : null;
             if ($ladder === null || isset($ladders[$ladder->id])) {
-                $this->problems[] = 'Further ladder ' . ($i + 1) . ' is left out: it needs an "id" of its own in lowercase letters and digits, a "name", and affixes of letters, digits and underscores.';
+                $this->problems[] = new Phrase('ranks.health.ladder', ['n' => $i + 1]);
             } else {
                 $ladders[$ladder->id] = $ladder;
             }
@@ -50,7 +51,7 @@ final class Ladders
         try {
             $prestige = Prestige::fromConfig(is_array($levels) ? $levels : []);
         } catch (InvalidArgumentException $e) {
-            $this->problems[] = "Prestige is not shown: {$e->getMessage()}";
+            $this->problems[] = new Phrase('ranks.health.prestige', ['why' => Phrase::of($e)]);
             $prestige = Prestige::fromConfig([]);
         }
         $this->prestige = $prestige;
@@ -62,7 +63,7 @@ final class Ladders
         return $this->ladders;
     }
 
-    /** @return list<string> */
+    /** @return list<Phrase> */
     public function problems(): array
     {
         return $this->problems;
@@ -92,12 +93,12 @@ final class Ladders
             $prefix,
             $suffix,
             (int) $text('startPoints', $isElo ? '1000' : '0'),
-            $this->tiers($l['tiers'] ?? [], $isElo ? Tiers::elo() : Tiers::premier(), "The rank ladder of $name"),
+            $this->tiers($l['tiers'] ?? [], $isElo ? Tiers::elo() : Tiers::premier(), $name),
             $isElo,
         );
     }
 
-    private function tiers(mixed $config, Tiers $shipped, string $what): Tiers
+    private function tiers(mixed $config, Tiers $shipped, string $name): Tiers
     {
         if (!is_array($config) || $config === []) {
             return $shipped;
@@ -105,7 +106,7 @@ final class Ladders
         try {
             return Tiers::fromConfig($config);
         } catch (InvalidArgumentException $e) {
-            $this->problems[] = "$what is not used, the shipped one is: {$e->getMessage()}";
+            $this->problems[] = new Phrase('ranks.health.tiers', ['ladder' => $name, 'why' => Phrase::of($e)]);
 
             return $shipped;
         }

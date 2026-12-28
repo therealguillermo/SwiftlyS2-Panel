@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\View;
 
+use App\Core\Module\Manifest;
 use PHPUnit\Framework\TestCase;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use RegexIterator;
 
 final class TranslationsTest extends TestCase
 {
@@ -35,6 +39,42 @@ final class TranslationsTest extends TestCase
             $missing = [...$missing, ...array_diff($m[1], array_keys($core + $module))];
         }
         self::assertSame([], $missing);
+    }
+
+    public function testWhatTheCodeSaysIsInTheLanguageFile(): void
+    {
+        $core = $this->texts(SP_ROOT . '/app/lang/en.json');
+        $wrong = [];
+        foreach (new RegexIterator(new RecursiveIteratorIterator(new RecursiveDirectoryIterator(SP_ROOT)), '#^' . preg_quote(SP_ROOT, '#') . '/(?:app|modules|install|docs/examples)/(?!.*/views/).*\.php$#') as $file => $_) {
+            $texts = $core + (preg_match('#^(.*/docs/examples/[a-z0-9]+)/#', $file, $m) ? $this->texts("$m[1]/lang/en.json") : []);
+            // Where a message starts; up to the next comma or bracket it is a text, or a choice between two.
+            preg_match_all('/(?:new (?:Phrase|Refusal|UploadException|UpdateException)\(|notFound\(|HttpException\(\d+, |->phrase\(|->(?:ok|warn|fail)\(|flash: )([^,()]*)/', (string) file_get_contents($file), $starts);
+            foreach ($starts[1] as $start) {
+                preg_match_all('/([?:=]=+ |\[)?\'([^\']*)\'|"([^"]*)"/', $start, $said, PREG_SET_ORDER);
+                foreach ($said as $s) {
+                    $text = $s[3] ?? $s[2];
+                    if (($s[1] ?? '') === '' && !str_contains($text, '$') && !isset($texts[$text])) {
+                        $wrong[] = "$file: $text";
+                    }
+                }
+            }
+        }
+        self::assertSame([], $wrong);
+    }
+
+    public function testEveryModuleDescribesItselfInTheLanguageFile(): void
+    {
+        $core = $this->texts(SP_ROOT . '/app/lang/en.json');
+        foreach (glob(SP_ROOT . '/{modules,docs/examples}/*', GLOB_BRACE | GLOB_ONLYDIR) ?: [] as $folder) {
+            $m = Manifest::read($folder);
+            $texts = $core + (is_file("$folder/lang/en.json") ? $this->texts("$folder/lang/en.json") : []);
+            $said = [$m->name, $m->description, ...array_values($m->permissions), ...array_column($m->connections, 'label'), ...array_column($m->nav, 'label'), ...array_filter(array_column($m->settings, 'help'))];
+            foreach ($m->settings as $setting) {
+                // The name that a setting has in the plugin's config is the same in every language.
+                preg_match('/^[A-Z][A-Za-z]+(\.[A-Z][A-Za-z]+)*$/D', $setting['label']) === 1 || $said[] = $setting['label'];
+            }
+            self::assertSame([], array_values(array_diff($said, array_keys($texts))), $m->id);
+        }
     }
 
     public function testEveryLanguageSaysEverythingEnglishDoes(): void

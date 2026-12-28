@@ -1,8 +1,8 @@
 {
   "id": "admins",
-  "name": "Admins",
+  "name": "admins.module.name",
   "version": "0.2.0",
-  "description": "Bans, gags and mutes, player sessions, admins and groups of the Admins plugin.",
+  "description": "admins.module.about",
   "icon": "shield-fill-check",
   "requires": { "panel": ">=0.1", "php": ">=8.3", "modules": [] },
   "plugin": {
@@ -19,27 +19,27 @@
       "ip_ban_exclusions": ["Id", "SteamId64", "PlayerName", "AdminSteamId64", "AdminName", "CreatedAt"]
     }
   },
-  "connections": { "admins": { "default": "admins", "label": "Admins database" } },
+  "connections": { "admins": { "default": "admins", "label": "admins.connection.admins" } },
   "permissions": {
-    "admins.bans.create": "Ban on one server, and change the length of a ban",
-    "admins.bans.create.global": "The same on every server at once; also needed to lift such a ban",
-    "admins.bans.lift": "Unban",
-    "admins.comms.create": "Gag, mute and silence on one server, and change the length",
-    "admins.comms.create.global": "The same on every server at once; also needed to lift such a one",
-    "admins.comms.lift": "Lift gags, mutes and silences",
-    "admins.ip.view": "See full IP addresses",
-    "admins.sessions.view": "See when and where players connected",
-    "admins.admins.manage": "See and change admins and groups; see IP ban exclusions",
-    "admins.exclusions.manage": "Exclude players from IP bans"
+    "admins.bans.create": "admins.permission.bans.create",
+    "admins.bans.create.global": "admins.permission.bans.create.global",
+    "admins.bans.lift": "admins.permission.bans.lift",
+    "admins.comms.create": "admins.permission.comms.create",
+    "admins.comms.create.global": "admins.permission.comms.create.global",
+    "admins.comms.lift": "admins.permission.comms.lift",
+    "admins.ip.view": "admins.permission.ip.view",
+    "admins.sessions.view": "admins.permission.sessions.view",
+    "admins.admins.manage": "admins.permission.admins.manage",
+    "admins.exclusions.manage": "admins.permission.exclusions.manage"
   },
   "settings": {
-    "public": { "type": "bool", "default": true, "label": "Everyone may see the punishments", "help": "Off: only staff see the pages, the landing panel and the tab on a player's page." },
-    "showStaff": { "type": "bool", "default": true, "label": "Mark staff on their player page" },
-    "gameServer": { "type": "string", "default": "", "pattern": "^[A-Za-z0-9-]{0,255}$", "label": "Server whose admins count on the website", "help": "Its GUID, from data/Admins/server_id.txt. Empty: an admin of any server counts. Used for automatic roles and for game permissions such as vip." },
-    "homeServer": { "type": "string", "default": "", "pattern": "^[A-Za-z0-9-]{0,255}$", "label": "Server that global punishments are written under", "help": "Its GUID. The plugin notes which server a global punishment came from. Empty: the first server." },
-    "banReasons": { "type": "json", "default": ["Hacking", "Aimbot", "Wallhack", "SpeedHack", "Exploit", "Team Killing", "Team Flashing", "Spamming Mic/Chat", "Inappropriate Spray", "Inappropriate Language", "Inappropriate Name", "Ignoring Staff", "Team Stacking", "Other"], "label": "Reasons offered for a ban", "help": "Bans.Reasons in the plugin's config. Any other can be typed." },
-    "commsReasons": { "type": "json", "default": ["Obscene language", "Insult players", "Admin disrespect", "Inappropriate language", "Spam", "Trading", "Other", "Advertisement", "Music in voice"], "label": "Reasons offered for a gag or mute", "help": "Comms.Reasons in the plugin's config." },
-    "immunityMode": { "type": "int", "default": 1, "pattern": "^[0-3]$", "label": "ImmunityMode", "help": "As in the plugin's config. 0: ignored. 1: staff may act on admins with immunity up to their own. 2: only on lower. 3: as 2, but two admins without any may act on each other." }
+    "public": { "type": "bool", "default": true, "label": "admins.setting.public", "help": "admins.setting.public.help" },
+    "showStaff": { "type": "bool", "default": true, "label": "admins.setting.showStaff" },
+    "gameServer": { "type": "string", "default": "", "pattern": "^[A-Za-z0-9-]{0,255}$", "label": "admins.setting.gameServer", "help": "admins.setting.gameServer.help" },
+    "homeServer": { "type": "string", "default": "", "pattern": "^[A-Za-z0-9-]{0,255}$", "label": "admins.setting.homeServer", "help": "admins.setting.homeServer.help" },
+    "banReasons": { "type": "json", "default": ["Hacking", "Aimbot", "Wallhack", "SpeedHack", "Exploit", "Team Killing", "Team Flashing", "Spamming Mic/Chat", "Inappropriate Spray", "Inappropriate Language", "Inappropriate Name", "Ignoring Staff", "Team Stacking", "Other"], "label": "admins.setting.banReasons", "help": "admins.setting.banReasons.help" },
+    "commsReasons": { "type": "json", "default": ["Obscene language", "Insult players", "Admin disrespect", "Inappropriate language", "Spam", "Trading", "Other", "Advertisement", "Music in voice"], "label": "admins.setting.commsReasons", "help": "admins.setting.commsReasons.help" },
+    "immunityMode": { "type": "int", "default": 1, "pattern": "^[0-3]$", "label": "ImmunityMode", "help": "admins.setting.immunityMode.help" }
   },
   "nav": [{ "area": "admin", "label": "admins.admins", "route": "admins.list", "icon": "shield-fill-check", "weight": 10, "permission": "admins.admins.manage" }],
   "entry": "Modules\\Admins\\Module"

@@ -1,4 +1,7 @@
 {
   "playtime.title": "Playtime", "playtime.player": "Player", "playtime.time": "Time", "playtime.none": "Nobody has played yet.",
-  "playtime.reset": "Reset", "playtime.reset.confirm": "Set this player's hours to zero?"
+  "playtime.reset": "Reset", "playtime.reset.confirm": "Set this player's hours to zero?", "playtime.reset.done": "Their hours are back at zero.",
+  "playtime.health": "{count} players have a time.", "playtime.module.name": "Playtime", "playtime.module.about": "Example: the hours each player has played, from a plugin of your own.",
+  "playtime.connection.playtime": "Playtime database", "playtime.permission.manage": "Reset a player's hours while they are offline",
+  "playtime.setting.perPage": "Players on a page", "playtime.setting.perPage.help": "1 to 100."
 }

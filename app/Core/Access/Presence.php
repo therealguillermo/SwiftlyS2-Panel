@@ -30,13 +30,13 @@ final readonly class Presence
         };
     }
 
-    /** For staff: null when they are off every server, otherwise why the panel must wait. */
+    /** For staff: null when they are off every server, otherwise the translation key of why the panel must wait. */
     public function reasonToWait(string $steamId): ?string
     {
         return match ($this->isGone($steamId)) {
             true => null,
-            false => 'They are on a server, or were a moment ago. This has to wait until half a minute after they leave.',
-            null => 'The panel cannot tell whether they are on a server now. That takes a module that knows, and one of those enabled is not sure.',
+            false => 'presence.playing',
+            null => 'presence.unknown',
         };
     }
 }

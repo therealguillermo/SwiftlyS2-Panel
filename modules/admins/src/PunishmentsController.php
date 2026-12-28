@@ -7,6 +7,7 @@ namespace Modules\Admins;
 use App\Controllers\Controller;
 use App\Core\Auth\User;
 use App\Core\Http\{HttpException, Request, Response};
+use App\Core\I18n\{Phrase, Refusal};
 use App\Core\Module\{ModuleManager, ModuleSettings};
 use App\Core\Support\Duration;
 use InvalidArgumentException;
@@ -43,13 +44,13 @@ final class PunishmentsController extends Controller
 
         return $this->view('admins::show', [
             'list' => $list,
-            'p' => $punishments->find($list, $id) ?? throw HttpException::notFound('There is no such punishment.'),
+            'p' => $punishments->find($list, $id) ?? throw HttpException::notFound('admins.no.punishment'),
             'servers' => $punishments->servers(),
         ]);
     }
 
     /** @param array<string, string> $entered what was sent and refused */
-    public function form(Request $request, string $list, array $entered = [], string $refused = ''): Response
+    public function form(Request $request, string $list, array $entered = [], ?Phrase $refused = null): Response
     {
         $punishments = $this->punishments();
 
@@ -60,7 +61,7 @@ final class PunishmentsController extends Controller
             'reasons' => array_values(array_filter((array) $this->settings()->get($list === 'bans' ? 'banReasons' : 'commsReasons'), is_string(...))),
             'servers' => $punishments->servers(),
             'mayGlobal' => $this->user()->can("admins.$list.create.global"),
-        ], $refused === '' ? 200 : 422);
+        ], $refused === null ? 200 : 422);
     }
 
     public function give(Request $request, string $list): Response
@@ -72,24 +73,24 @@ final class PunishmentsController extends Controller
             $this->mayAct($list, 'create.global');
         }
         if ($list === 'comms' && !in_array($entered['kind'], Punishments::KINDS, true)) {
-            throw HttpException::notFound('There is no such punishment.');
+            throw HttpException::notFound('admins.no.punishment');
         }
         try {
-            $length = Duration::parse($entered['length']) ?? throw new InvalidArgumentException('Write the length as 30m, 12h, 7d or 1d 12h, or 0 for a permanent one.');
+            $length = Duration::parse($entered['length']) ?? throw new Refusal('admins.no.length');
             $p = $this->c->get(Penalties::class)->give($entered['kind'], $entered['target'], $length, $entered['reason'], $isGlobal ? null : $entered['server'], ['id' => (string) $user->steamId, 'name' => $user->name], $user->can('*'));
         } catch (InvalidArgumentException $e) {
-            return $this->form($request, $list, $entered, $e->getMessage());
+            return $this->form($request, $list, $entered, Phrase::of($e));
         }
         $this->audit($request, "admins.$list.create", 'player', $p->hasPlayer() ? $p->steamId : $p->ip, ['punishment' => $p->number(), 'kind' => $p->kind, 'length' => $p->length, 'reason' => $p->reason, 'server' => $isGlobal ? '*' : $p->server]);
 
-        return $this->to($p->route(), ['id' => (string) $p->ids[0]], 'Saved. Servers apply it within half a minute.');
+        return $this->to($p->route(), ['id' => (string) $p->ids[0]], 'admins.give.saved');
     }
 
     public function lift(Request $request, string $list, int $id): Response
     {
         $p = $this->mayChange($list, $id, 'lift');
 
-        return $this->done($request, $p, "admins.$list.lift", $this->c->get(Penalties::class)->lift($p), $p->kind === 'ban' ? 'Unbanned.' : 'Lifted.');
+        return $this->done($request, $p, "admins.$list.lift", $this->c->get(Penalties::class)->lift($p), $p->kind === 'ban' ? 'admins.lifted.ban' : 'admins.lifted');
     }
 
     public function length(Request $request, string $list, int $id): Response
@@ -97,10 +98,10 @@ final class PunishmentsController extends Controller
         $p = $this->mayChange($list, $id, 'create');
         $length = Duration::parse($request->post('length'));
         if ($length === null) {
-            return $this->to($p->route(), ['id' => (string) $id], 'Write the length as 30m, 12h, 7d or 1d 12h, or 0 for a permanent one.', 'danger');
+            return $this->to($p->route(), ['id' => (string) $id], 'admins.no.length', 'danger');
         }
 
-        return $this->done($request, $p, "admins.$list.length", $this->c->get(Penalties::class)->changeLength($p, $length), 'The new length counts from now.', ['length' => ['before' => $p->length, 'after' => $length]]);
+        return $this->done($request, $p, "admins.$list.length", $this->c->get(Penalties::class)->changeLength($p, $length), 'admins.change.saved', ['length' => ['before' => $p->length, 'after' => $length]]);
     }
 
     /** @param array<string, mixed> $details */
@@ -110,7 +111,7 @@ final class PunishmentsController extends Controller
             $this->audit($request, $action, 'player', $p->hasPlayer() ? $p->steamId : $p->ip, ['punishment' => $p->number(), 'kind' => $p->kind] + $details);
         }
 
-        return $this->to($p->route(), ['id' => (string) $p->ids[0]], $isChanged ? $flash : 'It had already ended.', $isChanged ? 'success' : 'danger');
+        return $this->to($p->route(), ['id' => (string) $p->ids[0]], $isChanged ? $flash : 'admins.no.ended', $isChanged ? 'success' : 'danger');
     }
 
     private function mayAct(string $list, string $action): User
@@ -122,7 +123,7 @@ final class PunishmentsController extends Controller
     private function mayChange(string $list, int $id, string $action): Punishment
     {
         $this->mayAct($list, $action);
-        $p = $this->punishments()->find($list, $id) ?? throw HttpException::notFound('There is no such punishment.');
+        $p = $this->punishments()->find($list, $id) ?? throw HttpException::notFound('admins.no.punishment');
         if ($p->global) {
             $this->mayAct($list, 'create.global');
         }
@@ -138,7 +139,7 @@ final class PunishmentsController extends Controller
     private function punishments(): Punishments
     {
         if (!self::mayRead($this->settings(), $this->user())) {
-            throw new HttpException(403, 'Only staff may see the punishments here.');
+            throw new HttpException(403, 'admins.no.staffonly');
         }
 
         return $this->c->get(Punishments::class);

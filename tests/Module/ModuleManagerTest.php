@@ -120,7 +120,7 @@ final class ModuleManagerTest extends DatabaseTestCase
         }
         $db = $this->migrated('sqlite://:memory:');
         $manager = $this->manager($db, 'sqlite://:memory:', 'services');
-        self::assertSame('It needs a module that provides credits. Enable one first: Bank or Vault.', $manager->enable('spender'));
+        self::assertSame('It needs a module that provides credits. Enable one of these first: Bank, Vault.', $manager->enable('spender'));
         self::assertNull($manager->enable('vault'));
         self::assertNull($manager->enable('spender'));
         self::assertSame('Vault already provides credits. Disable that first.', $manager->enable('bank'));

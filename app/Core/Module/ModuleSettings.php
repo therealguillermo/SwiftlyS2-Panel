@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Module;
 
 use App\Core\Db\{Connection, ConnectionManager};
+use App\Core\I18n\Phrase;
 use App\Core\Settings;
 use App\Core\Support\Jsonc;
 use InvalidArgumentException;
@@ -41,7 +42,7 @@ final readonly class ModuleSettings
 
     /**
      * @param array<string, mixed> $values
-     * @return array<string, string> key => why it was refused; nothing is saved unless this is empty
+     * @return array<string, Phrase> key => why it was refused; nothing is saved unless this is empty
      */
     public function save(array $values): array
     {
@@ -56,9 +57,9 @@ final readonly class ModuleSettings
                 default => is_string($value) ? $value : null,
             };
             if ($spec === null || $typed === null) {
-                $errors[$key] = 'This value has the wrong type.';
+                $errors[$key] = new Phrase('modules.value.type');
             } elseif ($spec['pattern'] !== null && is_scalar($typed) && !preg_match(ManifestReader::regex($spec['pattern']), (string) $typed)) {
-                $errors[$key] = "This must match {$spec['pattern']}.";
+                $errors[$key] = new Phrase('modules.value.pattern', ['pattern' => $spec['pattern']]);
             } else {
                 $clean[$key] = $typed;
             }

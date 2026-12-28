@@ -18,7 +18,7 @@ final class ServersController extends Controller
 
     public function show(string $guid): Response
     {
-        $server = $this->c->get(ServerList::class)->find($guid) ?? throw HttpException::notFound('There is no such server.');
+        $server = $this->c->get(ServerList::class)->find($guid) ?? throw HttpException::notFound('servers.gone');
 
         return $this->view('servers::show', ['server' => $server, 'staff' => $this->user()->can('admins.sessions.view')]);
     }

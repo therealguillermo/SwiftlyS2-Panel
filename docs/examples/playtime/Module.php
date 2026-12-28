@@ -50,6 +50,6 @@ final class Module implements ModuleInterface
     /** The connection and the tables of module.json have been checked before this. */
     public function health(Health $h): void
     {
-        $h->ok((new Players($h->settings()))->count() . ' players have a time.');
+        $h->ok('playtime.health', ['count' => (new Players($h->settings()))->count()]);
     }
 }

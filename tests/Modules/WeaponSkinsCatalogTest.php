@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Modules;
 
+use App\Core\I18n\Refusal;
 use App\Core\Support\HttpClient;
 use Modules\WeaponSkins\Catalog;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 
 final class WeaponSkinsCatalogTest extends TestCase
 {
@@ -105,7 +105,7 @@ final class WeaponSkinsCatalogTest extends TestCase
             try {
                 $this->import('charms', $answer);
                 self::fail("Not a catalog: $answer");
-            } catch (RuntimeException) {
+            } catch (Refusal) {
                 self::assertSame([1], array_keys((new Catalog($this->folder))->all('charms')));
             }
         }

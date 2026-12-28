@@ -1,18 +1,18 @@
 {
   "id": "playtime",
-  "name": "Playtime",
+  "name": "playtime.module.name",
   "version": "1.0.0",
-  "description": "Example: the hours each player has played, from a plugin of your own.",
+  "description": "playtime.module.about",
   "icon": "hourglass-split",
   "requires": { "panel": ">=0.1", "php": ">=8.3", "modules": [] },
   "plugin": {
     "name": "Playtime",
     "tables": { "playtime_players": ["steam_id", "name", "minutes", "last_seen"] }
   },
-  "connections": { "playtime": { "default": "default", "label": "Playtime database" } },
-  "permissions": { "playtime.manage": "Reset a player's hours while they are offline" },
+  "connections": { "playtime": { "default": "default", "label": "playtime.connection.playtime" } },
+  "permissions": { "playtime.manage": "playtime.permission.manage" },
   "settings": {
-    "perPage": { "type": "int", "default": 25, "pattern": "^([1-9][0-9]?|100)$", "label": "Players on a page", "help": "1 to 100." }
+    "perPage": { "type": "int", "default": 25, "pattern": "^([1-9][0-9]?|100)$", "label": "playtime.setting.perPage", "help": "playtime.setting.perPage.help" }
   },
   "nav": [{ "area": "public", "label": "playtime.title", "route": "playtime.index", "icon": "hourglass-split", "weight": 60 }],
   "entry": "Modules\\Playtime\\Module"

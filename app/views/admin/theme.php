@@ -4,10 +4,10 @@
     . '<button class="btn btn-sp btn-sm" type="button" data-export><i class="bi bi-download me-1"></i>' . $t('theme.export') . '</button>'
     . '<button class="btn btn-solid btn-sm" form="theme"><i class="bi bi-check2-circle me-1"></i>' . $t('theme.save') . '</button>',
 )]);
-$row = static function (string $token, string $label) use ($e, $tokens): void { ?>
-  <div class="sp-token"><input type="color" class="form-control form-control-color" value="<?= $e($tokens[$token]) ?>" data-token="<?= $e($token) ?>" aria-label="<?= $e($label) ?>"><span class="fs-7 fw-semibold"><?= $e($label) ?></span><input class="form-control form-control-sm mono" value="<?= $e($tokens[$token]) ?>" data-hex="<?= $e($token) ?>" maxlength="7" aria-label="<?= $e($label) ?> hex"></div>
+$row = static function (string $token, string|App\Core\I18n\Phrase $label) use ($e, $t, $tokens): void { ?>
+  <div class="sp-token"><input type="color" class="form-control form-control-color" value="<?= $e($tokens[$token]) ?>" data-token="<?= $e($token) ?>" aria-label="<?= $t($label) ?>"><span class="fs-7 fw-semibold"><?= $t($label) ?></span><input class="form-control form-control-sm mono" value="<?= $e($tokens[$token]) ?>" data-hex="<?= $e($token) ?>" maxlength="7" aria-label="<?= $t($label) ?> hex"></div>
 <?php } ?>
-<form method="post" id="theme" action="<?= $e($url('admin.theme.save')) ?>" data-presets="<?= $e(json_encode($presets)) ?>"><?= $csrf() ?>
+<form method="post" id="theme" action="<?= $e($url('admin.theme.save')) ?>" data-presets="<?= $e(json_encode($presets)) ?>" data-custom="<?= $t('theme.custom') ?>" data-refused="<?= $t('theme.notheme') ?>" data-large="<?= $t('theme.contrast.large') ?>" data-fail="<?= $t('theme.contrast.fail') ?>"><?= $csrf() ?>
   <input type="hidden" name="preset" value="<?= $e($preset) ?>"><input type="hidden" name="tokens" value="<?= $e(json_encode(array_intersect_key($tokens, array_merge(...array_values($groups))))) ?>"></form>
 <div class="row g-4"><div class="col-xl-7">
   <h2 class="sp-section-title"><?= $t('theme.presets') ?> <small><?= $t('theme.presets.note') ?></small></h2>
@@ -24,8 +24,8 @@ $row = static function (string $token, string $label) use ($e, $tokens): void { 
   <details class="mb-3"><summary class="sp-section-title"><?= $t('theme.game') ?> <small><?= $t('theme.game.note') ?></small></summary><?php foreach (['rarity', 'wear', 'rating'] as $group): ?><div class="sp-stat-label mt-3 mb-1"><?= $t("theme.group.$group") ?></div><?php foreach ($groups[$group] as $token => $label) { $row($token, $label); } endforeach ?></details>
 </div><div class="col-xl-5"><div class="sp-sticky">
   <div class="sp-shell"><div class="sp-shell-head"><div><span class="sp-eyebrow"><?= $t('theme.preview') ?></span><h2 class="sp-title fs-4"><?= $e($community) ?></h2></div></div><div class="sp-rule"></div><div class="sp-shell-body">
-    <div class="d-flex flex-wrap gap-1 mb-3"><span class="sp-pill tone-danger">Active</span><span class="sp-pill tone-success">Unbanned</span><span class="sp-pill tone-ct">CT</span><span class="sp-pill tone-t">T</span></div>
-    <div class="d-flex flex-wrap gap-2 mb-3"><button type="button" class="btn btn-primary btn-sm">Primary</button><button type="button" class="btn btn-solid btn-sm">Solid</button><button type="button" class="btn btn-danger btn-sm">Ban</button><button type="button" class="btn btn-sp btn-sm">Control</button></div>
-    <div class="sp-rows"><div class="sp-row chosen"><span class="sp-display">1</span><span class="flex-grow-1">Player</span></div><div class="sp-row hover"><span class="sp-display text-faint">2</span><span class="flex-grow-1">Player</span></div></div></div></div>
-  <h2 class="sp-section-title mt-4"><?= $t('theme.contrast') ?> <small>WCAG 2.1</small></h2><div class="sp-panel" data-contrast></div>
+    <div class="d-flex flex-wrap gap-1 mb-3"><span class="sp-pill tone-danger"><?= $t('theme.sample.active') ?></span><span class="sp-pill tone-success"><?= $t('theme.sample.unbanned') ?></span><span class="sp-pill tone-ct">CT</span><span class="sp-pill tone-t">T</span></div>
+    <div class="d-flex flex-wrap gap-2 mb-3"><button type="button" class="btn btn-primary btn-sm"><?= $t('theme.sample.primary') ?></button><button type="button" class="btn btn-solid btn-sm"><?= $t('theme.sample.solid') ?></button><button type="button" class="btn btn-danger btn-sm"><?= $t('theme.sample.danger') ?></button><button type="button" class="btn btn-sp btn-sm"><?= $t('theme.sample.control') ?></button></div>
+    <div class="sp-rows"><div class="sp-row chosen"><span class="sp-display">1</span><span class="flex-grow-1"><?= $t('theme.sample.player') ?></span></div><div class="sp-row hover"><span class="sp-display text-faint">2</span><span class="flex-grow-1"><?= $t('theme.sample.player') ?></span></div></div></div></div>
+  <h2 class="sp-section-title mt-4"><?= $t('theme.contrast') ?> <small>WCAG 2.1</small></h2><div class="sp-panel" data-contrast data-pairs="<?= $e(json_encode(array_map(static fn (string $k): string => (string) $t("theme.contrast.$k"), ['text', 'muted', 'faint', 'accent', 'ink', 'gold']))) ?>"></div>
 </div></div></div>

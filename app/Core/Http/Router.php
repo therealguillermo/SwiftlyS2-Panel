@@ -62,7 +62,7 @@ final class Router
             }
             $pathExists = true;
         }
-        throw $pathExists ? new HttpException(405, 'This address does not accept that kind of request.') : HttpException::notFound();
+        throw $pathExists ? new HttpException(405, 'error.method') : HttpException::notFound();
     }
 
     /**

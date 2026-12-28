@@ -6,6 +6,7 @@ namespace Tests\Access;
 
 use App\Core\Access\{Role, RolePolicy};
 use App\Core\Auth\User;
+use App\Core\I18n\Phrase;
 use PHPUnit\Framework\TestCase;
 
 final class RolePolicyTest extends TestCase
@@ -26,7 +27,7 @@ final class RolePolicyTest extends TestCase
 
     public function testNobodyGivesWhatTheyDoNotHave(): void
     {
-        $refusal = static fn (array $panel, array $game = []): ?string => RolePolicy::refusal(self::webAdmin(), null, 50, $panel, $game, []);
+        $refusal = static fn (array $panel, array $game = []): ?Phrase => RolePolicy::refusal(self::webAdmin(), null, 50, $panel, $game, []);
         self::assertNull($refusal(['panel.theme', 'shop.use', 'panel.*'], ['vip']));
         self::assertNotNull($refusal(['*']));
         self::assertNotNull($refusal(['shop.*']), 'One shop key does not give the wildcard');
@@ -43,7 +44,7 @@ final class RolePolicyTest extends TestCase
     public function testNobodyPutsThemselvesInARoleThatHoldsMore(): void
     {
         $lower = self::role(60, ['admins.bans.*'], ['admin.ban']);
-        $refusal = static fn (array $links): ?string => RolePolicy::refusal(self::webAdmin(), $lower, 60, ['admins.bans.*', 'panel.audit'], ['admin.ban'], $links);
+        $refusal = static fn (array $links): ?Phrase => RolePolicy::refusal(self::webAdmin(), $lower, 60, ['admins.bans.*', 'panel.audit'], ['admin.ban'], $links);
         self::assertNull($refusal([]), 'The rest of the role can still be edited');
         self::assertNotNull($refusal([['source' => 'steamid', 'value' => '76561198000000001']]));
     }
@@ -51,7 +52,7 @@ final class RolePolicyTest extends TestCase
     public function testAPluginsGroupDoesNotGiveARoleThatIsNotBelow(): void
     {
         $rule = static fn (int $weight): Role => new Role($weight + 1000, 'x', 'Followed', '#ffffff', $weight, false, '', [], [], [['source' => 'vipcore.group', 'value' => 'Gold']]);
-        $refusal = static fn (int $weight, string $group): ?string => RolePolicy::rulesRefusal(self::webAdmin(), [$rule($weight)], ['vipcore.group' => [$group]]);
+        $refusal = static fn (int $weight, string $group): ?Phrase => RolePolicy::rulesRefusal(self::webAdmin(), [$rule($weight)], ['vipcore.group' => [$group]]);
         self::assertNotNull($refusal(80, 'GOLD'));
         self::assertNull($refusal(79, 'GOLD'));
         self::assertNull($refusal(80, 'SILVER'));

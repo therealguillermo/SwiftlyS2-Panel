@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Core\Site;
 
-use RuntimeException;
+use App\Core\I18n\Refusal;
+
 
 defined('SP_ROOT') || exit;
 
-/** Its message is for whoever uploaded. */
-final class UploadException extends RuntimeException
+/** Why a picture is not stored, for whoever uploaded it. */
+final class UploadException extends Refusal
 {
 }

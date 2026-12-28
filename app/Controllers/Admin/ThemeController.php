@@ -6,6 +6,7 @@ namespace App\Controllers\Admin;
 
 use App\Controllers\Controller;
 use App\Core\Http\{Request, Response};
+use App\Core\I18n\{Phrase, Refusal};
 use App\Core\Theme\{Presets, Theme, Tokens};
 use InvalidArgumentException;
 
@@ -20,7 +21,7 @@ final class ThemeController extends Controller
         return $this->view('admin/theme', [
             'preset' => $current['preset'],
             'tokens' => $current['tokens'] + Tokens::defaults((string) file_get_contents(SP_ROOT . '/assets/css/panel.css')),
-            'presets' => Presets::all(),
+            'presets' => array_map(fn (array $p): array => ['label' => $this->phrase($p['label']), 'note' => $this->phrase($p['note'])] + $p, Presets::all()),
             'groups' => Tokens::editable(),
             'fonts' => Tokens::fonts(),
         ]);
@@ -31,17 +32,17 @@ final class ThemeController extends Controller
         $preset = $request->post('preset');
         try {
             if ($preset !== 'custom' && !isset(Presets::all()[$preset])) {
-                throw new InvalidArgumentException('There is no such preset.');
+                throw new Refusal('theme.nopreset');
             }
             $tokens = $preset === 'custom' ? Tokens::clean((array) json_decode($request->post('tokens'), true)) : [];
         } catch (InvalidArgumentException $e) {
-            return $this->to('admin.theme', flash: $e->getMessage(), tone: 'danger');
+            return $this->to('admin.theme', flash: Phrase::of($e), tone: 'danger');
         }
         $theme = $this->c->get(Theme::class);
         $before = $theme->current();
         $theme->save($preset, $tokens);
         $this->audit($request, 'panel.theme.update', 'theme', $preset, ['before' => $before, 'after' => $theme->current()]);
 
-        return $this->to('admin.theme', flash: 'Theme saved. Every page now uses it.');
+        return $this->to('admin.theme', flash: 'theme.saved');
     }
 }

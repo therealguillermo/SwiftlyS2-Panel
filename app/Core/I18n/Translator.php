@@ -8,10 +8,15 @@ use App\Core\Support\Log;
 
 defined('SP_ROOT') || exit;
 
-/** app/lang/<locale>.json, and lang/<locale>.json of modules that bring their own, falling back to English (POC §17). */
+/**
+ * app/lang/<locale>.json, and lang/<locale>.json of modules that bring their own, falling back to English (POC §17).
+ *
+ * @phpstan-import-type Value from Phrase
+ */
 final class Translator
 {
     private const string FALLBACK = 'en';
+    private const string KEY = '/^[a-z][a-z0-9]*(\.[A-Za-z0-9_-]+)+$/D';
 
     /** @var list<string> */
     private array $folders = [];
@@ -64,22 +69,38 @@ final class Translator
     /**
      * Text with {name} placeholders filled in. Not escaped: templates do that when they print it.
      *
-     * @param array<string, string|int> $values
+     * Plain text comes back as it is, so whatever a module says may be a key of its lang/ or simply the words.
+     *
+     * @param array<string, Value> $values
      */
-    public function get(string $key, array $values = []): string
+    public function get(string|Phrase $key, array $values = []): string
     {
+        if ($key instanceof Phrase) {
+            [$key, $values] = [$key->key, $key->values];
+        }
         $text = $this->load($this->locale)[$key] ?? null;
         if ($text === null) {
             $text = $this->load(self::FALLBACK)[$key] ?? null;
             // A language may be half done, and a module may have fewer than the site: that is no fault worth a line each time.
-            if ($text === null && !isset($this->reported[$key])) {
+            if ($text === null && !isset($this->reported[$key]) && preg_match(self::KEY, $key) === 1) {
                 $this->reported[$key] = true;
                 $this->log->warning('i18n', "There is no text for $key.");
             }
             $text ??= $key;
         }
 
-        return strtr($text, array_combine(array_map(static fn (string $k): string => '{' . $k . '}', array_keys($values)), array_map(strval(...), $values)));
+        $filled = [];
+        foreach ($values as $name => $value) {
+            $filled['{' . $name . '}'] = is_array($value) ? implode(', ', array_map($this->value(...), $value)) : $this->value($value);
+        }
+
+        return strtr($text, $filled);
+    }
+
+    /** Only a Phrase is translated: any other value may be what a player wrote. */
+    private function value(string|int|Phrase $value): string
+    {
+        return $value instanceof Phrase ? $this->get($value) : (string) $value;
     }
 
     /** @return array<string, string> */

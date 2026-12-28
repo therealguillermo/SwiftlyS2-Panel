@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 use App\Core\Auth\Session;
 use App\Core\Http\{HttpException, Request, Response};
+use App\Core\I18n\{Phrase, Translator};
 use App\Core\Installer;
 use App\Core\Support\{Csrf, Log};
-use App\Core\View\Engine;
+use App\Core\View\{Engine, Raw};
 
 /* Upload the files, open this page, fill it in. It locks itself once config/config.php exists. */
 
@@ -21,6 +22,16 @@ $base = preg_replace('#/install$#D', '', Request::baseOf($request->server)) ?? '
 $views = new Engine(SP_ROOT . '/app/views');
 $views->share('e', $views->e(...));
 $views->share('base', $base);
+$translator = new Translator(SP_ROOT . '/app/lang', $log);
+preg_match_all('/[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,4})?(?=[,;\s]|$)/', $request->header('Accept-Language'), $wanted);
+foreach ($wanted[0] as $locale) {
+    if (isset($translator->available()[$locale])) {
+        $translator->setLocale($locale); // the first of the browser's languages that there is
+        break;
+    }
+}
+$views->share('locale', $translator->locale());
+$views->share('t', static fn (string|Phrase $key, array $values = []): Raw => new Raw($views->e($translator->get($key, $values))));
 $session = new Session(SP_ROOT . '/storage/sessions', "$base/install/", $request->isHttps());
 $csrf = new Csrf($session);
 
@@ -46,10 +57,10 @@ if ($request->method === 'POST') {
         $installer->install($form);
         $done = true;
     } catch (InvalidArgumentException | HttpException $e) {
-        $error = $e->getMessage();
+        $error = $translator->get(Phrase::of($e));
     } catch (Throwable $e) {
         $log->error('installer', $e);
-        $error = 'The installation failed. The reason is in storage/logs.';
+        $error = $translator->get('install.no.reason');
     }
 }
 $data = ['form' => $form, 'error' => $error, 'requirements' => $installer->requirements(), 'token' => $done ? '' : $csrf->token()];

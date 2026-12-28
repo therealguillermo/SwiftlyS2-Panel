@@ -16,10 +16,10 @@ $held = $role->panel ?? []; $known = []; $ro = $editable ? '' : ' disabled'; ?>
   <?php if (in_array('*', $held, true)): ?><div class="sp-callout tone-gold mb-3"><i class="bi bi-stars"></i><div><?= $t('roles.owner') ?></div></div><?php endif ?>
   <h2 class="sp-section-title"><?= $t('roles.panel') ?> <small><?= $t('roles.panel.note') ?></small></h2>
   <div class="row g-3"><?php foreach ($catalog as $group => $keys): $wild = strtok((string) array_key_first($keys), '.') . '.*'; $known[] = $wild ?>
-    <div class="col-md-6"><div class="d-flex justify-content-between align-items-center mb-1"><span class="sp-stat-label"><?= $e($group) ?></span>
+    <div class="col-md-6"><div class="d-flex justify-content-between align-items-center mb-1"><span class="sp-stat-label"><?= $t($group) ?></span>
       <label class="fs-8 text-faint"><input class="form-check-input me-1" type="checkbox" name="panel[]" value="<?= $e($wild) ?>"<?= in_array($wild, $held, true) ? ' checked' : '' ?><?= $ro ?>><?= $e($wild) ?></label></div>
       <?php foreach ($keys as $key => $what): $known[] = $key; $own = in_array($key, $held, true); $via = !$own && App\Core\Access\Permissions::any($held, $key) ?>
-      <label class="sp-perm"><input class="form-check-input mt-1" type="checkbox"<?= $via ? ' checked disabled' : ' name="panel[]" value="' . $e($key) . '"' . ($own ? ' checked' : '') . $ro ?>><span><span class="mono d-block"><?= $e($key) ?></span><span class="fs-8 text-faint"><?= $e($what) ?><?= $via ? ' · ' . $t('roles.via') : '' ?></span></span></label>
+      <label class="sp-perm"><input class="form-check-input mt-1" type="checkbox"<?= $via ? ' checked disabled' : ' name="panel[]" value="' . $e($key) . '"' . ($own ? ' checked' : '') . $ro ?>><span><span class="mono d-block"><?= $e($key) ?></span><span class="fs-8 text-faint"><?= $t($what) ?><?= $via ? ' · ' . $t('roles.via') : '' ?></span></span></label>
       <?php endforeach ?></div><?php endforeach ?></div>
   <?php $other = array_diff($held, $known); foreach ($other as $key): ?><input type="hidden" name="panel[]" value="<?= $e($key) ?>"<?= $ro ?>><?php endforeach ?>
   <?php if ($other !== [] && $other !== ['*']): ?><div class="fs-8 text-faint mt-2"><?= $t('roles.other') ?> <span class="mono"><?= $e(implode(', ', $other)) ?></span></div><?php endif ?>
@@ -44,6 +44,6 @@ $held = $role->panel ?? []; $known = []; $ro = $editable ? '' : ' disabled'; ?>
     <div class="mono fs-8 text-muted2 mt-2"><?= $e(implode(', ', array_unique(array_merge(...array_map(fn ($r) => $r->panel, $tester['roles']))))) ?></div>
     <?php if ($tester['game'] !== []): ?><div class="fs-8 text-faint mt-2"><?= $t('roles.game') ?> <span class="mono text-muted2"><?= $e(implode(', ', $tester['game'])) ?></span></div><?php endif ?>
     <?php if (!$tester['complete']): ?><div class="fs-8 text-gold mt-2"><?= $t('roles.incomplete') ?></div><?php endif ?>
-  <?php elseif ($tested !== ''): ?><div class="fs-8 text-danger2 mt-2"><?= $t('roles.notsteam') ?></div><?php endif ?>
+  <?php elseif ($tested !== ''): ?><div class="fs-8 text-danger2 mt-2"><?= $t('error.notsteam') ?></div><?php endif ?>
 </form>
 </div></div>

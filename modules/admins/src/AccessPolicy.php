@@ -6,6 +6,7 @@ namespace Modules\Admins;
 
 use App\Core\Access\{GamePermissions, Permissions, RolePolicy, Roles};
 use App\Core\Auth\User;
+use App\Core\I18n\Phrase;
 
 defined('SP_ROOT') || exit;
 
@@ -35,9 +36,9 @@ final readonly class AccessPolicy
      *
      * @param Entry|null $before
      * @param Entry $after
-     * @return ?string why it is refused
+     * @return ?Phrase why it is refused
      */
-    public function refusal(User $user, ?array $before, array $after): ?string
+    public function refusal(User $user, ?array $before, array $after): ?Phrase
     {
         if ($user->can('*')) {
             return null;
@@ -47,7 +48,7 @@ final readonly class AccessPolicy
         $reachesFurther = array_diff($folded($after['servers']), $folded($before['servers'] ?? [])) !== [];
         $kept = $before === null || $reachesFurther ? ['permissions' => [], 'groups' => [], 'immunity' => 0] : $before;
         if ($after['immunity'] > max($own, $kept['immunity'])) {
-            return "You cannot give more immunity than your own $own.";
+            return new Phrase('admins.no.moreimmunity', ['own' => $own]);
         }
         $held = $this->game->of((string) $user->steamId, $user->roles)[0];
         $groups = array_diff($folded($after['groups']), $folded($kept['groups']));
@@ -55,14 +56,14 @@ final readonly class AccessPolicy
         foreach ($groups as $name) {
             $group = $this->access->groups()[$name] ?? null;
             if (($group['immunity'] ?? 0) > $own) {
-                return "The group $name has more immunity than you.";
+                return new Phrase('admins.no.group', ['name' => $name]);
             }
             $given[] = $group['permissions'] ?? [];
         }
         $given = array_merge(...$given);
         foreach ($given as $permission) {
             if (!Permissions::any($held, $permission)) {
-                return "You cannot give a permission you do not have: $permission.";
+                return new Phrase('roles.no.give', ['permission' => $permission]);
             }
         }
 

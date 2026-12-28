@@ -1,5 +1,5 @@
 <?php defined('SP_ROOT') || exit; $v->extend('layouts/admin', ['title' => $id === null ? $t('content.pages.new') : $page['title'], 'active' => 'admin.content']); $key = $id ?? 'new' ?>
-<?php if ($error !== null): ?><div class="sp-callout tone-danger mb-3"><i class="bi bi-exclamation-triangle-fill"></i><div><?= $e($error) ?></div></div><?php endif ?>
+<?php if ($error !== null): ?><div class="sp-callout tone-danger mb-3"><i class="bi bi-exclamation-triangle-fill"></i><div><?= $t($error) ?></div></div><?php endif ?>
 <form method="post" id="own" class="sp-panel mb-3" action="<?= $e($url('admin.content.page.save', ['id' => $key])) ?>"><?= $csrf() ?><div class="row g-3">
   <div class="col-md-6"><label class="form-label" for="p-title"><?= $t('content.page.title') ?></label><input class="form-control" id="p-title" name="title" required maxlength="64" value="<?= $e($page['title']) ?>"></div>
   <div class="col-md-6"><label class="form-label" for="p-slug"><?= $t('content.address') ?></label><div class="input-group"><span class="input-group-text mono">/page/</span><input class="form-control mono" id="p-slug" name="slug" required maxlength="48" value="<?= $e($page['slug']) ?>" placeholder="rules"></div></div>

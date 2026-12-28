@@ -1,8 +1,8 @@
 {
   "id": "economy",
-  "name": "Economy",
+  "name": "economy.module.name",
   "version": "0.1.0",
-  "description": "Players' balances from Economy: who has the most, and staff add or take credits.",
+  "description": "economy.module.about",
   "icon": "coin",
   "requires": { "panel": ">=0.1", "php": ">=8.3", "modules": [] },
   "provides": ["credits"],
@@ -12,11 +12,11 @@
     "minVersion": 1761193042,
     "tables": { "balance": ["steam_id", "wallet_kind", "balance", "updated_at"] }
   },
-  "connections": { "economy": { "default": "default", "label": "Economy database (DatabaseConnection)" } },
-  "permissions": { "economy.manage": "Add credits to any player, and take them while the player is offline" },
+  "connections": { "economy": { "default": "default", "label": "economy.connection.economy" } },
+  "permissions": { "economy.manage": "economy.permission.manage" },
   "settings": {
-    "wallets": { "type": "json", "default": ["credits"], "label": "Wallets", "help": "The plugin's WalletKinds, spelled the same: [\"credits\", \"coins\"]. The first is shown first." },
-    "public": { "type": "bool", "default": true, "label": "Everyone sees balances", "help": "Off: only the player and staff who manage them." }
+    "wallets": { "type": "json", "default": ["credits"], "label": "economy.setting.wallets", "help": "economy.setting.wallets.help" },
+    "public": { "type": "bool", "default": true, "label": "economy.setting.public", "help": "economy.setting.public.help" }
   },
   "nav": [{ "area": "admin", "label": "economy.balances", "route": "economy.manage", "icon": "coin", "weight": 40, "permission": "economy.manage" }],
   "entry": "Modules\\Economy\\Module"

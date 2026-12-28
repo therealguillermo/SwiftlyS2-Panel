@@ -7,6 +7,7 @@ namespace App\Controllers\Admin;
 use App\Controllers\Controller;
 use App\Core\Access\{GamePermissions, Role, RolePolicy, Roles};
 use App\Core\Http\{HttpException, Request, Response};
+use App\Core\I18n\Phrase;
 use App\Core\Module\ModuleManager;
 use App\Core\Support\{Log, SteamId};
 use InvalidArgumentException;
@@ -18,15 +19,15 @@ final class RolesController extends Controller
 {
     /** Core's own keys; the modules' come from their manifests. */
     private const array PANEL = [
-        'panel.settings' => 'General settings and connections',
-        'panel.theme' => 'Theme editor',
-        'panel.layout' => 'Layout: menu position and order, content width, page panels',
-        'panel.content' => 'Content: home page texts and pictures, own pages, links',
-        'panel.modules' => 'Enable and configure modules',
-        'panel.roles' => 'Roles and auto-assignment',
-        'panel.users' => 'Panel users: give roles, lock out',
-        'panel.update' => 'Install new versions of the panel',
-        'panel.audit' => 'Read the audit log',
+        'panel.settings' => 'permission.panel.settings',
+        'panel.theme' => 'permission.panel.theme',
+        'panel.layout' => 'permission.panel.layout',
+        'panel.content' => 'permission.panel.content',
+        'panel.modules' => 'permission.panel.modules',
+        'panel.roles' => 'permission.panel.roles',
+        'panel.users' => 'permission.panel.users',
+        'panel.update' => 'permission.panel.update',
+        'panel.audit' => 'permission.panel.audit',
     ];
 
     public function show(Request $request): Response
@@ -49,7 +50,7 @@ final class RolesController extends Controller
     public function save(Request $request): Response
     {
         $id = $request->post('id') === '' ? null : (int) $request->post('id');
-        $role = $id === null ? null : ($this->roles()->all()[$id] ?? throw HttpException::notFound('That role no longer exists.'));
+        $role = $id === null ? null : ($this->roles()->all()[$id] ?? throw HttpException::notFound('roles.gone'));
         $panel = $this->texts($request->postArray('panel'));
         $game = $this->texts(preg_split('/[\s,]+/', $request->post('game')) ?: []);
         $weight = (int) $request->post('weight');
@@ -70,9 +71,9 @@ final class RolesController extends Controller
                     'after' => self::describe($this->roles()->all()[$saved]),
                 ]);
 
-                return $this->back((string) $saved, 'Role saved. Automatic membership follows within ten minutes.');
+                return $this->back((string) $saved, 'roles.saved');
             } catch (InvalidArgumentException $e) {
-                $refused = $e->getMessage();
+                $refused = Phrase::of($e);
             }
         }
 
@@ -81,21 +82,21 @@ final class RolesController extends Controller
 
     public function delete(Request $request): Response
     {
-        $role = $this->roles()->all()[(int) $request->post('id')] ?? throw HttpException::notFound('That role no longer exists.');
+        $role = $this->roles()->all()[(int) $request->post('id')] ?? throw HttpException::notFound('roles.gone');
         if (!RolePolicy::canEdit($this->user(), $role)) {
             throw HttpException::forbidden('panel.roles');
         }
         try {
             $this->roles()->delete($role->id);
         } catch (InvalidArgumentException $e) {
-            return $this->back((string) $role->id, $e->getMessage(), 'danger');
+            return $this->back((string) $role->id, Phrase::of($e), 'danger');
         }
         $this->audit($request, 'panel.role.delete', 'role', (string) $role->id, ['before' => self::describe($role)]);
 
-        return $this->to('admin.roles', flash: "$role->name is deleted.");
+        return $this->to('admin.roles', flash: new Phrase('roles.deleted', ['name' => $role->name]));
     }
 
-    private function back(string $role, string $flash, string $tone = 'success'): Response
+    private function back(string $role, string|Phrase $flash, string $tone = 'success'): Response
     {
         return $this->to('admin.roles', flash: $flash, tone: $tone, query: ['role' => $role]);
     }
@@ -109,7 +110,7 @@ final class RolesController extends Controller
     /** @return array<string, array<string, string>> group => key => what it allows */
     private function catalog(): array
     {
-        $catalog = ['Panel' => self::PANEL, 'Account' => ['profile.edit' => 'Choose a language and hide their own player page']];
+        $catalog = ['roles.group.panel' => self::PANEL, 'roles.group.account' => ['profile.edit' => 'permission.profile.edit']];
         foreach ($this->c->get(ModuleManager::class)->runningManifests() as $manifest) {
             if ($manifest->permissions !== []) {
                 $catalog[$manifest->name] = $manifest->permissions;

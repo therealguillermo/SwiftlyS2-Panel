@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Ranks;
 
+use App\Core\I18n\Refusal;
 use InvalidArgumentException;
 
 defined('SP_ROOT') || exit;
@@ -51,14 +52,14 @@ final readonly class Tiers
         $tiers = [];
         foreach (is_array($given) ? $given : [] as $t) {
             if (!is_array($t) || !is_string($t['Name'] ?? null) || !is_int($t['Points'] ?? null)) {
-                throw new InvalidArgumentException('Every tier needs a "Name" and whole "Points".');
+                throw new Refusal('ranks.no.tier');
             }
             $hex = $t['Hex'] ?? null;
             $tiers[] = ['name' => $t['Name'], 'hex' => is_string($hex) && preg_match('/^#[0-9a-f]{6}$/iD', $hex) ? $hex : '#FFFFFF', 'points' => $t['Points']];
         }
         usort($tiers, static fn (array $a, array $b): int => $a['points'] <=> $b['points']);
 
-        return $tiers === [] ? throw new InvalidArgumentException('It has no "Tiers".') : new self($tiers);
+        return $tiers === [] ? throw new Refusal('ranks.no.tiers') : new self($tiers);
     }
 
     /** Which tier these points are in; those below the lowest are in the lowest. */

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Db;
 
-use InvalidArgumentException;
+use App\Core\I18n\Refusal;
 use PDO;
 use SensitiveParameter;
 
@@ -54,7 +54,7 @@ final readonly class ConnectionInfo
             return ['driver' => 'sqlite', 'database' => $m[1]];
         }
         if (!preg_match('#^([a-z0-9]+)://(?:([^:]*)(?::(.*))?@)?([^@/:]+)(?::(\d+))?/(.+)$#Ds', $uri, $m, PREG_UNMATCHED_AS_NULL)) {
-            throw new InvalidArgumentException('A connection must look like mysql://user:password@host:3306/database.');
+            throw new Refusal('install.no.uri');
         }
 
         return ['driver' => (string) $m[1], 'user' => (string) $m[2], 'pass' => (string) $m[3], 'host' => (string) $m[4], 'port' => (string) $m[5], 'database' => (string) $m[6]];

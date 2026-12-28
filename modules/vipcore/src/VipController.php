@@ -7,6 +7,7 @@ namespace Modules\Vipcore;
 use App\Controllers\{Controller, PlayerController};
 use App\Core\Access\{RolePolicy, Roles};
 use App\Core\Http\{HttpException, Request, Response};
+use App\Core\I18n\{Phrase, Refusal};
 use App\Core\Module\Hooks;
 use App\Core\Support\{Duration, SteamId};
 use InvalidArgumentException;
@@ -44,11 +45,11 @@ final class VipController extends Controller
         $this->require();
         $steamId = SteamId::parse($request->post('steamid'));
         if ($steamId === null) {
-            return $this->back($request, null, 'That is not a SteamID.', 'danger');
+            return $this->back($request, null, 'error.notsteam', 'danger');
         }
         $length = Duration::parse($request->post('length'));
         if ($length === null) {
-            return $this->back($request, $steamId, 'Write the length as 12h, 30d or 1d 12h, or 0 for a permanent one.', 'danger');
+            return $this->back($request, $steamId, 'vipcore.no.length', 'danger');
         }
         $group = $request->post('group');
         $refused = RolePolicy::rulesRefusal($this->user(), $this->c->get(Roles::class)->all(), ['vipcore.group' => [trim($group)]]);
@@ -57,33 +58,33 @@ final class VipController extends Controller
         }
         $server = $request->post('server');
         try {
-            ctype_digit($server) || throw new InvalidArgumentException('Choose where it applies.');
+            ctype_digit($server) || throw new Refusal('vipcore.no.where');
             $name = PlayerController::names($this->c->get(Hooks::class), [$steamId])[$steamId] ?? '';
             $grant = $this->grants()->give($steamId, $name, $group, (int) $server, intdiv($length, 1000));
         } catch (InvalidArgumentException $e) {
-            return $this->back($request, $steamId, $e->getMessage(), 'danger');
+            return $this->back($request, $steamId, Phrase::of($e), 'danger');
         }
         $this->audit($request, 'vipcore.grant', 'player', $steamId, ['group' => $grant->group, 'server' => $grant->server, 'length' => $length, 'expires' => $grant->expires]);
 
-        return $this->back($request, $steamId, "$grant->group is theirs " . ($grant->expires === 0 ? 'for good' : 'for another ' . Duration::compact($grant->left())) . '. If they are playing now, they may have to reconnect.');
+        return $this->back($request, $steamId, new Phrase($grant->expires === 0 ? 'vipcore.given.forever' : 'vipcore.given', ['group' => $grant->group, 'span' => Duration::compact($grant->left())]));
     }
 
     public function remove(Request $request): Response
     {
         $this->require();
-        $steamId = SteamId::parse($request->post('steamid')) ?? throw HttpException::notFound('That is not a SteamID.');
+        $steamId = SteamId::parse($request->post('steamid')) ?? throw HttpException::notFound('error.notsteam');
         [$group, $server] = [$request->post('group'), (int) $request->post('server')];
         $had = $this->grants()->remove($steamId, $group, $server);
         if ($had === []) {
-            return $this->back($request, $steamId, 'They did not have it any more.', 'danger');
+            return $this->back($request, $steamId, 'vipcore.no.held', 'danger');
         }
         $this->audit($request, 'vipcore.remove', 'player', $steamId, ['group' => $group, 'server' => $server, 'before' => array_map(static fn (Grant $g): array => ['expires' => $g->expires, 'granted' => $g->granted], $had)]);
 
-        return $this->back($request, $steamId, "$group is removed. If they are playing now, it lasts until they reconnect.");
+        return $this->back($request, $steamId, new Phrase('vipcore.removed', ['group' => $group]));
     }
 
     /** To the player's page when the form was there. */
-    private function back(Request $request, ?string $steamId, string $flash, string $tone = 'success'): Response
+    private function back(Request $request, ?string $steamId, string|Phrase $flash, string $tone = 'success'): Response
     {
         return $steamId !== null && $request->post('from') === 'player'
             ? $this->to('player', ['steamid' => $steamId], $flash, $tone, ['tab' => 'vip'])

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Core\Access;
 
 use App\Core\Db\{Connection, PanelTables};
+use App\Core\I18n\Refusal;
 use App\Core\Module\Hooks;
 use App\Core\Support\{Log, SteamId, Time};
-use InvalidArgumentException;
 use Throwable;
 
 defined('SP_ROOT') || exit;
@@ -126,39 +126,39 @@ final class Roles
      */
     public function save(?int $id, string $name, string $color, int $weight, array $panel, array $game, array $links): int
     {
-        $role = $id === null ? null : ($this->all()[$id] ?? throw new InvalidArgumentException('That role no longer exists.'));
+        $role = $id === null ? null : ($this->all()[$id] ?? throw new Refusal('roles.gone'));
         $name = trim($name);
         if ($name === '' || mb_strlen($name) > 64) {
-            throw new InvalidArgumentException('Give the role a name of at most 64 characters.');
+            throw new Refusal('roles.no.name');
         }
         if (!preg_match('/^#[0-9a-f]{6}$/Di', $color)) {
-            throw new InvalidArgumentException('The colour must look like #a5afbd.');
+            throw new Refusal('roles.no.colour');
         }
         foreach ([...$panel, ...$game] as $permission) {
             if (!Permissions::isValid($permission)) {
-                throw new InvalidArgumentException("\"$permission\" is not a permission.");
+                throw new Refusal('roles.no.permission', ['permission' => $permission]);
             }
         }
         $sources = $this->sources();
         foreach ($links as $link) {
             // A rule of a module that is off now is kept, so turning a module off and on loses nothing.
             if (!isset($sources[$link['source']]) && !in_array($link, $role->links ?? [], true)) {
-                throw new InvalidArgumentException("There is no rule \"{$link['source']}\".");
+                throw new Refusal('roles.no.rule', ['rule' => $link['source']]);
             }
             if ($link['source'] === 'steamid' && !SteamId::isValid($link['value'])) {
-                throw new InvalidArgumentException("\"{$link['value']}\" is not a SteamID64.");
+                throw new Refusal('roles.no.steamid', ['value' => $link['value']]);
             }
         }
         if ($role?->slug === self::OWNER) {
             if (!in_array('*', $panel, true)) {
-                throw new InvalidArgumentException('The owner role must keep *, or nobody could manage the panel.');
+                throw new Refusal('roles.no.star');
             }
             $kinds = array_unique(array_column($links, 'source'));
             if ($kinds === []) {
-                throw new InvalidArgumentException('The owner role must name at least one SteamID64.');
+                throw new Refusal('roles.no.owner');
             }
             if (array_diff($kinds, ['steamid']) !== []) {
-                throw new InvalidArgumentException('Owners are named by SteamID64 only.');
+                throw new Refusal('roles.no.ownerrule');
             }
         }
 
@@ -181,9 +181,9 @@ final class Roles
 
     public function delete(int $id): void
     {
-        $role = $this->all()[$id] ?? throw new InvalidArgumentException('That role no longer exists.');
+        $role = $this->all()[$id] ?? throw new Refusal('roles.gone');
         if ($role->isSystem) {
-            throw new InvalidArgumentException('Built-in roles can be edited, not deleted.');
+            throw new Refusal('roles.no.builtin');
         }
         $this->db->transaction(function (Connection $db) use ($id): void {
             foreach (['role_permissions' => 'role_id', 'role_links' => 'role_id', 'user_roles' => 'role_id', 'roles' => 'id'] as $table => $column) {

@@ -12,6 +12,7 @@ use App\Core\Support\Log;
 use InvalidArgumentException;
 use Modules\Admins\{AccessPolicy, AdminAccess, AdminEditor, Punishments};
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\Texts;
 use Throwable;
 
 final class AdminEditorTest extends PluginTestCase
@@ -67,7 +68,7 @@ final class AdminEditorTest extends PluginTestCase
         try {
             $work();
         } catch (InvalidArgumentException $e) {
-            self::assertStringContainsString($why, $e->getMessage());
+            self::assertStringContainsString($why, Texts::of($e));
 
             return;
         }

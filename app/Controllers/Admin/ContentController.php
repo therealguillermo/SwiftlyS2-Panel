@@ -6,6 +6,7 @@ namespace App\Controllers\Admin;
 
 use App\Controllers\Controller;
 use App\Core\Http\{HttpException, Request, Response};
+use App\Core\I18n\Phrase;
 use App\Core\Site\{Address, Markup, Pages, Site, UploadException, Uploads};
 
 defined('SP_ROOT') || exit;
@@ -35,7 +36,7 @@ final class ContentController extends Controller
             $after[$key] = mb_substr(trim($request->post($key)), 0, $length);
         }
         if ($after['address'] !== '' && !Address::isAllowed($after['address'])) {
-            return $this->refuse('The button needs an address such as https://… or /servers.');
+            return $this->refuse('content.no.button');
         }
         $new = [];
         try {
@@ -46,13 +47,13 @@ final class ContentController extends Controller
         } catch (UploadException $e) {
             array_map($uploads->remove(...), array_diff($new, $before));
 
-            return $this->refuse($e->getMessage());
+            return $this->refuse(Phrase::of($e));
         }
         $site->save($after);
         array_map($uploads->remove(...), array_diff(array_intersect_key($before, Site::IMAGES), $after));
         $this->audit($request, 'panel.content.update', 'content', 'site', ['before' => array_diff_assoc($before, $after), 'after' => array_diff_assoc($after, $before)]);
 
-        return $this->to('admin.content', flash: 'Saved. Every visitor sees it now.');
+        return $this->to('admin.content', flash: 'content.saved');
     }
 
     public function page(string $id): Response
@@ -73,12 +74,12 @@ final class ContentController extends Controller
         ];
         $other = $this->pages()->find($page['slug']);
         $wrong = match (true) {
-            $page['title'] === '' || mb_strlen($page['title']) > 64 => 'Give the page a title of at most 64 characters.',
-            preg_match('/^[a-z0-9][a-z0-9-]{0,47}$/D', $page['slug']) !== 1 => 'The address may use a–z, 0–9 and hyphens.',
-            $other !== null && $other['id'] !== ($old['id'] ?? null) => 'Another page already has that address.',
-            mb_strlen($page['body']) > self::BODY_LENGTH => 'The text is longer than 50,000 characters.',
-            preg_match(self::ICON, $page['icon']) !== 1 => 'The icon is a name from icons.getbootstrap.com, such as book-fill.',
-            !in_array($page['menu'], Pages::MENUS, true) || !in_array($page['home'], Pages::SIZES, true) => 'Choose one of the options.',
+            $page['title'] === '' || mb_strlen($page['title']) > 64 => 'content.no.title',
+            preg_match('/^[a-z0-9][a-z0-9-]{0,47}$/D', $page['slug']) !== 1 => 'content.no.slug',
+            $other !== null && $other['id'] !== ($old['id'] ?? null) => 'content.no.taken',
+            mb_strlen($page['body']) > self::BODY_LENGTH => 'content.no.long',
+            preg_match(self::ICON, $page['icon']) !== 1 => 'content.no.pageicon',
+            !in_array($page['menu'], Pages::MENUS, true) || !in_array($page['home'], Pages::SIZES, true) => 'content.no.option',
             default => null,
         };
         if ($wrong !== null) {
@@ -87,7 +88,7 @@ final class ContentController extends Controller
         $saved = $this->pages()->save($old['id'] ?? null, $page);
         $this->audit($request, $old === null ? 'panel.page.create' : 'panel.page.update', 'page', (string) $saved, ['before' => $old, 'after' => $page]);
 
-        return $this->to('admin.content', flash: "“{$page['title']}” is saved.");
+        return $this->to('admin.content', flash: new Phrase('content.page.saved', ['name' => $page['title']]));
     }
 
     public function deletePage(Request $request, int $id): Response
@@ -96,7 +97,7 @@ final class ContentController extends Controller
         $this->pages()->delete($id);
         $this->audit($request, 'panel.page.delete', 'page', (string) $id, ['before' => $page]);
 
-        return $this->to('admin.content', flash: "“{$page['title']}” is deleted.");
+        return $this->to('admin.content', flash: new Phrase('content.page.deleted', ['name' => $page['title']]));
     }
 
     public function saveLink(Request $request): Response
@@ -104,13 +105,13 @@ final class ContentController extends Controller
         $id = (int) $request->post('id');
         $before = array_column($this->pages()->links(), null, 'id')[$id] ?? null;
         if ($id !== 0 && $before === null) {
-            throw HttpException::notFound('There is no such link.');
+            throw HttpException::notFound('content.no.link');
         }
         if ($request->post('do') === 'delete' && $before !== null) {
             $this->pages()->deleteLink($id);
             $this->audit($request, 'panel.link.delete', 'link', (string) $id, ['before' => $before]);
 
-            return $this->to('admin.content', flash: "The link “{$before['label']}” is deleted.");
+            return $this->to('admin.content', flash: new Phrase('content.link.deleted', ['name' => $before['label']]));
         }
         $link = [
             'area' => $request->post('area') === 'footer' ? 'footer' : 'public',
@@ -120,9 +121,9 @@ final class ContentController extends Controller
             'newTab' => $request->post('new_tab') === '1',
         ];
         $wrong = match (true) {
-            $link['label'] === '' || mb_strlen($link['label']) > 64 => 'Give the link a name of at most 64 characters.',
-            !Address::isAllowed($link['url']) => 'A link needs an address such as https://discord.gg/… or /servers.',
-            preg_match(self::ICON, $link['icon']) !== 1 => 'The icon is a name from icons.getbootstrap.com, such as discord.',
+            $link['label'] === '' || mb_strlen($link['label']) > 64 => 'content.no.label',
+            !Address::isAllowed($link['url']) => 'content.no.url',
+            preg_match(self::ICON, $link['icon']) !== 1 => 'content.no.linkicon',
             default => null,
         };
         if ($wrong !== null) {
@@ -131,7 +132,7 @@ final class ContentController extends Controller
         $saved = $this->pages()->saveLink($before === null ? null : $id, $link);
         $this->audit($request, $before === null ? 'panel.link.create' : 'panel.link.update', 'link', (string) $saved, ['before' => $before, 'after' => $link]);
 
-        return $this->to('admin.content', flash: "The link “{$link['label']}” is saved.");
+        return $this->to('admin.content', flash: new Phrase('content.link.saved', ['name' => $link['label']]));
     }
 
     /** @param array<string, mixed>|null $page */
@@ -148,10 +149,10 @@ final class ContentController extends Controller
     /** @return array{id: int, slug: string, title: string, body: string, icon: string, menu: string, home: string} */
     private function existing(int $id): array
     {
-        return $this->pages()->find($id) ?? throw HttpException::notFound('There is no such page.');
+        return $this->pages()->find($id) ?? throw HttpException::notFound('content.no.page');
     }
 
-    private function refuse(string $why): Response
+    private function refuse(string|Phrase $why): Response
     {
         return $this->to('admin.content', flash: $why, tone: 'danger');
     }

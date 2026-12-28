@@ -8,6 +8,7 @@ use App\Core\{Config, Installer};
 use App\Core\Support\Log;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\Texts;
 
 final class InstallerTest extends TestCase
 {
@@ -49,7 +50,7 @@ final class InstallerTest extends TestCase
         $config = Config::load("$this->folder/config.php");
         self::assertSame('https://panel.example.com', $config?->string('app.url'));
         self::assertSame('0600', substr(sprintf('%o', fileperms("$this->folder/config.php")), -4));
-        $this->expectExceptionMessage('already installed');
+        $this->expectExceptionMessage('install.no.twice');
         $this->install();
     }
 
@@ -67,7 +68,7 @@ final class InstallerTest extends TestCase
                 $this->install($change);
                 self::fail((string) json_encode($change));
             } catch (InvalidArgumentException $e) {
-                self::assertStringNotContainsString('hunter2', $e->getMessage());
+                self::assertStringNotContainsString('hunter2', Texts::of($e));
                 self::assertFileDoesNotExist("$this->folder/config.php");
             }
         }

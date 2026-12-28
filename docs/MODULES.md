@@ -40,7 +40,7 @@ modules/duels/
 ├── Module.php        what the panel calls
 ├── src/              your classes: Modules\Duels\Players is src/Players.php
 ├── views/            templates: duels::index is views/index.php
-├── lang/en.json      every text on your pages; another language is another file beside it.
+├── lang/en.json      every text you show; another language is another file beside it.
 │                     What it lacks is shown in English
 ├── public/           served to visitors; public/duels.css is loaded on every page
 └── migrations/       only for tables of the panel's own
@@ -61,6 +61,8 @@ Every PHP file starts with `defined('SP_ROOT') || exit;` after its namespace and
 | `permissions` | Key and what it allows. They appear under **Admin → Roles** |
 | `settings` | `type` (`string`, `int`, `bool`, `json`), `default`, `label`, `help` and an optional `pattern`. The settings page is made from these; a `json` setting also takes a pasted `.jsonc` file |
 | `nav` | Menu entries: `area` (`public` or `admin`), `label` (a translation key), `route`, `icon`, `weight`, `permission` |
+
+`name`, `description`, every `label` and `help`, and what a permission allows are texts, see [Texts](#texts).
 
 ## Module.php
 
@@ -98,6 +100,7 @@ translation key, a function that draws it (its heading too), a size, and optiona
 
 Extend `App\Controllers\Controller`. It has `view()`, `user()`, `to()` for a redirect with a message,
 and `audit()`. `throw HttpException::notFound()` or `::forbidden($permission)` ends a request.
+Both the message of `to()` and that of `notFound()` are texts, as below.
 
 Templates are PHP files. These are always there:
 
@@ -184,6 +187,25 @@ Only one enabled module can provide credits. To spend them in your own module, w
 
 ShopCore itself always uses Economy in game. Replace it on the website only if your servers sell with
 other credits too, or the website and the game will not agree.
+
+## Texts
+
+Wherever the panel takes a text, you can give a key from your `lang/en.json` or the words themselves. Words are
+shown as they are in every language; a key can be translated, by you or by whoever adds a file to `lang/`.
+
+```php
+return $this->to('duels.index', [], 'duels.saved');                                      // a key
+return $this->to('duels.index', [], new Phrase('duels.renamed', ['name' => $name]));     // "duels.renamed": "{name} is saved."
+$h->warn('duels.old', ['version' => $version]);                                          // in health()
+throw new Refusal('duels.no.length', ['max' => 30]);                                     // in a class of yours
+```
+
+`App\Core\I18n\Phrase` is a key with its values, translated when it is shown. A value can be another `Phrase`, or a list,
+which is joined with commas. Throw `App\Core\I18n\Refusal` for input that cannot be used, and show the reason with
+`Phrase::of($e)`: `$e->getMessage()` holds only the key. In a template, `$t()` takes a key, words or a `Phrase`.
+
+A few texts of the panel are free to use, such as `error.notsteam`. Leave names as the plugin writes them, and logs
+in English.
 
 ## Keep what others depend on
 

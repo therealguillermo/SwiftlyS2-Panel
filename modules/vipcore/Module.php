@@ -75,7 +75,7 @@ final class Module implements ModuleInterface
     {
         $groups = (new Groups($h->settings()))->all();
         $groups === []
-            ? $h->warn('The VIP groups are not known yet. Paste vip_groups.jsonc into the settings, or every group weighs the same and /vip stays empty.')
-            : $h->ok(count($groups) . ' VIP groups: ' . implode(', ', array_column($groups, 'name')) . '.');
+            ? $h->warn('vipcore.health.nogroups')
+            : $h->ok('vipcore.health.groups', ['count' => count($groups), 'groups' => array_values(array_column($groups, 'name'))]);
     }
 }

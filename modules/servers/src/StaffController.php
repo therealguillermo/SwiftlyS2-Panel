@@ -6,6 +6,7 @@ namespace Modules\Servers;
 
 use App\Controllers\Controller;
 use App\Core\Http\{Request, Response};
+use App\Core\I18n\Phrase;
 use App\Core\Site\{UploadException, Uploads};
 
 defined('SP_ROOT') || exit;
@@ -41,7 +42,7 @@ final class StaffController extends Controller
             $text = static fn (string $key): string => is_string($sent[$key] ?? null) ? trim($sent[$key]) : '';
             $after = ['name' => mb_substr($text('name'), 0, 96), 'mode' => mb_substr($text('mode'), 0, 32), 'order' => max(0, min(999, (int) $text('order'))), 'hidden' => $text('hidden') === '1', 'query' => $text('query')];
             if (!preg_match(self::QUERY, $after['query'])) {
-                return $this->to('servers.manage', flash: "“{$after['query']}” is not an IP address, such as 10.0.0.5 or 10.0.0.5:27015.", tone: 'danger');
+                return $this->to('servers.manage', flash: new Phrase('servers.no.address', ['address' => $after['query']]), tone: 'danger');
             }
             $before = $this->meta()->of((string) $guid);
             if ($before !== $after) {
@@ -53,14 +54,14 @@ final class StaffController extends Controller
             $this->audit($request, 'servers.update', 'server', (string) $guid, $change);
         }
 
-        return $this->to('servers.manage', flash: 'Servers saved.');
+        return $this->to('servers.manage', flash: 'servers.saved');
     }
 
     public function picture(Request $request): Response
     {
         $map = strtolower(trim($request->post('map')));
         if (!preg_match('/^[a-z0-9_.-]{1,64}$/D', $map)) {
-            return $this->to('servers.manage', flash: 'Name the map as the server does, such as de_mirage.', tone: 'danger');
+            return $this->to('servers.manage', flash: 'servers.no.map', tone: 'danger');
         }
         $uploads = $this->c->get(Uploads::class);
         $pictures = $this->meta()->pictures();
@@ -69,16 +70,16 @@ final class StaffController extends Controller
         try {
             $new = $request->post('do') === 'delete' || $file === null ? '' : $uploads->store($file, 'maps', 960);
         } catch (UploadException $e) {
-            return $this->to('servers.manage', flash: $e->getMessage(), tone: 'danger');
+            return $this->to('servers.manage', flash: Phrase::of($e), tone: 'danger');
         }
         if ($new === '' && $request->post('do') !== 'delete') {
-            return $this->to('servers.manage', flash: 'Choose a picture first.', tone: 'danger');
+            return $this->to('servers.manage', flash: 'servers.no.picture', tone: 'danger');
         }
         $this->meta()->savePictures(array_filter([$map => $new] + $pictures, static fn (string $p): bool => $p !== ''));
         $uploads->remove($old);
         $this->audit($request, $new === '' ? 'servers.map.delete' : 'servers.map.update', 'map', $map, ['before' => $old, 'after' => $new]);
 
-        return $this->to('servers.manage', flash: $new === '' ? "The picture of $map is removed." : "$map has its picture.");
+        return $this->to('servers.manage', flash: new Phrase($new === '' ? 'servers.picture.removed' : 'servers.picture.saved', ['map' => $map]));
     }
 
     private function meta(): ServerMeta

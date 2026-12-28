@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Support;
 
+use App\Core\I18n\Refusal;
 use Generator;
 use InvalidArgumentException;
 
@@ -24,7 +25,7 @@ final class JsonList
         $space = " \t\r\n";
         $at = strspn($json, $space);
         if (($json[$at] ?? '') !== '[') {
-            throw new InvalidArgumentException('This is not a JSON list.');
+            throw new Refusal('list.none');
         }
         $at++;
         while (true) {
@@ -35,7 +36,7 @@ final class JsonList
             $end = self::end($json, $at);
             $item = json_decode(substr($json, $at, $end - $at), true);
             if (!is_array($item)) {
-                throw new InvalidArgumentException('An object in the list is not valid JSON: ' . json_last_error_msg() . '.');
+                throw new Refusal('list.object', ['why' => json_last_error_msg()]);
             }
             /** @var array<string, mixed> $item */
             yield $item;
@@ -47,7 +48,7 @@ final class JsonList
     private static function end(string $json, int $at): int
     {
         if (($json[$at] ?? '') !== '{') {
-            throw new InvalidArgumentException('The list ends early, or holds something other than objects.');
+            throw new Refusal('list.other');
         }
         $depth = 0;
         do {
@@ -66,7 +67,7 @@ final class JsonList
                     }
                     break;
                 default:
-                    throw new InvalidArgumentException('The list ends early.');
+                    throw new Refusal('list.early');
             }
             $at++;
         } while ($depth > 0);

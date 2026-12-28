@@ -5,7 +5,7 @@ $held = array_map($fold, $entry['groups']); $on = array_map($fold, $entry['serve
 $gone = array_filter($entry['servers'], static fn (string $s): bool => !in_array($fold($s), array_map($fold, array_map('strval', array_keys($servers))), true));
 $lost = array_filter($entry['groups'], static fn (string $g): bool => !isset($access->groups()[$fold($g)])) ?>
 <form method="post" class="admins-form" action="<?= $e($isNew ? $url("admins.$type.create") : $url("admins.$type.save", [$param => $id])) ?>"><?= $csrf() ?>
-  <?php if ($refused !== ''): ?><div class="sp-callout tone-danger mb-3" role="alert"><i class="bi bi-exclamation-triangle-fill"></i><div><?= $e($refused) ?></div></div><?php endif ?>
+  <?php if ($refused !== null): ?><div class="sp-callout tone-danger mb-3" role="alert"><i class="bi bi-exclamation-triangle-fill"></i><div><?= $t($refused) ?></div></div><?php endif ?>
   <?php if (!$editable): ?><div class="sp-callout mb-3"><i class="bi bi-lock-fill"></i><div><?= $t('admins.edit.locked') ?></div></div><?php endif ?>
   <div class="row g-3">
     <div class="col-sm-8"><label class="form-label" for="a-name"><?= $t('admins.name') ?></label><input class="form-control" id="a-name" name="name" required maxlength="<?= $isAdmin ? 255 : 100 ?>" value="<?= $e($entry['name']) ?>"<?= !$isAdmin && !$isNew ? ' readonly' : '' ?><?= $ro ?>><div class="form-text"><?= $t("admins.edit.name.$type") ?></div></div>

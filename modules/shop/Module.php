@@ -37,7 +37,7 @@ final class Module implements ModuleInterface
             $c->get(Catalog::class),
             $c->get(Rules::class),
             $c->get(Inventory::class),
-            $c->has(Credits::class) ? $c->get(Credits::class) : throw new HttpException(503, 'The module that keeps the credits is not running.'),
+            $c->has(Credits::class) ? $c->get(Credits::class) : throw new HttpException(503, 'shop.nocredits'),
             $c->get(Ledger::class),
             $c->get(Presence::class),
             // Only ever asked for whoever is signed in, so their roles are at hand.
@@ -108,8 +108,8 @@ final class Module implements ModuleInterface
         $catalog = new Catalog($h->settings());
         $items = $catalog->items();
         $items === []
-            ? $h->warn('The shop is empty. Paste the config of each ShopCore module under Admin -> Shop items.')
-            : $h->ok(count($items) . ' items, ' . count(array_filter($items, static fn (Item $i): bool => $i->isForWeb())) . ' of them for sale on the website.');
+            ? $h->warn('shop.health.empty')
+            : $h->ok('shop.health.items', ['count' => count($items), 'web' => count(array_filter($items, static fn (Item $i): bool => $i->isForWeb()))]);
         if ($h->settings()->get('ledger') !== true) {
             return;
         }
@@ -117,10 +117,10 @@ final class Module implements ModuleInterface
             $db = $h->settings()->connection('ledger');
             $rows = (int) $db->value("SELECT MAX({$db->quote('Id')}) FROM {$db->quote('shopcore_ledger')}");
             $rows > self::LARGE_LEDGER
-                ? $h->warn("shopcore_ledger has about $rows rows. An index on (SteamId, TimestampUnixSeconds) keeps player pages fast.")
-                : $h->ok('Table shopcore_ledger can be read.');
+                ? $h->warn('shop.health.large', ['rows' => $rows])
+                : $h->ok('shop.health.ledger');
         } catch (Throwable) {
-            $h->fail('Table shopcore_ledger cannot be read. Check the ledger connection, or turn the history off in the settings.');
+            $h->fail('shop.health.noledger');
         }
     }
 }

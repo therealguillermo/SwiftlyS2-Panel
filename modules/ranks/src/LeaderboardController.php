@@ -18,14 +18,14 @@ final class LeaderboardController extends Controller
     public function show(Request $request, string $id): Response
     {
         $ladders = $this->c->get(Ladders::class);
-        $board = $ladders->board($id) ?? throw HttpException::notFound('There is no such leaderboard.');
+        $board = $ladders->board($id) ?? throw HttpException::notFound('ranks.no.board');
         $current = $board->current();
         $season = $request->query('season');
         $period = match (true) {
             $season === Leaderboard::ALL_TIME => Leaderboard::ALL_TIME,
             ctype_digit($season) && in_array((int) $season, $board->periods(), true) => (int) $season,
             $season === '' => $current,
-            default => throw HttpException::notFound('There is no such season.'),
+            default => throw HttpException::notFound('ranks.no.season'),
         };
         $by = $request->query('by');
         $by = in_array($by, [...Leaderboard::SORTS, 'ranks'], true) ? $by : 'points';

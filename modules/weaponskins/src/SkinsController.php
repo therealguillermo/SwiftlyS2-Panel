@@ -117,7 +117,7 @@ final class SkinsController extends Controller
     public function inspect(Request $request, int $def, int $paint): Response
     {
         [$item, $section] = $this->itemOr404($def);
-        $finish = $this->catalog()->finishes($def)[$paint] ?? throw HttpException::notFound('There is no such finish.');
+        $finish = $this->catalog()->finishes($def)[$paint] ?? throw HttpException::notFound('weaponskins.error.finish');
         $team = $this->team($request->query('team'), $section);
         if (!$this->may(self::SECTIONS[$section][1])) {
             return $this->locked($section, $team);
@@ -202,7 +202,7 @@ final class SkinsController extends Controller
         $steamId = $this->steamId();
         $loadout = $this->loadout();
         $id = (int) $request->post('id');
-        $picked = $id === 0 ? null : ($this->catalog()->all($section)[$id] ?? throw HttpException::notFound('There is no such item.'));
+        $picked = $id === 0 ? null : ($this->catalog()->all($section)[$id] ?? throw HttpException::notFound('weaponskins.error.item'));
         $team = $section === 'agents' ? $picked['team'] ?? (int) $this->team($request->post('team'), 'agents') : 0;
         $before = match ($section) {
             'agents' => $loadout->agent($steamId, $team),
@@ -235,7 +235,7 @@ final class SkinsController extends Controller
         foreach (array_slice(array_values($request->postArray('patch')), 0, Loadout::PATCHES) as $slot => $id) {
             $id = is_string($id) ? (int) $id : 0;
             if ($id !== 0 && $id !== ($before[$slot] ?? 0) && !isset($known[$id])) {
-                throw HttpException::notFound('There is no such patch.');
+                throw HttpException::notFound('weaponskins.error.patch');
             }
             $after[$slot] = $id;
         }
@@ -309,7 +309,7 @@ final class SkinsController extends Controller
         $item = $this->catalog()->item($def);
         $type = Catalog::type($def);
 
-        return $item === null || $type === null ? throw HttpException::notFound('There is no such item.') : [$item, $type];
+        return $item === null || $type === null ? throw HttpException::notFound('weaponskins.error.item') : [$item, $type];
     }
 
     /** Agents belong to one team, everything else can be set for both. */

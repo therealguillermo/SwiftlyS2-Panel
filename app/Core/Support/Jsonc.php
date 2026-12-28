@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Support;
 
+use App\Core\I18n\Refusal;
 use InvalidArgumentException;
 
 defined('SP_ROOT') || exit;
@@ -23,7 +24,7 @@ final class Jsonc
         $plain = preg_replace("~($string)|,(?=\s*[}\]])~s", '$1', (string) $plain);
         $data = json_decode((string) $plain, true);
         if (!is_array($data)) {
-            throw new InvalidArgumentException('This is not valid JSON: ' . json_last_error_msg() . '.');
+            throw new Refusal('error.json', ['why' => json_last_error_msg()]);
         }
 
         return $data;

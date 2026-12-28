@@ -7,7 +7,7 @@ namespace App\Core\Module;
 use App\Core\Container;
 use App\Core\Db\{Connection, ConnectionManager, DbException, Migrator, PanelTables, ProbeResult, SchemaProbe};
 use App\Core\Http\Router;
-use App\Core\I18n\Translator;
+use App\Core\I18n\{Phrase, Translator};
 use App\Core\Settings;
 use App\Core\Support\{Log, Time};
 use App\Core\View\Engine;
@@ -22,13 +22,13 @@ final class ModuleManager
     /** @var array<string, Manifest>|null */
     private ?array $manifests = null;
 
-    /** @var array<string, string> folder => why its module.json was refused */
+    /** @var array<string, string> folder => why its module.json was refused, in English: that is for its developer */
     private array $invalid = [];
 
     /** @var array<string, ModuleInterface> */
     private array $running = [];
 
-    /** @var array<string, string> id => why an enabled module is not running */
+    /** @var array<string, Phrase> id => why an enabled module is not running */
     private array $failed = [];
 
     /** @var list<string>|null */
@@ -57,6 +57,9 @@ final class ModuleManager
                 try {
                     $manifest = Manifest::read($folder);
                     $this->manifests[$manifest->id] = $manifest;
+                    if (is_dir("$folder/lang")) {
+                        $this->translator->addFolder("$folder/lang"); // the page of modules names those that are off too
+                    }
                 } catch (ManifestException $e) {
                     $this->invalid[basename($folder)] = $e->getMessage();
                 }
@@ -74,7 +77,7 @@ final class ModuleManager
         return $this->invalid;
     }
 
-    /** @return array<string, string> */
+    /** @return array<string, Phrase> */
     public function failed(): array
     {
         return $this->failed;
@@ -114,7 +117,7 @@ final class ModuleManager
         foreach ($enabled as $id) {
             $manifest = $this->all()[$id] ?? null;
             if ($manifest === null) {
-                $this->failed[$id] = $this->invalid[$id] ?? 'Its folder is gone from modules/.';
+                $this->failed[$id] = new Phrase($this->invalid[$id] ?? 'modules.no.folder');
                 continue;
             }
             $unmet = $this->unmet($manifest);
@@ -126,7 +129,6 @@ final class ModuleManager
                 $this->migrator->migrate($id, "$manifest->path/migrations");
                 $module = $this->instantiate($manifest);
                 $this->views->addNamespace($id, "$manifest->path/views");
-                $this->translator->addFolder("$manifest->path/lang");
                 $this->hooks->actAs($id);
                 $module->register($container);
                 $module->routes($router);
@@ -134,7 +136,7 @@ final class ModuleManager
                 $this->running[$id] = $module;
             } catch (Throwable $e) {
                 $this->log->error("module $id", $e);
-                $this->failed[$id] = 'It failed to start. The reason is in storage/logs.';
+                $this->failed[$id] = new Phrase('modules.no.start');
             } finally {
                 $this->hooks->actAs(Migrator::CORE);
             }
@@ -147,7 +149,7 @@ final class ModuleManager
         $manifest = $this->all()[$id] ?? null;
         $health = new Health($manifest === null ? null : $this->settings($id));
         if ($manifest === null) {
-            $health->fail($this->invalid[$id] ?? 'Its folder is gone from modules/.');
+            $health->fail($this->invalid[$id] ?? 'modules.no.folder');
 
             return $health;
         }
@@ -166,14 +168,14 @@ final class ModuleManager
             $module?->health($health);
         } catch (Throwable $e) {
             $this->log->error("module $id", $e);
-            $health->fail('Its own check failed. The reason is in storage/logs.');
+            $health->fail('modules.no.check');
         }
 
         return $health;
     }
 
     /** Why it cannot run next to the modules that are enabled, or null. */
-    private function unmet(Manifest $manifest): ?string
+    private function unmet(Manifest $manifest): ?Phrase
     {
         $unmet = $manifest->unmet($this->enabledIds());
         if ($unmet !== null) {
@@ -183,26 +185,26 @@ final class ModuleManager
             $other = array_diff_key($this->providers($service, true), [$manifest->id => 1]);
             if ($other !== []) {
                 // Two at once would leave it to chance which plugin's credits are spent.
-                return reset($other) . " already provides $service. Disable that first.";
+                return new Phrase('modules.no.twice', ['name' => reset($other), 'service' => $service]);
             }
         }
         foreach ($manifest->requiredServices as $service) {
             if ($this->providers($service, true) === []) {
                 $known = $this->providers($service, false);
 
-                return "It needs a module that provides $service. " . ($known === [] ? 'None is installed.' : 'Enable one first: ' . implode(' or ', $known) . '.');
+                return $known === [] ? new Phrase('modules.no.service', ['service' => $service]) : new Phrase('modules.no.provider', ['service' => $service, 'modules' => array_values($known)]);
             }
         }
 
         return null;
     }
 
-    /** @return array<string, string> id => name of the modules that provide it */
+    /** @return array<string, Phrase> id => name of the modules that provide it */
     private function providers(string $service, bool $isEnabled): array
     {
         $found = array_filter($this->all(), fn (Manifest $m): bool => in_array($service, $m->provides, true) && (!$isEnabled || in_array($m->id, $this->enabledIds(), true)));
 
-        return array_map(static fn (Manifest $m): string => $m->name, $found);
+        return array_map(static fn (Manifest $m): Phrase => new Phrase($m->name), $found);
     }
 
     private function connects(Manifest $manifest, Health $health): bool
@@ -213,10 +215,10 @@ final class ModuleManager
             $name = $settings->connectionName($key);
             try {
                 $settings->connection($key)->value('SELECT 1');
-                $health->ok("Connection $name opens.");
+                $health->ok('modules.connection.ok', ['name' => $name]);
             } catch (Throwable $e) {
                 $this->log->error("module $manifest->id", $e);
-                $health->fail("Connection $name does not open. The reason is in storage/logs.");
+                $health->fail('modules.connection.fail', ['name' => $name]);
                 $ok = false;
             }
         }
@@ -237,16 +239,16 @@ final class ModuleManager
         foreach ($plugin['tables'] as $table => $columns) {
             $name = $settings->table($table);
             match ($probe->table($db, $name, $columns)) {
-                ProbeResult::Ready => $health->ok("Table $name has what the module reads."),
-                ProbeResult::Unusable => $health->fail("Table $name, or a column the module reads, is missing. Update {$plugin['name']}, or let this database user read it."),
-                ProbeResult::Unknown => $health->fail("Table $name could not be checked: the database stopped answering."),
+                ProbeResult::Ready => $health->ok('modules.table.ok', ['table' => $name]),
+                ProbeResult::Unusable => $health->fail('modules.table.missing', ['table' => $name, 'plugin' => $plugin['name']]),
+                ProbeResult::Unknown => $health->fail('modules.table.unknown', ['table' => $name]),
             };
         }
         if ($plugin['ledger'] !== null && $plugin['minVersion'] !== null) {
             $ledger = $settings->table($plugin['ledger']);
             // Only a warning: the tables were read above, and a restricted user may not see the ledger.
             if ($probe->migration($db, $ledger, $plugin['minVersion']) !== ProbeResult::Ready) {
-                $health->warn("$ledger does not list migration {$plugin['minVersion']}, so {$plugin['name']} may be older than the module expects.");
+                $health->warn('modules.table.old', ['table' => $ledger, 'migration' => $plugin['minVersion'], 'plugin' => $plugin['name']]);
             }
         }
     }
@@ -256,7 +258,7 @@ final class ModuleManager
     {
         $health = $this->health($id);
         if ($health->status() === 'fail') {
-            return implode(' ', $health->problems());
+            return implode(' ', array_map($this->translator->get(...), $health->problems()));
         }
         $this->store($id, true, $this->all()[$id]->version);
 
@@ -271,7 +273,7 @@ final class ModuleManager
         foreach ($this->enabledIds() as $other) {
             $manifest = $this->all()[$other] ?? null;
             if ($manifest !== null && $other !== $id && (in_array($id, $manifest->requiredModules, true) || array_intersect($provides, $manifest->requiredServices) !== [])) {
-                return "$manifest->name needs it. Disable that first.";
+                return $this->translator->get('modules.no.needed', ['name' => new Phrase($manifest->name)]);
             }
         }
         $this->db->execute(

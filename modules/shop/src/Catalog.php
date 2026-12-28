@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Shop;
 
+use App\Core\I18n\{Phrase, Refusal};
 use App\Core\Module\ModuleSettings;
 use App\Core\Support\Jsonc;
 use InvalidArgumentException;
@@ -42,7 +43,7 @@ final class Catalog
     /** @var array<string, Item>|null */
     private ?array $items = null;
 
-    /** @var list<string> */
+    /** @var list<Phrase> */
     private array $problems = [];
 
     public function __construct(private readonly ModuleSettings $settings)
@@ -58,7 +59,7 @@ final class Catalog
             foreach ($this->sources() as $module => $source) {
                 foreach ($this->read($module, $source) as $item) {
                     if (isset($this->items[$item->id])) {
-                        $this->problems[] = "$module: \"$item->id\" is taken by {$this->items[$item->id]->module}. ShopCore registers only the first.";
+                        $this->problems[] = new Phrase('shop.import.taken', ['module' => $module, 'item' => $item->id, 'other' => $this->items[$item->id]->module]);
                         continue;
                     }
                     $this->items[$item->id] = $item;
@@ -90,7 +91,7 @@ final class Catalog
         return $this->items()[self::id($id)] ?? null;
     }
 
-    /** @return list<string> what the modules would skip, and why */
+    /** @return list<Phrase> what the modules would skip, and why */
     public function problems(): array
     {
         $this->items();
@@ -116,14 +117,14 @@ final class Catalog
     public function import(string $module, string $jsonc): void
     {
         if (preg_match('/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/D', $module) !== 1) {
-            throw new InvalidArgumentException('Write the module\'s name as its folder is called, such as Shop_Tracers.');
+            throw new Refusal('shop.import.noname');
         }
         $sources = $this->sources();
         $config = Jsonc::decode($jsonc);
         // A module the panel does not know may have rules of its own for who can buy, so staff turn it on themselves.
         $source = ['config' => $config, 'web' => $sources[$module]['web'] ?? isset(self::KNOWN[$module])];
         if ($module !== 'Shop_Rewards' && $this->read($module, $source) === []) {
-            throw new InvalidArgumentException("There are no items in this file that $module would register.");
+            throw new Refusal('shop.import.noitems', ['module' => $module]);
         }
         $this->store([$module => $source] + $sources);
     }
@@ -191,14 +192,14 @@ final class Catalog
             $seconds = $isVip ? (is_numeric($hours) ? (int) round((float) $hours * 3600) : 0) : (is_numeric($duration) ? (int) $duration : 0);
             $type = $isVip ? 'Temporary' : self::oneOf(['Passive', 'Consumable', 'Temporary', 'Permanent'], self::text($x, 'Type') ?: 'Temporary');
             $problem = match (true) {
-                $id === '' => 'has no Id',
-                !is_numeric($price) || (float) $price != (int) $price || $price < ($isVip || $module === 'Shop_CustomWeapon' ? 0 : 1) || $price > 2_147_483_647 => 'needs a whole Price above zero',
-                $type === null => 'has an unknown Type',
-                $type === 'Temporary' && $seconds <= 0 && !$isVip && $module !== 'Shop_CustomWeapon' => 'is Temporary without DurationSeconds',
+                $id === '' => 'id',
+                !is_numeric($price) || (float) $price != (int) $price || $price < ($isVip || $module === 'Shop_CustomWeapon' ? 0 : 1) || $price > 2_147_483_647 => 'price',
+                $type === null => 'type',
+                $type === 'Temporary' && $seconds <= 0 && !$isVip && $module !== 'Shop_CustomWeapon' => 'duration',
                 default => null,
             };
             if ($problem !== null) {
-                $this->problems[] = "$module: " . ($id === '' ? 'item ' . ((int) $n + 1) : "\"$id\"") . " $problem, so it is not sold.";
+                $this->problems[] = new Phrase("shop.import.no.$problem", ['module' => $module, 'item' => $id === '' ? '#' . ((int) $n + 1) : $id]);
                 continue;
             }
             $sell = Jsonc::at($x, 'SellPrice');

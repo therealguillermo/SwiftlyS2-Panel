@@ -41,7 +41,7 @@ final class UsersController extends Controller
     {
         $steamId = SteamId::parse($request->post('steamid'));
         if ($steamId === null) {
-            return $this->to('admin.users', flash: $this->phrase('roles.notsteam'), tone: 'danger');
+            return $this->to('admin.users', flash: $this->phrase('error.notsteam'), tone: 'danger');
         }
         $id = $this->users()->add($steamId);
         $this->audit($request, 'panel.user.add', 'player', $steamId);
@@ -138,7 +138,7 @@ final class UsersController extends Controller
 
     private function role(Request $request): Role
     {
-        return $this->roles()->all()[(int) $request->post('role')] ?? throw HttpException::notFound('That role no longer exists.');
+        return $this->roles()->all()[(int) $request->post('role')] ?? throw HttpException::notFound('roles.gone');
     }
 
     /**

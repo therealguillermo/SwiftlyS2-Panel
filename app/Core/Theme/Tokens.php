@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Core\Theme;
 
-use InvalidArgumentException;
+use App\Core\I18n\{Phrase, Refusal};
+
 
 defined('SP_ROOT') || exit;
 
@@ -17,25 +18,25 @@ final class Tokens
         'system-ui, sans-serif',
     ];
 
-    /** @return array<string, array<string, string>> group => token => label */
+    /** @return array<string, array<string, string|Phrase>> group => token => label */
     public static function editable(): array
     {
         $rarity = $rating = [];
         for ($i = 1; $i <= 10; $i++) {
-            $rarity["--sp-rarity-$i"] = "Rarity $i";
+            $rarity["--sp-rarity-$i"] = new Phrase('theme.token.rarity', ['n' => $i]);
         }
         for ($i = 0; $i <= 6; $i++) {
             $rating["--sp-rating-$i"] = $i * 5 . 'k+';
         }
 
         return [
-            'brand' => ['--sp-accent' => 'Accent', '--sp-accent-strong' => 'Accent strong'],
-            'signals' => ['--sp-gold' => 'Gold', '--sp-gold-deep' => 'Gold deep', '--sp-info' => 'Info', '--sp-success' => 'Success', '--sp-caution' => 'Caution', '--sp-danger' => 'Danger', '--sp-legend' => 'Legend'],
-            'teams' => ['--sp-t' => 'Terrorist', '--sp-ct' => 'Counter-Terrorist'],
-            'surfaces' => ['--sp-bg' => 'Page', '--sp-surface' => 'Surface', '--sp-surface-raised' => 'Raised', '--sp-surface-row' => 'Row', '--sp-surface-hover' => 'Hover', '--sp-edge' => 'Hairline', '--sp-tile' => 'Tile top', '--sp-tile-deep' => 'Tile foot', '--sp-tile-hover' => 'Tile hover'],
-            'text' => ['--sp-text' => 'Text', '--sp-text-muted' => 'Muted', '--sp-text-faint' => 'Faint'],
+            'brand' => ['--sp-accent' => 'theme.token.accent', '--sp-accent-strong' => 'theme.token.accent-strong'],
+            'signals' => ['--sp-gold' => 'theme.token.gold', '--sp-gold-deep' => 'theme.token.gold-deep', '--sp-info' => 'theme.token.info', '--sp-success' => 'theme.token.success', '--sp-caution' => 'theme.token.caution', '--sp-danger' => 'theme.token.danger', '--sp-legend' => 'theme.token.legend'],
+            'teams' => ['--sp-t' => 'theme.token.t', '--sp-ct' => 'theme.token.ct'],
+            'surfaces' => ['--sp-bg' => 'theme.token.bg', '--sp-surface' => 'theme.token.surface', '--sp-surface-raised' => 'theme.token.surface-raised', '--sp-surface-row' => 'theme.token.surface-row', '--sp-surface-hover' => 'theme.token.surface-hover', '--sp-edge' => 'theme.token.edge', '--sp-tile' => 'theme.token.tile', '--sp-tile-deep' => 'theme.token.tile-deep', '--sp-tile-hover' => 'theme.token.tile-hover'],
+            'text' => ['--sp-text' => 'theme.token.text', '--sp-text-muted' => 'theme.token.text-muted', '--sp-text-faint' => 'theme.token.text-faint'],
             'rarity' => $rarity,
-            'wear' => ['--sp-wear-fn' => 'Factory New', '--sp-wear-mw' => 'Minimal Wear', '--sp-wear-ft' => 'Field-Tested', '--sp-wear-ww' => 'Well-Worn', '--sp-wear-bs' => 'Battle-Scarred'],
+            'wear' => ['--sp-wear-fn' => 'theme.token.wear-fn', '--sp-wear-mw' => 'theme.token.wear-mw', '--sp-wear-ft' => 'theme.token.wear-ft', '--sp-wear-ww' => 'theme.token.wear-ww', '--sp-wear-bs' => 'theme.token.wear-bs'],
             'rating' => $rating,
         ];
     }
@@ -58,7 +59,7 @@ final class Tokens
     /**
      * @param array<array-key, mixed> $tokens
      * @return array<string, string>
-     * @throws InvalidArgumentException naming the first token that is wrong
+     * @throws Refusal naming the first token that is wrong
      */
     public static function clean(array $tokens): array
     {
@@ -77,7 +78,7 @@ final class Tokens
                 default => false,
             };
             if (!$ok) {
-                throw new InvalidArgumentException("The theme value $name is not valid.");
+                throw new Refusal('theme.badvalue', ['name' => (string) $name]);
             }
             $clean[(string) $name] = isset($colours[$name]) ? strtolower($value) : $value;
         }

@@ -1,8 +1,8 @@
 {
   "id": "servers",
-  "name": "Servers",
+  "name": "servers.module.name",
   "version": "0.2.0",
-  "description": "Server browser with live details, from the servers that run the Admins plugin.",
+  "description": "servers.module.about",
   "icon": "hdd-stack-fill",
   "requires": { "panel": ">=0.1", "php": ">=8.3", "modules": [] },
   "plugin": {
@@ -14,12 +14,12 @@
       "player_sessions": ["SteamId64", "PlayerName", "PlayerIp", "Server", "ConnectedAt", "LastSeenAt", "DisconnectedAt"]
     }
   },
-  "connections": { "admins": { "default": "admins", "label": "Admins database" } },
-  "permissions": { "servers.manage": "Name, tag, order and hide servers on the website, and upload map pictures" },
+  "connections": { "admins": { "default": "admins", "label": "servers.connection.admins" } },
+  "permissions": { "servers.manage": "servers.permission.manage" },
   "settings": {
-    "a2s": { "type": "bool", "default": true, "label": "Ask the servers for map and player counts", "help": "Over UDP. Turn this off if the web host blocks outgoing UDP: players then come from the Admins sessions alone." },
-    "hideStaff": { "type": "bool", "default": false, "label": "Leave staff out of the player lists", "help": "Admins hidden in game are listed otherwise. They still count towards the number of players." },
-    "hideAfterDays": { "type": "int", "default": 30, "pattern": "^[0-9]+$", "label": "Hide a server after this many days without a report", "help": "0 shows every server Admins ever recorded." }
+    "a2s": { "type": "bool", "default": true, "label": "servers.setting.a2s", "help": "servers.setting.a2s.help" },
+    "hideStaff": { "type": "bool", "default": false, "label": "servers.setting.hideStaff", "help": "servers.setting.hideStaff.help" },
+    "hideAfterDays": { "type": "int", "default": 30, "pattern": "^[0-9]+$", "label": "servers.setting.hideAfterDays", "help": "servers.setting.hideAfterDays.help" }
   },
   "nav": [
     { "area": "public", "label": "nav.servers", "route": "servers.index", "icon": "hdd-stack-fill", "weight": 10 },

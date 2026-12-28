@@ -1,7 +1,7 @@
 <?php defined('SP_ROOT') || exit; $v->extend('layouts/public', ['title' => $t("admins.give.$list"), 'active' => 'admins.bans']) ?>
 <section class="sp-shell"><div class="sp-shell-head"><div><span class="sp-eyebrow"><?= $t('admins.punishments') ?></span><h1 class="sp-title"><?= $t("admins.give.$list") ?></h1></div><a class="btn btn-sp btn-sm" href="<?= $e($url("admins.$list")) ?>"><i class="bi bi-chevron-left"></i> <?= $t("admins.$list") ?></a></div><div class="sp-rule"></div>
 <div class="sp-shell-body"><form method="post" class="admins-form" action="<?= $e($url("admins.$list.store")) ?>"><?= $csrf() ?>
-  <?php if ($refused !== ''): ?><div class="sp-callout tone-danger mb-3" role="alert"><i class="bi bi-exclamation-triangle-fill"></i><div><?= $e($refused) ?></div></div><?php endif ?>
+  <?php if ($refused !== null): ?><div class="sp-callout tone-danger mb-3" role="alert"><i class="bi bi-exclamation-triangle-fill"></i><div><?= $t($refused) ?></div></div><?php endif ?>
   <div class="row g-3">
     <?php if ($list === 'comms'): ?><div class="col-12"><span class="form-label d-block"><?= $t('admins.give.kind') ?></span><div class="d-flex flex-wrap gap-2"><?php foreach (Modules\Admins\Punishments::KINDS as $kind): ?>
       <input type="radio" class="btn-check" name="kind" id="kind-<?= $kind ?>" value="<?= $kind ?>"<?= $entered['kind'] === $kind ? ' checked' : '' ?>><label class="btn btn-sp btn-sm" for="kind-<?= $kind ?>"><?= $t("admins.kind.$kind") ?></label><?php endforeach ?></div></div><?php endif ?>

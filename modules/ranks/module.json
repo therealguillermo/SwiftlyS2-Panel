@@ -1,8 +1,8 @@
 {
   "id": "ranks",
-  "name": "Ranks",
+  "name": "ranks.module.name",
   "version": "0.2.0",
-  "description": "Leaderboards by season, the rank ladder and player statistics of the Ranks plugin. Read only.",
+  "description": "ranks.module.about",
   "icon": "trophy-fill",
   "requires": { "panel": ">=0.1", "php": ">=8.3", "modules": [] },
   "plugin": {
@@ -14,16 +14,16 @@
       "{affix:ranks_players_history}": ["steam_id", "name", "points", "kills", "deaths", "assists", "round_wins", "round_losses", "match_wins", "match_losses", "bombs_planted", "bombs_defused", "headshots", "hits", "misses", "playtime", "period"]
     }
   },
-  "connections": { "ranks": { "default": "default", "label": "Ranks database (Database.Connection)" } },
+  "connections": { "ranks": { "default": "default", "label": "ranks.connection.ranks" } },
   "settings": {
-    "name": { "type": "string", "default": "Main", "pattern": "^.{1,40}$", "label": "Name of the ladder", "help": "Shown once there is more than one." },
-    "startPoints": { "type": "int", "default": 0, "label": "Rank.StartPoints", "help": "As in the plugin's config. All time counts it once instead of once per season." },
+    "name": { "type": "string", "default": "Main", "pattern": "^.{1,40}$", "label": "ranks.setting.name", "help": "ranks.setting.name.help" },
+    "startPoints": { "type": "int", "default": 0, "label": "Rank.StartPoints", "help": "ranks.setting.startPoints.help" },
     "tablePrefix": { "type": "string", "default": "", "pattern": "^[A-Za-z0-9_]{0,32}$", "label": "Database.TablePrefix" },
     "tableSuffix": { "type": "string", "default": "", "pattern": "^[A-Za-z0-9_]{0,32}$", "label": "Database.TableSuffix" },
-    "tiers": { "type": "json", "default": [], "label": "Rank ladder", "help": "Paste the plugin's ranks.jsonc if you changed it. Empty: the ladder Ranks ships with." },
-    "prestige": { "type": "json", "default": [], "label": "Prestige levels", "help": "Paste the config of Ranks_Prestige if your servers run it. Empty: prestige is not shown." },
-    "combos": { "type": "json", "default": [], "label": "Combo names", "help": "For Ranks_CustomCombos: {\"noscope_hs\": \"No-scope headshot\"}. Its own combos already have names here." },
-    "ladders": { "type": "json", "default": [], "label": "Further ladders", "help": "For servers whose tables carry another prefix: [{\"id\": \"comp\", \"name\": \"5v5\", \"tablePrefix\": \"comp\", \"type\": \"elo\", \"startPoints\": 1000}]. Also: connection, tableSuffix, tiers. Type elo is for servers with Ranks_EloPoints." }
+    "tiers": { "type": "json", "default": [], "label": "ranks.setting.tiers", "help": "ranks.setting.tiers.help" },
+    "prestige": { "type": "json", "default": [], "label": "ranks.setting.prestige", "help": "ranks.setting.prestige.help" },
+    "combos": { "type": "json", "default": [], "label": "ranks.setting.combos", "help": "ranks.setting.combos.help" },
+    "ladders": { "type": "json", "default": [], "label": "ranks.setting.ladders", "help": "ranks.setting.ladders.help" }
   },
   "nav": [{ "area": "public", "label": "ranks.leaderboard", "route": "ranks.index", "icon": "trophy-fill", "weight": 20 }],
   "entry": "Modules\\Ranks\\Module"
