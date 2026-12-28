@@ -64,7 +64,11 @@ final class UsersTest extends DatabaseTestCase
         self::assertSame('users.no.owner', RolePolicy::grantRefusal($owner, $this->role($roles, 'owner')));
         self::assertSame('users.no.builtin', RolePolicy::grantRefusal($owner, $this->role($roles, 'player')));
         self::assertSame('users.no.weight', RolePolicy::grantRefusal($helper, $this->role($roles, 'server-admin')));
-        self::assertSame('users.no.permission', RolePolicy::grantRefusal($helper, $this->role($roles, 'moderator')), 'below, but it holds what they lack');
+        self::assertSame(
+            'users.no.permission',
+            RolePolicy::grantRefusal($helper, $this->role($roles, 'moderator')),
+            'below, but it holds what they lack',
+        );
 
         self::assertSame('users.no.self', RolePolicy::userRefusal($owner, self::OWNER, $owner->roles, true));
         self::assertNull(RolePolicy::userRefusal($owner, self::PLAYER, [], false));

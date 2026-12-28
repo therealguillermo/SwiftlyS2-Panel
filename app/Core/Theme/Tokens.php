@@ -31,12 +31,40 @@ final class Tokens
 
         return [
             'brand' => ['--sp-accent' => 'theme.token.accent', '--sp-accent-strong' => 'theme.token.accent-strong'],
-            'signals' => ['--sp-gold' => 'theme.token.gold', '--sp-gold-deep' => 'theme.token.gold-deep', '--sp-info' => 'theme.token.info', '--sp-success' => 'theme.token.success', '--sp-caution' => 'theme.token.caution', '--sp-danger' => 'theme.token.danger', '--sp-legend' => 'theme.token.legend'],
+            'signals' => [
+                '--sp-gold' => 'theme.token.gold',
+                '--sp-gold-deep' => 'theme.token.gold-deep',
+                '--sp-info' => 'theme.token.info',
+                '--sp-success' => 'theme.token.success',
+                '--sp-caution' => 'theme.token.caution',
+                '--sp-danger' => 'theme.token.danger',
+                '--sp-legend' => 'theme.token.legend',
+            ],
             'teams' => ['--sp-t' => 'theme.token.t', '--sp-ct' => 'theme.token.ct'],
-            'surfaces' => ['--sp-bg' => 'theme.token.bg', '--sp-surface' => 'theme.token.surface', '--sp-surface-raised' => 'theme.token.surface-raised', '--sp-surface-row' => 'theme.token.surface-row', '--sp-surface-hover' => 'theme.token.surface-hover', '--sp-edge' => 'theme.token.edge', '--sp-tile' => 'theme.token.tile', '--sp-tile-deep' => 'theme.token.tile-deep', '--sp-tile-hover' => 'theme.token.tile-hover'],
-            'text' => ['--sp-text' => 'theme.token.text', '--sp-text-muted' => 'theme.token.text-muted', '--sp-text-faint' => 'theme.token.text-faint'],
+            'surfaces' => [
+                '--sp-bg' => 'theme.token.bg',
+                '--sp-surface' => 'theme.token.surface',
+                '--sp-surface-raised' => 'theme.token.surface-raised',
+                '--sp-surface-row' => 'theme.token.surface-row',
+                '--sp-surface-hover' => 'theme.token.surface-hover',
+                '--sp-edge' => 'theme.token.edge',
+                '--sp-tile' => 'theme.token.tile',
+                '--sp-tile-deep' => 'theme.token.tile-deep',
+                '--sp-tile-hover' => 'theme.token.tile-hover',
+            ],
+            'text' => [
+                '--sp-text' => 'theme.token.text',
+                '--sp-text-muted' => 'theme.token.text-muted',
+                '--sp-text-faint' => 'theme.token.text-faint',
+            ],
             'rarity' => $rarity,
-            'wear' => ['--sp-wear-fn' => 'theme.token.wear-fn', '--sp-wear-mw' => 'theme.token.wear-mw', '--sp-wear-ft' => 'theme.token.wear-ft', '--sp-wear-ww' => 'theme.token.wear-ww', '--sp-wear-bs' => 'theme.token.wear-bs'],
+            'wear' => [
+                '--sp-wear-fn' => 'theme.token.wear-fn',
+                '--sp-wear-mw' => 'theme.token.wear-mw',
+                '--sp-wear-ft' => 'theme.token.wear-ft',
+                '--sp-wear-ww' => 'theme.token.wear-ww',
+                '--sp-wear-bs' => 'theme.token.wear-bs',
+            ],
             'rating' => $rating,
         ];
     }
@@ -74,7 +102,10 @@ final class Tokens
                 $name === '--sp-shell-opacity' => preg_match('/^([6-9]\d|100)%$/D', $value) === 1,
                 $name === '--sp-font-display' => in_array($value, self::FONTS, true),
                 // A file of this panel, never another site's: the CSP would block that anyway.
-                $name === '--sp-bg-image' => $value === 'none' || preg_match('#^uploads/backgrounds/[A-Za-z0-9_-]+\.(webp|jpe?g|png)$#D', $value) === 1,
+                $name === '--sp-bg-image' => $value === 'none' || preg_match(
+                    '#^uploads/backgrounds/[A-Za-z0-9_-]+\.(webp|jpe?g|png)$#D',
+                    $value,
+                ) === 1,
                 default => false,
             };
             if (!$ok) {

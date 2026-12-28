@@ -39,7 +39,10 @@ final class RateLimitTest extends TestCase
 
     public function testEachVisitorHasACountOfTheirOwn(): void
     {
-        self::assertSame([true, true, false], [$this->passes('search', '88.106.12.9'), $this->passes('search', '88.106.12.9'), $this->passes('search', '88.106.12.9')]);
+        self::assertSame(
+            [true, true, false],
+            [$this->passes('search', '88.106.12.9'), $this->passes('search', '88.106.12.9'), $this->passes('search', '88.106.12.9')],
+        );
         self::assertTrue($this->passes('search', '88.106.12.10'));
         self::assertTrue($this->passes('sign-in', '88.106.12.9'));
         self::assertTrue($this->passes('search', '88.106.12.9', 0), 'It starts again when the time is over');

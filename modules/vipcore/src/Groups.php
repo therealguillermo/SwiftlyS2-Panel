@@ -42,7 +42,10 @@ final class Groups
                     'name' => (string) $name,
                     'weight' => is_numeric($weight) ? (int) $weight : 0,
                     'features' => is_array($values) ? array_map(strval(...), array_keys($values)) : [],
-                    'permissions' => is_string($permissions) ? array_values(array_filter(array_map(trim(...), explode(',', $permissions)), static fn (string $p): bool => $p !== '')) : [],
+                    'permissions' => is_string($permissions) ? array_values(array_filter(
+                        array_map(trim(...), explode(',', $permissions)),
+                        static fn (string $p): bool => $p !== '',
+                    )) : [],
                     'text' => $texts[self::fold((string) $name)] ?? '',
                 ];
             }

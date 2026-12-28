@@ -55,7 +55,11 @@ final readonly class Tiers
                 throw new Refusal('ranks.no.tier');
             }
             $hex = $t['Hex'] ?? null;
-            $tiers[] = ['name' => $t['Name'], 'hex' => is_string($hex) && preg_match('/^#[0-9a-f]{6}$/iD', $hex) ? $hex : '#FFFFFF', 'points' => $t['Points']];
+            $tiers[] = [
+                'name' => $t['Name'],
+                'hex' => is_string($hex) && preg_match('/^#[0-9a-f]{6}$/iD', $hex) ? $hex : '#FFFFFF',
+                'points' => $t['Points'],
+            ];
         }
         usort($tiers, static fn (array $a, array $b): int => $a['points'] <=> $b['points']);
 

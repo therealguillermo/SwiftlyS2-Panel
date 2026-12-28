@@ -29,7 +29,23 @@ final class AdminsTest extends PluginTestCase
     public function testStatusFollowsTheClockAndOnlyThenTheStoredOne(): void
     {
         $now = 1_800_000_000_000;
-        $row = ['id' => 5, 'last_id' => 5, 'first_kind' => 0, 'last_kind' => 0, 'steam_id' => self::PLAYER, 'player_name' => '88.106.12.9', 'player_ip' => '', 'type' => 1, 'reason' => '', 'admin_steam_id' => '0', 'admin_name' => '', 'server' => '', 'is_global' => 0, 'length' => 86_400_000, 'created_at' => $now - 43_200_000];
+        $row = [
+            'id' => 5,
+            'last_id' => 5,
+            'first_kind' => 0,
+            'last_kind' => 0,
+            'steam_id' => self::PLAYER,
+            'player_name' => '88.106.12.9',
+            'player_ip' => '',
+            'type' => 1,
+            'reason' => '',
+            'admin_steam_id' => '0',
+            'admin_name' => '',
+            'server' => '',
+            'is_global' => 0,
+            'length' => 86_400_000,
+            'created_at' => $now - 43_200_000,
+        ];
         foreach ([
             [0, 0, 'active', 'admins.time.forever', '20833d 8h'],
             [$now + 356_400_000, 0, 'active', 'admins.time.left', '4d 3h'],
@@ -53,7 +69,17 @@ final class AdminsTest extends PluginTestCase
         $now = Time::nowMs();
         foreach ([['a', 0, 0], ['b', $now + 3_600_000, $now - 1000]] as [$reason, $gagEnds, $muteEnds]) {
             foreach ([1 => $gagEnds, 2 => $muteEnds] as $kind => $ends) {
-                $this->punish($db, 'sanctions', ['Reason' => $reason, 'SanctionKind' => $kind, 'ExpiresAt' => $ends, 'CreatedAt' => $now - 5000, 'Status' => $ends !== 0 && $ends < $now ? 1 : 0]);
+                $this->punish(
+                    $db,
+                    'sanctions',
+                    [
+                        'Reason' => $reason,
+                        'SanctionKind' => $kind,
+                        'ExpiresAt' => $ends,
+                        'CreatedAt' => $now - 5000,
+                        'Status' => $ends !== 0 && $ends < $now ? 1 : 0,
+                    ],
+                );
             }
         }
         $punishments = new Punishments($settings);
@@ -75,21 +101,35 @@ final class AdminsTest extends PluginTestCase
         $db = $settings->connection('admins');
         $now = Time::nowMs();
         for ($i = 0; $i < 27; $i++) {
-            $this->punish($db, 'bans', ['CreatedAt' => $now - $i * 1000, 'GlobalBan' => $i % 2 === 0, 'ExpiresAt' => $i < 3 ? $now - 1 : 0, 'Status' => $i === 0 ? 1 : 0]);
+            $this->punish(
+                $db,
+                'bans',
+                ['CreatedAt' => $now - $i * 1000, 'GlobalBan' => $i % 2 === 0, 'ExpiresAt' => $i < 3 ? $now - 1 : 0, 'Status' => $i === 0 ? 1 : 0],
+            );
         }
-        $this->punish($db, 'bans', ['SteamId64' => (int) self::OTHER, 'PlayerName' => 'bob', 'Reason' => "x' OR 1=1 --", 'CreatedAt' => $now - 90_000_000]);
+        $this->punish(
+            $db,
+            'bans',
+            ['SteamId64' => (int) self::OTHER, 'PlayerName' => 'bob', 'Reason' => "x' OR 1=1 --", 'CreatedAt' => $now - 90_000_000],
+        );
         $punishments = new Punishments($settings);
         $find = static fn (array $filter, int $page = 1): array => $punishments->page('bans', $filter + self::ALL, $page);
 
         self::assertSame(['active' => 25, 'expired' => 2, 'lifted' => 1, 'all' => 28], $find([])['counts']);
         self::assertSame([25, 3, 0], [count($find([])['rows']), count($find([], 2)['rows']), count($find([], 9)['rows'])]);
         self::assertSame([1, 28], [$find(['status' => 'lifted'])['total'], $find(['status' => 'nonsense'])['total']]);
-        self::assertSame([14, 14, 0], [$find(['scope' => 'global'])['total'], $find(['scope' => 'awp'])['total'], $find(['scope' => 'aim'])['total']]);
+        self::assertSame(
+            [14, 14, 0],
+            [$find(['scope' => 'global'])['total'], $find(['scope' => 'awp'])['total'], $find(['scope' => 'aim'])['total']],
+        );
         foreach ([self::OTHER => 1, 'BOB' => 1, "x' or 1=1" => 1, '100%' => 27, '1%0' => 0, '#28' => 1] as $q => $found) {
             self::assertSame($found, $find(['q' => (string) $q])['total'], (string) $q);
         }
         self::assertCount(5, $punishments->recent(5));
-        self::assertSame($punishments->page('bans', ['status' => 'all', 'kind' => '', 'scope' => '', 'q' => ''], 1)['counts']['active'], $punishments->activeBans());
+        self::assertSame(
+            $punishments->page('bans', ['status' => 'all', 'kind' => '', 'scope' => '', 'q' => ''], 1)['counts']['active'],
+            $punishments->activeBans(),
+        );
         self::assertGreaterThan(0, $punishments->activeBans());
         self::assertSame(0, $punishments->givenSince(Time::nowMs() + 60_000));
         self::assertGreaterThan(0, $punishments->givenSince(0));
@@ -101,9 +141,22 @@ final class AdminsTest extends PluginTestCase
         $settings = $this->pluginModule($uri, 'admins', 'admins', 'admins');
         $db = $settings->connection('admins');
         foreach ([['Moderator', ['admins.commands.ban'], ['AWP'], 50], ['VIP', ['vip'], ['aim'], 5], ['Elsewhere', ['*'], ['surf'], 100]] as [$name, $permissions, $servers, $immunity]) {
-            $db->insert('groups', ['Name' => $name, 'Permissions' => json_encode($permissions), 'Servers' => json_encode($servers), 'Immunity' => $immunity]);
+            $db->insert(
+                'groups',
+                ['Name' => $name, 'Permissions' => json_encode($permissions), 'Servers' => json_encode($servers), 'Immunity' => $immunity],
+            );
         }
-        $admin = static fn (string $id, array $servers) => $db->insert('admins', ['SteamId64' => (int) $id, 'Username' => "u$id", 'Permissions' => '["own"]', 'Groups' => '[" moderator ","VIP","Elsewhere","Missing"]', 'Immunity' => 10, 'Servers' => json_encode($servers)]);
+        $admin = static fn (string $id, array $servers) => $db->insert(
+            'admins',
+            [
+                'SteamId64' => (int) $id,
+                'Username' => "u$id",
+                'Permissions' => '["own"]',
+                'Groups' => '[" moderator ","VIP","Elsewhere","Missing"]',
+                'Immunity' => 10,
+                'Servers' => json_encode($servers),
+            ],
+        );
         $admin(self::PLAYER, ['awp', 'aim']);
         $admin(self::OTHER, []);
 
@@ -111,7 +164,11 @@ final class AdminsTest extends PluginTestCase
         self::assertSame(['Moderator', 'VIP'], $access->groupNames(self::PLAYER));
         self::assertSame(['own', 'admins.commands.ban', 'vip'], $access->permissions(self::PLAYER));
         self::assertSame(50, $access->immunity(self::PLAYER));
-        self::assertSame([[], [], false], [$access->groupNames(self::OTHER), $access->permissions(self::OTHER), $access->isAdmin(self::OTHER)], 'No server, no admin: there is no wildcard');
+        self::assertSame(
+            [[], [], false],
+            [$access->groupNames(self::OTHER), $access->permissions(self::OTHER), $access->isAdmin(self::OTHER)],
+            'No server, no admin: there is no wildcard',
+        );
         self::assertSame([], $access->permissions('76561198000000009'));
 
         self::assertSame([], $settings->save(['gameServer' => 'AIM']));
@@ -129,13 +186,39 @@ final class AdminsTest extends PluginTestCase
         $db = $settings->connection('admins');
         $now = Time::nowMs();
         foreach ([[self::PLAYER, 'old_name', $now - 9_000_000, $now - 8_000_000, $now - 8_000_000], [self::PLAYER, 'New', $now - 60_000, $now, 0], [self::OTHER, 'oldXname', $now - 900_000, $now - 151_000, 0]] as [$id, $name, $from, $seen, $left]) {
-            $db->insert('player_sessions', ['SteamId64' => (int) $id, 'PlayerName' => $name, 'PlayerIp' => '88.106.12.9', 'Server' => 'awp', 'ConnectedAt' => $from, 'LastSeenAt' => $seen, 'DisconnectedAt' => $left]);
+            $db->insert(
+                'player_sessions',
+                [
+                    'SteamId64' => (int) $id,
+                    'PlayerName' => $name,
+                    'PlayerIp' => '88.106.12.9',
+                    'Server' => 'awp',
+                    'ConnectedAt' => $from,
+                    'LastSeenAt' => $seen,
+                    'DisconnectedAt' => $left,
+                ],
+            );
         }
         $sessions = new Sessions($settings);
         self::assertSame([true, false], [$sessions->isOnline(self::PLAYER), $sessions->isOnline(self::OTHER)]);
         $gone = '76561198000000005';
-        $db->insert('player_sessions', ['SteamId64' => (int) $gone, 'PlayerName' => 'Gone', 'PlayerIp' => '', 'Server' => 'awp', 'ConnectedAt' => $now - 90_000, 'LastSeenAt' => $now - 10_000, 'DisconnectedAt' => $now - 10_000]);
-        self::assertSame([false, true, false], [$sessions->isOnline($gone), $sessions->isOnline($gone, Sessions::SAVING_MS), $sessions->isOnline($gone, 5_000)], 'Just left: the plugins may still be saving');
+        $db->insert(
+            'player_sessions',
+            [
+                'SteamId64' => (int) $gone,
+                'PlayerName' => 'Gone',
+                'PlayerIp' => '',
+                'Server' => 'awp',
+                'ConnectedAt' => $now - 90_000,
+                'LastSeenAt' => $now - 10_000,
+                'DisconnectedAt' => $now - 10_000,
+            ],
+        );
+        self::assertSame(
+            [false, true, false],
+            [$sessions->isOnline($gone), $sessions->isOnline($gone, Sessions::SAVING_MS), $sessions->isOnline($gone, 5_000)],
+            'Just left: the plugins may still be saving',
+        );
         self::assertSame([[self::PLAYER, 'New']], $sessions->search('OLD_N'), 'The underscore is no wildcard, and an old name finds the current one');
         self::assertEquals([self::PLAYER => 'New', self::OTHER => 'oldXname'], $sessions->names([self::PLAYER, self::OTHER, '76561198000000009']));
         self::assertSame([true, false], array_column($sessions->ofPlayer(self::PLAYER), 'online'));
@@ -147,19 +230,42 @@ final class AdminsTest extends PluginTestCase
         $settings = $this->pluginModule($uri, 'admins', 'admins', 'admins');
         $db = $settings->connection('admins');
         $db->insert('groups', ['Name' => 'Senior', 'Permissions' => '[]', 'Servers' => '["awp"]', 'Immunity' => 60]);
-        $admin = static fn (string $id, int $immunity, string $groups, string $servers) => $db->insert('admins', ['SteamId64' => (int) $id, 'Username' => $id, 'Permissions' => '[]', 'Groups' => $groups, 'Immunity' => $immunity, 'Servers' => $servers]);
+        $admin = static fn (string $id, int $immunity, string $groups, string $servers) => $db->insert(
+            'admins',
+            ['SteamId64' => (int) $id, 'Username' => $id, 'Permissions' => '[]', 'Groups' => $groups, 'Immunity' => $immunity, 'Servers' => $servers],
+        );
         $admin(self::PLAYER, 50, '["senior"]', '["AWP","dm"]');
         $admin(self::OTHER, 50, '[]', '["awp","dm"]');
         $admin('76561198000000003', 0, '[]', '["dm"]');
         $access = new AdminAccess($settings);
-        self::assertSame([60, 60, 50, 0], [$access->immunity(self::PLAYER), $access->immunity(self::PLAYER, 'awp'), $access->immunity(self::PLAYER, 'dm'), $access->immunity(self::PLAYER, 'elsewhere')]);
+        self::assertSame(
+            [60, 60, 50, 0],
+            [
+                $access->immunity(self::PLAYER),
+                $access->immunity(self::PLAYER, 'awp'),
+                $access->immunity(self::PLAYER, 'dm'),
+                $access->immunity(self::PLAYER, 'elsewhere'),
+            ],
+        );
         $can = static fn (string $a, string $b, ?string $server): bool => $access->canTarget($a, $b, $server);
         $third = '76561198000000003';
-        self::assertSame([true, false, true, true], [$can(self::PLAYER, self::OTHER, 'awp'), $can(self::OTHER, self::PLAYER, 'awp'), $can(self::OTHER, self::PLAYER, 'dm'), $can('76561198000000009', self::PLAYER, 'elsewhere')]);
+        self::assertSame(
+            [true, false, true, true],
+            [
+                $can(self::PLAYER, self::OTHER, 'awp'),
+                $can(self::OTHER, self::PLAYER, 'awp'),
+                $can(self::OTHER, self::PLAYER, 'dm'),
+                $can('76561198000000009', self::PLAYER, 'elsewhere'),
+            ],
+        );
         self::assertFalse($can(self::OTHER, self::PLAYER, null), 'A global one goes by the highest of each');
         foreach ([[0, true, true], [2, false, false], [3, false, true]] as [$mode, $equal, $zero]) {
             $settings->save(['immunityMode' => $mode]);
-            self::assertSame([true, $equal, $zero], [$can(self::OTHER, self::OTHER, 'dm'), $can(self::PLAYER, self::OTHER, 'dm'), $can('76561198000000009', $third, 'dm')], "mode $mode");
+            self::assertSame(
+                [true, $equal, $zero],
+                [$can(self::OTHER, self::OTHER, 'dm'), $can(self::PLAYER, self::OTHER, 'dm'), $can('76561198000000009', $third, 'dm')],
+                "mode $mode",
+            );
         }
     }
 
@@ -172,7 +278,18 @@ final class AdminsTest extends PluginTestCase
     private function session(Connection $db, string $steamId, string $ip, array $change = []): void
     {
         $now = Time::nowMs();
-        $db->insert('player_sessions', $change + ['SteamId64' => (int) $steamId, 'PlayerName' => "π $steamId", 'PlayerIp' => $ip, 'Server' => 'awp', 'ConnectedAt' => $now, 'LastSeenAt' => $now, 'DisconnectedAt' => 0]);
+        $db->insert(
+            'player_sessions',
+            $change + [
+                'SteamId64' => (int) $steamId,
+                'PlayerName' => "π $steamId",
+                'PlayerIp' => $ip,
+                'Server' => 'awp',
+                'ConnectedAt' => $now,
+                'LastSeenAt' => $now,
+                'DisconnectedAt' => 0,
+            ],
+        );
     }
 
     #[DataProvider('databases')]
@@ -183,7 +300,17 @@ final class AdminsTest extends PluginTestCase
         foreach (['awp', 'dm'] as $guid) {
             $db->insert('servers', ['IP' => '', 'Port' => 0, 'Hostname' => $guid, 'GUID' => $guid, 'LastSeenAt' => 0]);
         }
-        $db->insert('admins', ['SteamId64' => (int) self::OTHER, 'Username' => 'Boss', 'Permissions' => '[]', 'Groups' => '[]', 'Immunity' => 5, 'Servers' => '["awp"]']);
+        $db->insert(
+            'admins',
+            [
+                'SteamId64' => (int) self::OTHER,
+                'Username' => 'Boss',
+                'Permissions' => '[]',
+                'Groups' => '[]',
+                'Immunity' => 5,
+                'Servers' => '["awp"]',
+            ],
+        );
         $this->session($db, self::PLAYER, '1.2.3.4');
         $settings->save(['homeServer' => 'dm']);
         $penalties = $this->penalties($settings);
@@ -195,12 +322,36 @@ final class AdminsTest extends PluginTestCase
         self::assertGreaterThanOrEqual($before, $row['CreatedAt']);
         self::assertSame([$row['CreatedAt'], $row['CreatedAt'] + 3_600_000], [$row['UpdatedAt'], $row['ExpiresAt']]);
         self::assertEquals(
-            ['SteamId64' => self::PLAYER, 'PlayerName' => 'π ' . self::PLAYER, 'PlayerIp' => '1.2.3.4', 'Length' => 3_600_000, 'Reason' => 'Aimbot', 'AdminSteamId64' => self::OTHER, 'AdminName' => 'Boss', 'Server' => 'awp', 'Status' => 0, 'BanType' => 1, 'GlobalBan' => 0],
+            [
+                'SteamId64' => self::PLAYER,
+                'PlayerName' => 'π ' . self::PLAYER,
+                'PlayerIp' => '1.2.3.4',
+                'Length' => 3_600_000,
+                'Reason' => 'Aimbot',
+                'AdminSteamId64' => self::OTHER,
+                'AdminName' => 'Boss',
+                'Server' => 'awp',
+                'Status' => 0,
+                'BanType' => 1,
+                'GlobalBan' => 0,
+            ],
             array_diff_key($row, ['Id' => 1, 'CreatedAt' => 1, 'UpdatedAt' => 1, 'ExpiresAt' => 1]),
         );
 
         $silence = $penalties->give('silence', '76561198000000009', 0, 'Spam', null, ['id' => '76561198000000008', 'name' => 'web name'], false);
-        self::assertSame(['silence', 2, 'Unknown', 'web name', '', 'dm', true, 'active'], [$silence->kind, count($silence->ids), $silence->name(), $silence->adminName, $silence->ip, $silence->server, $silence->global, $silence->status()]);
+        self::assertSame(
+            ['silence', 2, 'Unknown', 'web name', '', 'dm', true, 'active'],
+            [
+                $silence->kind,
+                count($silence->ids),
+                $silence->name(),
+                $silence->adminName,
+                $silence->ip,
+                $silence->server,
+                $silence->global,
+                $silence->status(),
+            ],
+        );
 
         self::assertTrue($penalties->changeLength($silence, 60_000));
         $silence = (new Punishments($settings))->find('comms', $silence->ids[1]) ?? self::fail();
@@ -241,7 +392,17 @@ final class AdminsTest extends PluginTestCase
         $settings = $this->pluginModule($uri, 'admins', 'admins', 'admins');
         $db = $settings->connection('admins');
         $db->insert('servers', ['IP' => '', 'Port' => 0, 'Hostname' => 'awp', 'GUID' => 'awp', 'LastSeenAt' => 0]);
-        $db->insert('admins', ['SteamId64' => (int) self::OTHER, 'Username' => 'Boss', 'Permissions' => '[]', 'Groups' => '[]', 'Immunity' => 5, 'Servers' => '["awp"]']);
+        $db->insert(
+            'admins',
+            [
+                'SteamId64' => (int) self::OTHER,
+                'Username' => 'Boss',
+                'Permissions' => '[]',
+                'Groups' => '[]',
+                'Immunity' => 5,
+                'Servers' => '["awp"]',
+            ],
+        );
         $mod = ['id' => '76561198000000008', 'name' => 'Mod'];
         $penalties = $this->penalties($settings);
 
@@ -273,7 +434,14 @@ final class AdminsTest extends PluginTestCase
         self::assertSame($stored, $count());
         self::assertSame(self::OTHER, $penalties->give('ban', self::OTHER, 0, 'x', 'awp', $mod, true)->steamId, 'Nothing stops an owner');
 
-        $db->insert('ip_ban_exclusions', ['SteamId64' => (int) self::OTHER, 'PlayerName' => '', 'AdminSteamId64' => 0, 'AdminName' => '', 'CreatedAt' => 1]);
-        self::assertSame(self::PLAYER, $penalties->give('ban', '1.2.3.4', 0, 'x', 'awp', $mod, false)->steamId, 'An IP ban does not hold whoever is excluded');
+        $db->insert(
+            'ip_ban_exclusions',
+            ['SteamId64' => (int) self::OTHER, 'PlayerName' => '', 'AdminSteamId64' => 0, 'AdminName' => '', 'CreatedAt' => 1],
+        );
+        self::assertSame(
+            self::PLAYER,
+            $penalties->give('ban', '1.2.3.4', 0, 'x', 'awp', $mod, false)->steamId,
+            'An IP ban does not hold whoever is excluded',
+        );
     }
 }

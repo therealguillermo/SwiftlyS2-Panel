@@ -31,7 +31,11 @@ final class OnlineTest extends PluginTestCase
 
     public function testOnlyServersThatAllStayEmptyMeanThatAPlayerIsGone(): void
     {
-        $settings = new ModuleSettings(Manifest::read(SP_ROOT . '/modules/online'), new Settings($this->migrated('sqlite://:memory:'), $this->tables()), new ConnectionManager(new Config([])));
+        $settings = new ModuleSettings(
+            Manifest::read(SP_ROOT . '/modules/online'),
+            new Settings($this->migrated('sqlite://:memory:'), $this->tables()),
+            new ConnectionManager(new Config([])),
+        );
         $a2s = new class () extends A2S {
             /** @var array<string, int> */
             public array $players = [];
@@ -42,7 +46,10 @@ final class OnlineTest extends PluginTestCase
             {
                 $this->asked++;
 
-                return array_map(static fn (int $n): array => ['name' => '', 'map' => '', 'players' => $n, 'max' => 10, 'bots' => 0], array_intersect_key($this->players, array_flip($addresses)));
+                return array_map(
+                    static fn (int $n): array => ['name' => '', 'map' => '', 'players' => $n, 'max' => 10, 'bots' => 0],
+                    array_intersect_key($this->players, array_flip($addresses)),
+                );
             }
         };
         $at = function (int $now) use ($settings, $a2s): bool {
@@ -69,7 +76,10 @@ final class OnlineTest extends PluginTestCase
         self::assertFalse($at(481), 'Another list of servers starts anew');
         $settings->save(['servers' => '["10.0.0.1:27015", "10.0.0.2"]']);
         self::assertSame([false, false], [$at(490), $at(530)], 'A mistyped address is not left out in silence');
-        self::assertSame([['a:1'], ['"a:0"', '"a:65536"', '"udp:\/\/a:1"', '7']], EmptyServers::read(['a:1', 'a:0', 'a:65536', 'udp://a:1', 7, 'a:1']));
+        self::assertSame(
+            [['a:1'], ['"a:0"', '"a:65536"', '"udp:\/\/a:1"', '7']],
+            EmptyServers::read(['a:1', 'a:0', 'a:65536', 'udp://a:1', 7, 'a:1']),
+        );
     }
 
     public function testItNeverOverrulesAModuleThatSeesThePlayer(): void

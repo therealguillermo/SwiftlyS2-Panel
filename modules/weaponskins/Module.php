@@ -50,7 +50,11 @@ final class Module implements ModuleInterface
 
     public function hooks(Hooks $h): void
     {
-        $h->on('landing.widgets', fn () => $this->c->get(Catalog::class)->isReady() ? new Panel('weaponskins.skins', 'weaponskins.changer', $this->showcase(...)) : null, 40);
+        $h->on(
+            'landing.widgets',
+            fn () => $this->c->get(Catalog::class)->isReady() ? new Panel('weaponskins.skins', 'weaponskins.changer', $this->showcase(...)) : null,
+            40,
+        );
         $h->on('profile.tabs', fn (string $id) => new Panel('loadout', 'weaponskins.loadout', fn () => $this->loadout($id)), 30);
     }
 

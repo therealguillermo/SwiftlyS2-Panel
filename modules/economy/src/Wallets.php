@@ -25,7 +25,10 @@ final readonly class Wallets implements Credits
     /** @return list<string> */
     public function kinds(): array
     {
-        return array_values(array_unique(array_filter((array) $this->settings->get('wallets'), static fn (mixed $w): bool => is_string($w) && $w !== '')));
+        return array_values(array_unique(array_filter(
+            (array) $this->settings->get('wallets'),
+            static fn (mixed $w): bool => is_string($w) && $w !== '',
+        )));
     }
 
     /** @return array<string, int> every wallet, in hundredths; without a row it holds nothing */
@@ -34,12 +37,18 @@ final readonly class Wallets implements Credits
         $q = $this->db()->quote(...);
         $rows = $this->db()->all("SELECT wallet_kind, balance FROM {$q('balance')} WHERE steam_id = :id", ['id' => (int) $steamId]);
 
-        return array_map(Money::read(...), array_intersect_key(array_column($rows, 'balance', 'wallet_kind'), array_flip($this->kinds())) + array_fill_keys($this->kinds(), 0));
+        return array_map(
+            Money::read(...),
+            array_intersect_key(array_column($rows, 'balance', 'wallet_kind'), array_flip($this->kinds())) + array_fill_keys($this->kinds(), 0),
+        );
     }
 
     public function balance(string $steamId, string $wallet): int
     {
-        return Money::read($this->db()->value("SELECT balance FROM {$this->db()->quote('balance')} WHERE steam_id = :id AND wallet_kind = :wallet", ['id' => (int) $steamId, 'wallet' => $wallet]));
+        return Money::read($this->db()->value(
+            "SELECT balance FROM {$this->db()->quote('balance')} WHERE steam_id = :id AND wallet_kind = :wallet",
+            ['id' => (int) $steamId, 'wallet' => $wallet],
+        ));
     }
 
     public function add(string $steamId, string $wallet, int $hundredths): void
@@ -49,7 +58,16 @@ final readonly class Wallets implements Credits
         }
         try {
             $now = $this->now();
-            $this->db()->insert('balance', ['steam_id' => (int) $steamId, 'wallet_kind' => $wallet, 'balance' => Money::sql($hundredths), 'created_at' => $now, 'updated_at' => $now]);
+            $this->db()->insert(
+                'balance',
+                [
+                    'steam_id' => (int) $steamId,
+                    'wallet_kind' => $wallet,
+                    'balance' => Money::sql($hundredths),
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ],
+            );
         } catch (DbException $e) {
             // Economy makes the row when a player first joins, which may be this very moment.
             $this->change($steamId, $wallet, $hundredths) || throw $e;
@@ -64,7 +82,10 @@ final readonly class Wallets implements Credits
     public function takeUpTo(string $steamId, string $wallet, int $hundredths): int
     {
         return $this->db()->transaction(function (Connection $db) use ($steamId, $wallet, $hundredths): int {
-            $row = $db->lock("SELECT balance FROM {$db->quote('balance')} WHERE steam_id = :id AND wallet_kind = :wallet", ['id' => (int) $steamId, 'wallet' => $wallet]);
+            $row = $db->lock(
+                "SELECT balance FROM {$db->quote('balance')} WHERE steam_id = :id AND wallet_kind = :wallet",
+                ['id' => (int) $steamId, 'wallet' => $wallet],
+            );
             $taken = min($hundredths, Money::read($row['balance'] ?? 0));
 
             return $taken > 0 && $this->change($steamId, $wallet, -$taken) ? $taken : 0;
@@ -79,7 +100,10 @@ final readonly class Wallets implements Credits
         return [
             'rows' => array_map(
                 static fn (array $r): array => ['steamId' => (string) $r['steam_id'], 'balance' => Money::read($r['balance'])],
-                $this->db()->all("SELECT steam_id, balance $from ORDER BY balance DESC, steam_id LIMIT $perPage OFFSET " . max(0, $page - 1) * $perPage, ['wallet' => $wallet]),
+                $this->db()->all(
+                    "SELECT steam_id, balance $from ORDER BY balance DESC, steam_id LIMIT $perPage OFFSET " . max(0, $page - 1) * $perPage,
+                    ['wallet' => $wallet],
+                ),
             ),
             'total' => (int) $this->db()->value("SELECT COUNT(*) $from", ['wallet' => $wallet]),
         ];

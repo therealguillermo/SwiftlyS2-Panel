@@ -58,7 +58,11 @@ final class Theme
         if ($this->css === null) {
             $colours = array_map(static fn ($role): string => $role->color, $this->roles->all());
             $background = $this->site->get('background');
-            $this->css = Compiler::compile(($background === '' ? [] : ['--sp-bg-image' => $background]) + $this->current()['tokens'], $colours, $this->base);
+            $this->css = Compiler::compile(
+                ($background === '' ? [] : ['--sp-bg-image' => $background]) + $this->current()['tokens'],
+                $colours,
+                $this->base,
+            );
         }
 
         return $this->css;

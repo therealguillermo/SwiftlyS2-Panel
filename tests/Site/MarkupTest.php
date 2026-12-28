@@ -19,9 +19,15 @@ final class MarkupTest extends TestCase
         yield 'numbered' => ["1. a\n2) b", '<ol><li>a</li><li>b</li></ol>'];
         yield 'one odd line keeps it text' => ["- a\nb", '<p>- a<br>b</p>'];
         yield 'marks' => ['**1 < 2** `!rs <b>` 2*3*4', '<p><strong>1 &lt; 2</strong> <code>!rs &lt;b&gt;</code> 2<em>3</em>4</p>'];
-        yield 'elsewhere' => ['[D & C](https://x.example/*a*?b=1&c)', '<p><a href="https://x.example/*a*?b=1&amp;c" target="_blank" rel="noopener">D &amp; C</a></p>'];
+        yield 'elsewhere' => [
+            '[D & C](https://x.example/*a*?b=1&c)',
+            '<p><a href="https://x.example/*a*?b=1&amp;c" target="_blank" rel="noopener">D &amp; C</a></p>',
+        ];
         yield 'here' => ['[Shop](/shop?category=VIP)', '<p><a href="/panel/shop?category=VIP">Shop</a></p>'];
-        yield 'script stays text' => ['<script>x</script> [a](javascript:alert(1))', '<p>&lt;script&gt;x&lt;/script&gt; [a](javascript:alert(1))</p>'];
+        yield 'script stays text' => [
+            '<script>x</script> [a](javascript:alert(1))',
+            '<p>&lt;script&gt;x&lt;/script&gt; [a](javascript:alert(1))</p>',
+        ];
         yield 'nothing' => [" \n\n ", ''];
     }
 

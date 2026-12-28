@@ -39,12 +39,26 @@ final class Module implements ModuleInterface
         $wallets = static fn (): Wallets => $c->get(Wallets::class);
         $isPublic = static fn (): bool => $c->get(ModuleManager::class)->settings('economy')->get('public') === true;
 
-        $h->on('nav.public', static fn () => $isPublic() ? new NavEntry('economy.index', 'economy.richest', $c->get(Router::class)->url('economy.index'), 'coin') : null, 50);
+        $h->on(
+            'nav.public',
+            static fn () => $isPublic() ? new NavEntry(
+                'economy.index',
+                'economy.richest',
+                $c->get(Router::class)->url('economy.index'),
+                'coin',
+            ) : null,
+            50,
+        );
         $h->on('profile.overview', static function (string $id) use ($c, $views, $wallets, $isPublic): ?Panel {
             $user = $c->get(Authenticator::class)->user();
 
             return $isPublic() || $user->steamId === $id || $user->can(WalletController::MANAGE)
-                ? new Panel('economy.balances', 'economy.balances', static fn () => $views->partial('economy::balances', ['balances' => $wallets()->of($id)]), Panel::FULL)
+                ? new Panel(
+                    'economy.balances',
+                    'economy.balances',
+                    static fn () => $views->partial('economy::balances', ['balances' => $wallets()->of($id)]),
+                    Panel::FULL,
+                )
                 : null;
         }, 30);
         $h->on('profile.tabs', static fn (string $id) => new Panel('economy', 'economy.balances', static fn () => $views->partial('economy::player', [

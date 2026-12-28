@@ -120,7 +120,10 @@ final readonly class Loadout
         };
         $this->db()->transaction(function (Connection $db) use ($steamId, $teams, $table, $column, $value): void {
             foreach ($teams as $team) {
-                $db->execute("DELETE FROM {$db->quote($table)} WHERE steamid = :id AND weapon_team = :team AND {$db->quote($column)} = :value", ['id' => $steamId, 'team' => $team, 'value' => $value]);
+                $db->execute(
+                    "DELETE FROM {$db->quote($table)} WHERE steamid = :id AND weapon_team = :team AND {$db->quote($column)} = :value",
+                    ['id' => $steamId, 'team' => $team, 'value' => $value],
+                );
             }
         });
     }
@@ -137,7 +140,10 @@ final readonly class Loadout
             for ($slot = 0; $slot < self::PATCHES; $slot++) {
                 $key = ['steamid' => $steamId, 'weapon_team' => $team, 'slot' => $slot];
                 if (($patches[$slot] ?? 0) === 0) {
-                    $db->execute("DELETE FROM {$db->quote('wp_player_agent_patches')} WHERE steamid = :steamid AND weapon_team = :weapon_team AND slot = :slot", $key);
+                    $db->execute(
+                        "DELETE FROM {$db->quote('wp_player_agent_patches')} WHERE steamid = :steamid AND weapon_team = :weapon_team AND slot = :slot",
+                        $key,
+                    );
                 } else {
                     $db->upsert('wp_player_agent_patches', $key + ['patch_id' => $patches[$slot]], array_keys($key));
                 }
@@ -200,7 +206,10 @@ final readonly class Loadout
     {
         $db = $this->db();
 
-        return $db->all("SELECT * FROM {$db->quote($table)} WHERE steamid = :id" . ($team === null ? '' : ' AND weapon_team = :team'), ['id' => $steamId] + ($team === null ? [] : ['team' => $team]));
+        return $db->all(
+            "SELECT * FROM {$db->quote($table)} WHERE steamid = :id" . ($team === null ? '' : ' AND weapon_team = :team'),
+            ['id' => $steamId] + ($team === null ? [] : ['team' => $team]),
+        );
     }
 
     private function db(): Connection

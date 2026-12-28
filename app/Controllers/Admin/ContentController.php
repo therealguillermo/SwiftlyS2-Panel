@@ -51,7 +51,13 @@ final class ContentController extends Controller
         }
         $site->save($after);
         array_map($uploads->remove(...), array_diff(array_intersect_key($before, Site::IMAGES), $after));
-        $this->audit($request, 'panel.content.update', 'content', 'site', ['before' => array_diff_assoc($before, $after), 'after' => array_diff_assoc($after, $before)]);
+        $this->audit(
+            $request,
+            'panel.content.update',
+            'content',
+            'site',
+            ['before' => array_diff_assoc($before, $after), 'after' => array_diff_assoc($after, $before)],
+        );
 
         return $this->to('admin.content', flash: 'content.saved');
     }
@@ -86,7 +92,13 @@ final class ContentController extends Controller
             return $this->form($old['id'] ?? null, $page, $wrong);
         }
         $saved = $this->pages()->save($old['id'] ?? null, $page);
-        $this->audit($request, $old === null ? 'panel.page.create' : 'panel.page.update', 'page', (string) $saved, ['before' => $old, 'after' => $page]);
+        $this->audit(
+            $request,
+            $old === null ? 'panel.page.create' : 'panel.page.update',
+            'page',
+            (string) $saved,
+            ['before' => $old, 'after' => $page],
+        );
 
         return $this->to('admin.content', flash: new Phrase('content.page.saved', ['name' => $page['title']]));
     }
@@ -130,7 +142,13 @@ final class ContentController extends Controller
             return $this->refuse($wrong);
         }
         $saved = $this->pages()->saveLink($before === null ? null : $id, $link);
-        $this->audit($request, $before === null ? 'panel.link.create' : 'panel.link.update', 'link', (string) $saved, ['before' => $before, 'after' => $link]);
+        $this->audit(
+            $request,
+            $before === null ? 'panel.link.create' : 'panel.link.update',
+            'link',
+            (string) $saved,
+            ['before' => $before, 'after' => $link],
+        );
 
         return $this->to('admin.content', flash: new Phrase('content.link.saved', ['name' => $link['label']]));
     }

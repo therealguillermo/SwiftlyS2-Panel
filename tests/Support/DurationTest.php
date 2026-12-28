@@ -47,12 +47,18 @@ final class DurationTest extends TestCase
 
     public function testAnAddressIsTakenWithoutItsPort(): void
     {
-        self::assertSame(['1.2.3.4', '1.2.3.4', '::1', '::1'], [Ip::parse(' 1.2.3.4 '), Ip::parse('1.2.3.4:27005'), Ip::parse('::1'), Ip::parse('[::1]:27005')]);
+        self::assertSame(
+            ['1.2.3.4', '1.2.3.4', '::1', '::1'],
+            [Ip::parse(' 1.2.3.4 '), Ip::parse('1.2.3.4:27005'), Ip::parse('::1'), Ip::parse('[::1]:27005')],
+        );
         self::assertSame([null, null, null], [Ip::parse('1.2.3'), Ip::parse('76561198000000001'), Ip::parse('')]);
     }
 
     public function testAMaskedAddressKeepsOnlyItsNetwork(): void
     {
-        self::assertSame(['88.106.x.x', '2001:db8:x', '', 'x'], [Ip::mask('88.106.12.9'), Ip::mask('2001:db8:1::9'), Ip::mask(''), Ip::mask('localhost')]);
+        self::assertSame(
+            ['88.106.x.x', '2001:db8:x', '', 'x'],
+            [Ip::mask('88.106.12.9'), Ip::mask('2001:db8:1::9'), Ip::mask(''), Ip::mask('localhost')],
+        );
     }
 }

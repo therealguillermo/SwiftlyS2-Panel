@@ -44,7 +44,18 @@ final class ServersTest extends PluginTestCase
         foreach ([['awp', '10.0.0.1', 'Northside | AWP', $now - 60_000], ['aim', '10.0.0.2', 'Northside | Aim', $now - 149_000], ['new', '', 'Northside | New', $now], ['down', '10.0.0.3', 'Northside | Down', $now - 151_000], ['old', '10.0.0.4', 'Retired', $now - 40 * 86_400_000]] as [$guid, $ip, $name, $seen]) {
             $db->insert('servers', ['GUID' => $guid, 'IP' => $ip, 'Port' => 27015, 'Hostname' => $name, 'LastSeenAt' => $seen]);
         }
-        $session = static fn (string $id, string $server, int $seen, int $left = 0) => $db->insert('player_sessions', ['SteamId64' => (int) $id, 'PlayerName' => 'π <b>👑', 'PlayerIp' => '88.106.12.9', 'Server' => $server, 'ConnectedAt' => $now - 3_600_000, 'LastSeenAt' => $seen, 'DisconnectedAt' => $left]);
+        $session = static fn (string $id, string $server, int $seen, int $left = 0) => $db->insert(
+            'player_sessions',
+            [
+                'SteamId64' => (int) $id,
+                'PlayerName' => 'π <b>👑',
+                'PlayerIp' => '88.106.12.9',
+                'Server' => $server,
+                'ConnectedAt' => $now - 3_600_000,
+                'LastSeenAt' => $seen,
+                'DisconnectedAt' => $left,
+            ],
+        );
         $session(self::PLAYER, 'awp', $now);
         $session(self::PLAYER, 'awp', $now); // reconnected before the first session was closed
         $session(self::ADMIN, 'aim', $now);
@@ -52,13 +63,19 @@ final class ServersTest extends PluginTestCase
         $session(self::PLAYER, 'aim', $now, $now); // left
         $session(self::PLAYER, 'down', $now);
 
-        $list = $this->servers($settings, ['10.0.0.1:27015' => ['name' => 'x', 'map' => 'workshop/3/awp_lego_2', 'players' => 9, 'max' => 9, 'bots' => 0]]);
+        $list = $this->servers(
+            $settings,
+            ['10.0.0.1:27015' => ['name' => 'x', 'map' => 'workshop/3/awp_lego_2', 'players' => 9, 'max' => 9, 'bots' => 0]],
+        );
         self::assertSame([10, 9], $list->playing(), 'Only one server said how many slots it has');
         $all = $list->all();
         /** @var array<string, Server> $by */
         $by = array_column($all, null, 'guid');
         self::assertSame(['awp', 'aim', 'new', 'down'], array_keys($by), 'Fullest first, those that are down last, the retired one gone');
-        self::assertSame(['a2s', 9, true, 'lego 2', 'awp'], [$by['awp']->source(), $by['awp']->count(), $by['awp']->isFull(), $by['awp']->mapTitle(), $by['awp']->mapClass()]);
+        self::assertSame(
+            ['a2s', 9, true, 'lego 2', 'awp'],
+            [$by['awp']->source(), $by['awp']->count(), $by['awp']->isFull(), $by['awp']->mapTitle(), $by['awp']->mapClass()],
+        );
         self::assertCount(1, $by['awp']->players);
         self::assertSame('π <b>👑', $by['awp']->players[0]['name']);
         self::assertSame(['sessions', 1, false], [$by['aim']->source(), $by['aim']->count(), $by['aim']->isFull()]);
@@ -74,7 +91,10 @@ final class ServersTest extends PluginTestCase
         $migrate(new Schema($this->panel, $this->tables()));
         $db = $settings->connection('admins');
         foreach (['a', 'b', 'c'] as $i => $guid) {
-            $db->insert('servers', ['GUID' => $guid, 'IP' => "10.0.0.$i", 'Port' => 27015, 'Hostname' => "Host $guid", 'LastSeenAt' => Time::nowMs()]);
+            $db->insert(
+                'servers',
+                ['GUID' => $guid, 'IP' => "10.0.0.$i", 'Port' => 27015, 'Hostname' => "Host $guid", 'LastSeenAt' => Time::nowMs()],
+            );
         }
         $meta = new ServerMeta($this->panel, $this->tables(), new Settings($this->panel, $this->tables()));
         $meta->save('b', ['name' => 'Retakes 🔥', 'mode' => 'Retakes', 'order' => 1, 'hidden' => false, 'query' => '192.168.1.5:27020']);
@@ -82,11 +102,18 @@ final class ServersTest extends PluginTestCase
         $meta->save('c', ['hidden' => true, 'order' => 2] + ServerMeta::NONE);
         $meta->savePictures(['de_mirage' => 'uploads/maps/x.webp']);
 
-        $list = $this->servers($settings, ['192.168.1.5:27020' => ['name' => 'x', 'map' => 'de_Mirage', 'players' => 0, 'max' => 10, 'bots' => 0]], $meta);
+        $list = $this->servers(
+            $settings,
+            ['192.168.1.5:27020' => ['name' => 'x', 'map' => 'de_Mirage', 'players' => 0, 'max' => 10, 'bots' => 0]],
+            $meta,
+        );
         self::assertSame(['b', 'a'], array_column($list->all(), 'guid'), 'Its place beats the name');
         self::assertSame(['b', 'c', 'a'], array_column($list->everyone(), 'guid'));
         $b = $list->all()[0];
-        self::assertSame(['Retakes 🔥', 'Host b', 'Retakes', 'uploads/maps/x.webp', '10.0.0.1:27015', 10], [$b->hostname, $b->reported, $b->mode, $b->picture, $b->address(), $b->live['max'] ?? 0]);
+        self::assertSame(
+            ['Retakes 🔥', 'Host b', 'Retakes', 'uploads/maps/x.webp', '10.0.0.1:27015', 10],
+            [$b->hostname, $b->reported, $b->mode, $b->picture, $b->address(), $b->live['max'] ?? 0],
+        );
         self::assertNull($list->find('c'));
         self::assertEquals(new GameServer('b', 'Retakes 🔥', '10.0.0.1:27015', true, 'de_Mirage', 0, 10), $b->forOthers());
     }
@@ -99,9 +126,23 @@ final class ServersTest extends PluginTestCase
         $db = $settings->connection('admins');
         $now = Time::nowMs();
         $db->insert('servers', ['GUID' => 'awp', 'IP' => '10.0.0.1', 'Port' => 27015, 'Hostname' => 'Northside', 'LastSeenAt' => $now]);
-        $db->insert('admins', ['SteamId64' => (int) self::ADMIN, 'Username' => 'boss', 'Permissions' => '[]', 'Groups' => '[]', 'Immunity' => 0, 'Servers' => '[]']);
+        $db->insert(
+            'admins',
+            ['SteamId64' => (int) self::ADMIN, 'Username' => 'boss', 'Permissions' => '[]', 'Groups' => '[]', 'Immunity' => 0, 'Servers' => '[]'],
+        );
         foreach ([self::ADMIN, self::PLAYER] as $id) {
-            $db->insert('player_sessions', ['SteamId64' => (int) $id, 'PlayerName' => $id, 'PlayerIp' => '', 'Server' => 'awp', 'ConnectedAt' => $now, 'LastSeenAt' => $now, 'DisconnectedAt' => 0]);
+            $db->insert(
+                'player_sessions',
+                [
+                    'SteamId64' => (int) $id,
+                    'PlayerName' => $id,
+                    'PlayerIp' => '',
+                    'Server' => 'awp',
+                    'ConnectedAt' => $now,
+                    'LastSeenAt' => $now,
+                    'DisconnectedAt' => 0,
+                ],
+            );
         }
         $server = $this->servers($settings, [])->find('awp');
         self::assertSame([self::PLAYER], array_column($server->players ?? [], 'steamId'));

@@ -52,7 +52,7 @@ final class AdminsController extends Controller
     {
         $this->require(self::MANAGE);
         $access = $this->c->get(AdminAccess::class);
-        $stored = $id === null ? null : (($type === 'admin' ? $access->admins()[$id] ?? null : $access->groups()[AdminAccess::fold($id)] ?? null) ?? throw HttpException::notFound('admins.no.entry'));
+        $stored = $id === null ? null : self::entry($access, $type, $id) ?? throw HttpException::notFound('admins.no.entry');
 
         return $this->view('admins::admin-edit', [
             'type' => $type,
@@ -60,7 +60,11 @@ final class AdminsController extends Controller
             'newId' => $newId,
             'entry' => $entered ?? ($stored ?? ['name' => '', 'permissions' => [], 'servers' => [], 'immunity' => 0]) + ['groups' => []],
             'refused' => $refused,
-            'editable' => $stored === null || $this->c->get(AccessPolicy::class)->canEdit($this->user(), $type === 'admin' ? $id : null, $stored['immunity']),
+            'editable' => $stored === null || $this->c->get(AccessPolicy::class)->canEdit(
+                $this->user(),
+                $type === 'admin' ? $id : null,
+                $stored['immunity'],
+            ),
             'access' => $access,
             'servers' => $this->c->get(Punishments::class)->servers(),
             'known' => self::KNOWN,
@@ -75,17 +79,32 @@ final class AdminsController extends Controller
             'name' => $request->post('name'),
             'permissions' => self::texts(preg_split('/[\s,]+/', $request->post('permissions')) ?: []),
             'groups' => self::texts($request->postArray('groups')),
-            'servers' => $request->post('everywhere') === '1' ? array_map(strval(...), array_keys($this->c->get(Punishments::class)->servers())) : self::texts($request->postArray('servers')),
+            'servers' => $request->post('everywhere') === '1' ? array_map(
+                strval(...),
+                array_keys($this->c->get(Punishments::class)->servers()),
+            ) : self::texts($request->postArray('servers')),
             'immunity' => ctype_digit($request->post('immunity')) ? (int) $request->post('immunity') : -1,
         ];
         $editor = $this->c->get(AdminEditor::class);
-        $before = $id === null ? null : ($type === 'admin' ? $access->admins()[$id] ?? null : $access->groups()[AdminAccess::fold($id)] ?? null);
+        $before = $id === null ? null : self::entry($access, $type, $id);
         try {
             $saved = $type === 'admin' ? $editor->saveAdmin($this->user(), $id, $request->post('steamid'), $entry) : $editor->saveGroup($this->user(), $id, $entry);
         } catch (InvalidArgumentException $e) {
-            return $this->form($type, $id, ['name' => $entry['name'] === '' ? ($before['name'] ?? '') : $entry['name']] + $entry, Phrase::of($e), $request->post('steamid'));
+            return $this->form(
+                $type,
+                $id,
+                ['name' => $entry['name'] === '' ? ($before['name'] ?? '') : $entry['name']] + $entry,
+                Phrase::of($e),
+                $request->post('steamid'),
+            );
         }
-        $this->audit($request, "admins.$type." . ($id === null ? 'create' : 'update'), $type === 'admin' ? 'player' : 'group', $saved, ['before' => $before, 'after' => $entry]);
+        $this->audit(
+            $request,
+            "admins.$type." . ($id === null ? 'create' : 'update'),
+            $type === 'admin' ? 'player' : 'group',
+            $saved,
+            ['before' => $before, 'after' => $entry],
+        );
 
         return $this->to(self::list($type), flash: 'admins.edit.saved');
     }
@@ -94,7 +113,7 @@ final class AdminsController extends Controller
     {
         $this->require(self::MANAGE);
         $access = $this->c->get(AdminAccess::class);
-        $before = ($type === 'admin' ? $access->admins()[$id] ?? null : $access->groups()[AdminAccess::fold($id)] ?? null) ?? throw HttpException::notFound('admins.no.entry');
+        $before = self::entry($access, $type, $id) ?? throw HttpException::notFound('admins.no.entry');
         $editor = $this->c->get(AdminEditor::class);
         try {
             $type === 'admin' ? $editor->deleteAdmin($this->user(), $id) : $editor->deleteGroup($this->user(), $id);
@@ -127,7 +146,11 @@ final class AdminsController extends Controller
     {
         $this->require(self::EXCLUDE);
         $steamId = SteamId::parse($request->post('steamid')) ?? throw HttpException::notFound('error.notsteam');
-        $before = array_column($this->c->get(AdminAccess::class)->exclusions(), null, 'steamId')[$steamId] ?? throw HttpException::notFound('admins.no.exclusion');
+        $before = array_column(
+            $this->c->get(AdminAccess::class)->exclusions(),
+            null,
+            'steamId',
+        )[$steamId] ?? throw HttpException::notFound('admins.no.exclusion');
         $this->c->get(AdminEditor::class)->removeExclusion($steamId);
         $this->audit($request, 'admins.exclusion.delete', 'player', $steamId, ['before' => $before]);
 
@@ -159,6 +182,15 @@ final class AdminsController extends Controller
      */
     private static function texts(array $values): array
     {
-        return array_values(array_unique(array_filter(array_map(static fn (mixed $v): string => is_string($v) ? trim($v) : '', $values), static fn (string $v): bool => $v !== '')));
+        return array_values(array_unique(array_filter(
+            array_map(static fn (mixed $v): string => is_string($v) ? trim($v) : '', $values),
+            static fn (string $v): bool => $v !== '',
+        )));
+    }
+
+    /** @return array{name: string, permissions: list<string>, groups?: list<string>, servers: list<string>, immunity: int}|null */
+    private static function entry(AdminAccess $access, string $type, string $id): ?array
+    {
+        return $type === 'admin' ? $access->admins()[$id] ?? null : $access->groups()[AdminAccess::fold($id)] ?? null;
     }
 }

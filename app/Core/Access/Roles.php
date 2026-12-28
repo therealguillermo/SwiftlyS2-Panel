@@ -203,15 +203,44 @@ final class Roles
         $roles = [
             [self::OWNER, 'Owner', '#eabe54', 100, true, ['*'], [], [$link('steamid', $ownerSteamId)]],
             ['web-admin', 'Web admin', '#c08cff', 80, false, ['panel.*', 'shop.*'], [], []],
-            ['server-admin', 'Server admin', '#eb4b4b', 60, false, ['admins.bans.*', 'admins.comms.*', 'admins.ip.view', 'admins.sessions.view', 'vipcore.manage', 'shop.ledger.view', 'shop.credits.manage'], [], [$link('admins.group', 'admin')]],
-            ['moderator', 'Moderator', '#5aaeff', 40, false, ['admins.bans.create', 'admins.bans.lift', 'admins.comms.create', 'admins.comms.lift'], [], [$link('admins.group', 'moderator')]],
+            [
+                'server-admin',
+                'Server admin',
+                '#eb4b4b',
+                60,
+                false,
+                [
+                    'admins.bans.*',
+                    'admins.comms.*',
+                    'admins.ip.view',
+                    'admins.sessions.view',
+                    'vipcore.manage',
+                    'shop.ledger.view',
+                    'shop.credits.manage',
+                ],
+                [],
+                [$link('admins.group', 'admin')],
+            ],
+            [
+                'moderator',
+                'Moderator',
+                '#5aaeff',
+                40,
+                false,
+                ['admins.bans.create', 'admins.bans.lift', 'admins.comms.create', 'admins.comms.lift'],
+                [],
+                [$link('admins.group', 'moderator')],
+            ],
             ['vip', 'VIP', '#f0953a', 20, false, ['weaponskins.use'], ['vip'], [$link('vipcore.group', 'GOLD'), $link('vipcore.group', 'LEGEND')]],
             ['player', 'Player', '#a9b6c4', 1, true, ['public.view', 'weaponskins.use', 'shop.use', 'profile.edit'], [], [$link('authenticated')]],
             ['guest', 'Guest', '#8091a5', 0, true, ['public.view'], [], [$link('anonymous')]],
         ];
         $this->db->transaction(function (Connection $db) use ($roles): void {
             foreach ($roles as [$slug, $name, $color, $weight, $system, $panel, $game, $links]) {
-                $db->insert($this->tables->name('roles'), ['slug' => $slug, 'name' => $name, 'color' => $color, 'weight' => $weight, 'is_system' => (int) $system]);
+                $db->insert(
+                    $this->tables->name('roles'),
+                    ['slug' => $slug, 'name' => $name, 'color' => $color, 'weight' => $weight, 'is_system' => (int) $system],
+                );
                 $this->writeAccess($db, $db->lastInsertId(), $panel, $game, $links);
             }
         });

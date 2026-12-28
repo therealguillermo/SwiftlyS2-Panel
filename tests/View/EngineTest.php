@@ -23,7 +23,10 @@ final class EngineTest extends TestCase
 
     public function testEscapesAPlayerNameInThePageAndItsLayout(): void
     {
-        self::assertSame('<title>' . self::SAFE . "</title><p>" . self::SAFE . "</p>\n", str_replace("</title>\n", '</title>', $this->engine->render('page', ['name' => self::NAME])));
+        self::assertSame(
+            '<title>' . self::SAFE . "</title><p>" . self::SAFE . "</p>\n",
+            str_replace("</title>\n", '</title>', $this->engine->render('page', ['name' => self::NAME])),
+        );
     }
 
     public function testAFragmentLeavesTheLayoutOut(): void

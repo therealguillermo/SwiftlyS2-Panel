@@ -29,15 +29,27 @@ final readonly class Installer
     /** @return list<array{ok: bool, required: bool, what: Phrase}> */
     public function requirements(): array
     {
-        $list = [['ok' => version_compare(PHP_VERSION, '8.3.0', '>='), 'required' => true, 'what' => new Phrase('install.php', ['version' => PHP_VERSION])]];
+        $list = [[
+            'ok' => version_compare(PHP_VERSION, '8.3.0', '>='),
+            'required' => true,
+            'what' => new Phrase('install.php', ['version' => PHP_VERSION]),
+        ]];
         foreach (['pdo', 'mbstring', 'json', 'openssl', 'session'] as $extension) {
             $list[] = ['ok' => extension_loaded($extension), 'required' => true, 'what' => new Phrase('install.extension', ['name' => $extension])];
         }
         $drivers = array_filter(['pdo_mysql', 'pdo_pgsql', 'pdo_sqlite'], extension_loaded(...));
         $list[] = ['ok' => $drivers !== [], 'required' => true, 'what' => new Phrase('install.driver')];
         $list[] = ['ok' => extension_loaded('curl') || (bool) ini_get('allow_url_fopen'), 'required' => true, 'what' => new Phrase('install.curl')];
-        $list[] = ['ok' => is_writable(dirname($this->configFile)), 'required' => true, 'what' => new Phrase('install.writable', ['folder' => 'config/'])];
-        $list[] = ['ok' => is_writable(dirname($this->lockFile)), 'required' => true, 'what' => new Phrase('install.writable', ['folder' => 'storage/'])];
+        $list[] = [
+            'ok' => is_writable(dirname($this->configFile)),
+            'required' => true,
+            'what' => new Phrase('install.writable', ['folder' => 'config/']),
+        ];
+        $list[] = [
+            'ok' => is_writable(dirname($this->lockFile)),
+            'required' => true,
+            'what' => new Phrase('install.writable', ['folder' => 'storage/']),
+        ];
         $list[] = ['ok' => extension_loaded('intl'), 'required' => false, 'what' => new Phrase('install.intl')];
 
         return $list;

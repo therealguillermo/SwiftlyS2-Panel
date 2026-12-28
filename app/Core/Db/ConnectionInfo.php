@@ -57,7 +57,14 @@ final readonly class ConnectionInfo
             throw new Refusal('install.no.uri');
         }
 
-        return ['driver' => (string) $m[1], 'user' => (string) $m[2], 'pass' => (string) $m[3], 'host' => (string) $m[4], 'port' => (string) $m[5], 'database' => (string) $m[6]];
+        return [
+            'driver' => (string) $m[1],
+            'user' => (string) $m[2],
+            'pass' => (string) $m[3],
+            'host' => (string) $m[4],
+            'port' => (string) $m[5],
+            'database' => (string) $m[6],
+        ];
     }
 
     /**

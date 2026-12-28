@@ -120,7 +120,13 @@ final class UsersController extends Controller
         if ($isLocked) {
             $this->c->get(RememberMe::class)->forget($id);
         }
-        $this->audit($request, $isLocked ? 'panel.user.lock' : 'panel.user.unlock', 'player', (string) $row['steam_id'], ['before' => ['locked' => (bool) $row['disabled']]]);
+        $this->audit(
+            $request,
+            $isLocked ? 'panel.user.lock' : 'panel.user.unlock',
+            'player',
+            (string) $row['steam_id'],
+            ['before' => ['locked' => (bool) $row['disabled']]],
+        );
 
         return $this->back($id, $isLocked ? 'users.locked.done' : 'users.unlocked.done');
     }

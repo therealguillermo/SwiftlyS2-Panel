@@ -40,13 +40,24 @@ final class Pages
     {
         $page = array_column($this->all(), null, is_int($key) ? 'id' : 'slug')[$key] ?? null;
 
-        return $page === null ? null : $page + ['body' => (string) $this->db->value("SELECT body FROM {$this->table('pages')} WHERE id = :id", ['id' => $page['id']])];
+        return $page === null ? null : $page + ['body' => (string) $this->db->value(
+            "SELECT body FROM {$this->table('pages')} WHERE id = :id",
+            ['id' => $page['id']],
+        )];
     }
 
     /** @param array{slug: string, title: string, body: string, icon: string, menu: string, home: string} $page */
     public function save(?int $id, array $page): int
     {
-        $row = ['slug' => $page['slug'], 'title' => $page['title'], 'body' => $page['body'], 'icon' => $page['icon'], 'menu' => $page['menu'], 'home_size' => $page['home'], 'updated_at' => Time::now()];
+        $row = [
+            'slug' => $page['slug'],
+            'title' => $page['title'],
+            'body' => $page['body'],
+            'icon' => $page['icon'],
+            'menu' => $page['menu'],
+            'home_size' => $page['home'],
+            'updated_at' => Time::now(),
+        ];
         $this->pages = null;
 
         return $this->store('pages', $id, $row);
@@ -74,7 +85,11 @@ final class Pages
     /** @param array{area: string, label: string, url: string, icon: string, newTab: bool} $link */
     public function saveLink(?int $id, array $link): int
     {
-        return $this->store('nav_links', $id, ['area' => $link['area'], 'label' => $link['label'], 'url' => $link['url'], 'icon' => $link['icon'], 'new_tab' => (int) $link['newTab']]);
+        return $this->store(
+            'nav_links',
+            $id,
+            ['area' => $link['area'], 'label' => $link['label'], 'url' => $link['url'], 'icon' => $link['icon'], 'new_tab' => (int) $link['newTab']],
+        );
     }
 
     public function deleteLink(int $id): void

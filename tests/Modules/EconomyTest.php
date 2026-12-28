@@ -37,7 +37,11 @@ final class EconomyTest extends PluginTestCase
             $wallets->add((string) $id, 'credits', $amount);
             $wallets->add((string) $id, 'coins', 1);
         }
-        self::assertSame(['rows' => [['steamId' => '76561198000000003', 'balance' => 10_000], ['steamId' => '76561198000000002', 'balance' => 900]], 'total' => 2], $wallets->top('credits', 1), 'By amount, not as text');
+        self::assertSame(
+            ['rows' => [['steamId' => '76561198000000003', 'balance' => 10_000], ['steamId' => '76561198000000002', 'balance' => 900]], 'total' => 2],
+            $wallets->top('credits', 1),
+            'By amount, not as text',
+        );
         self::assertSame([['steamId' => '76561198000000002', 'balance' => 900]], $wallets->top('credits', 2, 1)['rows']);
     }
 

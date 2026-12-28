@@ -24,7 +24,12 @@ final class ServerList
     /** @var list<Server>|null the landing page asks for its list and its figures */
     private ?array $servers = null;
 
-    public function __construct(private readonly ModuleSettings $settings, private readonly A2S $a2s, private readonly Cache $cache, private readonly ?ServerMeta $meta = null)
+    public function __construct(
+        private readonly ModuleSettings $settings,
+        private readonly A2S $a2s,
+        private readonly Cache $cache,
+        private readonly ?ServerMeta $meta = null,
+    )
     {
     }
 
@@ -45,7 +50,10 @@ final class ServerList
     {
         $up = array_filter($this->all(), static fn (Server $s): bool => $s->online);
 
-        return [array_sum(array_map(static fn (Server $s): int => $s->count(), $up)), array_sum(array_map(static fn (Server $s): int => $s->live['max'] ?? 0, $up))];
+        return [
+            array_sum(array_map(static fn (Server $s): int => $s->count(), $up)),
+            array_sum(array_map(static fn (Server $s): int => $s->live['max'] ?? 0, $up)),
+        ];
     }
 
     /** @return list<Server> */
@@ -64,7 +72,13 @@ final class ServerList
         }
         $isUp = static fn (array $r): bool => (int) $r['LastSeenAt'] > $now - self::HEARTBEAT_MS;
         $asked = array_map($this->queried(...), $rows);
-        $live = $this->live(array_values(array_filter($asked, static fn (string $address, int $i): bool => $isUp($rows[$i]) && filter_var(explode(':', $address)[0], FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false, ARRAY_FILTER_USE_BOTH)));
+        $reachable = [];
+        foreach ($asked as $i => $address) {
+            if ($isUp($rows[$i]) && filter_var(explode(':', $address)[0], FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false) {
+                $reachable[] = $address;
+            }
+        }
+        $live = $this->live($reachable);
         $pictures = $this->meta?->pictures() ?? [];
         [$sessions, $staff] = [$this->sessions($now), $this->staff()];
 
@@ -90,7 +104,10 @@ final class ServerList
             );
         }
         $place = fn (Server $s): int => $this->about($s->guid)['order'] ?: PHP_INT_MAX;
-        usort($servers, static fn (Server $a, Server $b): int => [$b->online, $place($a), $b->count(), $a->hostname] <=> [$a->online, $place($b), $a->count(), $b->hostname]);
+        usort($servers, static fn (Server $a, Server $b): int => $b->online <=> $a->online
+            ?: $place($a) <=> $place($b)
+            ?: $b->count() <=> $a->count()
+            ?: $a->hostname <=> $b->hostname);
 
         return $servers;
     }
@@ -175,6 +192,9 @@ final class ServerList
         }
         $db = $this->settings->connection('admins');
 
-        return array_flip(array_map(strval(...), array_column($db->all("SELECT {$db->quote('SteamId64')} FROM {$db->quote('admins')}"), 'SteamId64')));
+        return array_flip(array_map(
+            strval(...),
+            array_column($db->all("SELECT {$db->quote('SteamId64')} FROM {$db->quote('admins')}"), 'SteamId64'),
+        ));
     }
 }

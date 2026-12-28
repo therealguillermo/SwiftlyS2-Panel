@@ -54,7 +54,15 @@ final class ShopTest extends PluginTestCase
         $hooks = new Hooks(static fn () => null);
         $hooks->on('player.online', fn (): bool => $this->isPlaying);
 
-        return new Shop(new Catalog($this->settings), new Rules($this->settings), $this->inventory(), $wallets, $this->ledger, new Presence($hooks), static fn (string $id): array => $id === self::PLAYER ? ['shop.*'] : []);
+        return new Shop(
+            new Catalog($this->settings),
+            new Rules($this->settings),
+            $this->inventory(),
+            $wallets,
+            $this->ledger,
+            new Presence($hooks),
+            static fn (string $id): array => $id === self::PLAYER ? ['shop.*'] : [],
+        );
     }
 
     private function inventory(): Inventory
@@ -67,7 +75,13 @@ final class ShopTest extends PluginTestCase
     {
         $q = $this->cookies->quote(...);
 
-        return (array) json_decode((string) $this->cookies->value("SELECT {$q('Data')} FROM {$q('PlayerCookies')} WHERE {$q('SteamId64')} = :id ORDER BY {$q('Id')} LIMIT 1", ['id' => (int) $steamId]), true);
+        return (array) json_decode(
+            (string) $this->cookies->value(
+                "SELECT {$q('Data')} FROM {$q('PlayerCookies')} WHERE {$q('SteamId64')} = :id ORDER BY {$q('Id')} LIMIT 1",
+                ['id' => (int) $steamId],
+            ),
+            true,
+        );
     }
 
     private function no(string $reason, callable $act): void
@@ -89,16 +103,38 @@ final class ShopTest extends PluginTestCase
         $catalog->import('Shop_Tracers', self::TRACERS);
         $items = $catalog->items();
         self::assertSame(['ct_tracer', 'red_tracer', 'gold_tracer'], array_keys($items), 'By price');
-        self::assertSame(['Red Tracer (1 Hour 30 Minutes)', 'Golden Tracer (Perm)', 'Mine'], [$items['red_tracer']->name, $items['gold_tracer']->name, $items['ct_tracer']->name]);
-        self::assertSame(['Visuals', 'Tracers', 'red', 'Temporary', true], [$items['red_tracer']->category, $items['red_tracer']->subcategory, $items['red_tracer']->color, $items['red_tracer']->type, $items['red_tracer']->isForWeb()]);
+        self::assertSame(
+            ['Red Tracer (1 Hour 30 Minutes)', 'Golden Tracer (Perm)', 'Mine'],
+            [$items['red_tracer']->name, $items['gold_tracer']->name, $items['ct_tracer']->name],
+        );
+        self::assertSame(
+            ['Visuals', 'Tracers', 'red', 'Temporary', true],
+            [
+                $items['red_tracer']->category,
+                $items['red_tracer']->subcategory,
+                $items['red_tracer']->color,
+                $items['red_tracer']->type,
+                $items['red_tracer']->isForWeb(),
+            ],
+        );
         self::assertSame(['CT', false], [$items['ct_tracer']->team, $items['ct_tracer']->isForWeb()]);
         self::assertCount(2, $catalog->problems());
 
         $catalog->import('Shop_VIP', '{"Main": {"Items": [{"Id": "vip_gold", "Group": "GOLD", "Price": 5000, "ShopDurationHours": 720}]}}');
         $catalog->import('Shop_DecoyTeleport', '{"Main": {"Decoy": {"Id": "decoy_teleport", "Price": 3000}}}');
-        $catalog->import('Shop_Mine', '{"Main": {"Settings": {"Category": "Fun > Hats/Big"}, "Items": [{"Id": "hat", "Price": 5, "Type": "Permanent"}, {"Id": "RED_TRACER", "Price": 5, "Type": "Permanent"}]}}');
-        self::assertSame([false, false, false], array_map(static fn (string $id): bool => $catalog->item($id)?->isForWeb() ?? true, ['vip_gold', 'decoy_teleport', 'hat']), 'Bought in game, and a module nobody has checked');
-        self::assertSame(['Fun', 'Hats / Big', 'Shop_Mine'], [$catalog->item('HAT')?->category, $catalog->item('hat')?->subcategory, $catalog->item('hat')?->module]);
+        $catalog->import(
+            'Shop_Mine',
+            '{"Main": {"Settings": {"Category": "Fun > Hats/Big"}, "Items": [{"Id": "hat", "Price": 5, "Type": "Permanent"}, {"Id": "RED_TRACER", "Price": 5, "Type": "Permanent"}]}}',
+        );
+        self::assertSame(
+            [false, false, false],
+            array_map(static fn (string $id): bool => $catalog->item($id)?->isForWeb() ?? true, ['vip_gold', 'decoy_teleport', 'hat']),
+            'Bought in game, and a module nobody has checked',
+        );
+        self::assertSame(
+            ['Fun', 'Hats / Big', 'Shop_Mine'],
+            [$catalog->item('HAT')?->category, $catalog->item('hat')?->subcategory, $catalog->item('hat')?->module],
+        );
         self::assertCount(1, array_filter($catalog->items(), static fn ($i): bool => $i->id === 'red_tracer'), 'An id is taken once');
         $catalog->sellOnWeb('Shop_Mine', true);
         self::assertTrue($catalog->item('hat')?->isForWeb());
@@ -142,8 +178,15 @@ final class ShopTest extends PluginTestCase
         $this->no('nosale', static fn () => $shop->sell(self::PLAYER, 'Ace', 'ct_tracer'));
 
         self::assertSame(
-            [['sell', 50_100, 105_000, 'Golden Tracer (Perm)', true], ['purchase', 100_100, 54_900, 'Golden Tracer (Perm)', true], ['purchase', 45_000, 155_000, 'Red Tracer (1 Hour 30 Minutes)', true]],
-            array_map(static fn (array $x): array => [$x['action'], $x['amount'], $x['balance'], $x['item'], $x['web']], $this->ledger->of(self::PLAYER)),
+            [
+                ['sell', 50_100, 105_000, 'Golden Tracer (Perm)', true],
+                ['purchase', 100_100, 54_900, 'Golden Tracer (Perm)', true],
+                ['purchase', 45_000, 155_000, 'Red Tracer (1 Hour 30 Minutes)', true],
+            ],
+            array_map(
+                static fn (array $x): array => [$x['action'], $x['amount'], $x['balance'], $x['item'], $x['web']],
+                $this->ledger->of(self::PLAYER),
+            ),
         );
         self::assertSame(['purchase', 'purchase'], array_column($this->ledger->page('purchase', 1)['rows'], 'action'));
         self::assertCount(2, $this->ledger->page('purchase', 1, self::PLAYER, true)['rows']);
@@ -191,10 +234,18 @@ final class ShopTest extends PluginTestCase
         $inventory = $this->inventory();
         $owned = $inventory->of(self::PLAYER);
         ksort($owned);
-        self::assertSame(['c' => [true, 0], 'd' => [false, $soon]], array_map(static fn ($o): array => [$o->isEquipped, $o->expires], $owned), 'Run out, never owned, from an old version, and running');
+        self::assertSame(
+            ['c' => [true, 0], 'd' => [false, $soon]],
+            array_map(static fn ($o): array => [$o->isEquipped, $o->expires], $owned),
+            'Run out, never owned, from an old version, and running',
+        );
 
         self::assertTrue($inventory->give(self::PLAYER, 'a'));
-        self::assertSame(['shopcore:item:owned:a' => true], array_intersect_key($this->data(), ['shopcore:item:owned:a' => 1, 'shopcore:item:enabled:a' => 1, 'shopcore:item:expireat:a' => 1]), 'What had run out starts anew');
+        self::assertSame(
+            ['shopcore:item:owned:a' => true],
+            array_intersect_key($this->data(), ['shopcore:item:owned:a' => 1, 'shopcore:item:enabled:a' => 1, 'shopcore:item:expireat:a' => 1]),
+            'What had run out starts anew',
+        );
         $keys = $inventory->take(self::PLAYER, 'd');
         self::assertNotNull($keys);
         self::assertArrayNotHasKey('shopcore:item:owned:d', $this->data());
@@ -209,7 +260,10 @@ final class ShopTest extends PluginTestCase
     #[DataProvider('databases')]
     public function testCreditsMoveByShopCoresRules(string $uri): void
     {
-        $shop = $this->shop($uri, '{"Main": {"Credits": {"WalletName": "coins", "Transfer": {"MinimumAmount": 10}, "AdminAdjustments": {"ClampRemovalToAvailableBalance": false}}}}');
+        $shop = $this->shop(
+            $uri,
+            '{"Main": {"Credits": {"WalletName": "coins", "Transfer": {"MinimumAmount": 10}, "AdminAdjustments": {"ClampRemovalToAvailableBalance": false}}}}',
+        );
         $shop->giveCredits(self::PLAYER, 'Ace', 100);
         self::assertSame(10_000, $this->wallets->balance(self::PLAYER, 'coins'));
         $this->no('self', static fn () => $shop->gift(self::PLAYER, 'Ace', self::PLAYER, 'Ace', 50));
@@ -242,16 +296,33 @@ final class ShopTest extends PluginTestCase
         $db->save(['ledger' => true]);
         $ledger = new Ledger($db, new Log(sys_get_temp_dir()));
         foreach ([[1000, 'credits_add', 2], [1100, 'credits_add', 5], [1950, 'credits_add', 2], [2000, 'purchase', 9], [2010, 'credits_add', 2]] as [$at, $action, $amount]) {
-            $db->connection('ledger')->insert('shopcore_ledger', ['TimestampUnixSeconds' => $at, 'SteamId' => (int) self::PLAYER, 'PlayerId' => 3, 'PlayerName' => 'Ace', 'Action' => $action, 'Amount' => $amount, 'BalanceAfter' => 0]);
+            $db->connection('ledger')->insert(
+                'shopcore_ledger',
+                [
+                    'TimestampUnixSeconds' => $at,
+                    'SteamId' => (int) self::PLAYER,
+                    'PlayerId' => 3,
+                    'PlayerName' => 'Ace',
+                    'Action' => $action,
+                    'Amount' => $amount,
+                    'BalanceAfter' => 0,
+                ],
+            );
         }
-        self::assertSame([[2010, 200, 1], [2000, 900, 1], [1950, 700, 2], [1000, 200, 1]], array_map(static fn (array $x): array => [$x['time'], $x['amount'], $x['count']], $ledger->of(self::PLAYER)));
+        self::assertSame(
+            [[2010, 200, 1], [2000, 900, 1], [1950, 700, 2], [1000, 200, 1]],
+            array_map(static fn (array $x): array => [$x['time'], $x['amount'], $x['count']], $ledger->of(self::PLAYER)),
+        );
     }
 
     public function testEveryRefusalHasItsText(): void
     {
         $texts = (array) json_decode((string) file_get_contents(SP_ROOT . '/app/lang/en.json'), true);
-        $source = implode('', array_map(static fn (string $f): string => (string) file_get_contents(SP_ROOT . "/modules/shop/src/$f.php"), ['Shop', 'ShopController']));
-        self::assertGreaterThan(10, preg_match_all("/new Refused\('([a-z]+)'/", $source, $m));
+        $source = implode(
+            '',
+            array_map(static fn (string $f): string => (string) file_get_contents(SP_ROOT . "/modules/shop/src/$f.php"), ['Shop', 'ShopController']),
+        );
+        self::assertGreaterThan(10, preg_match_all("/new Refused\(\s*'([a-z]+)'/", $source, $m));
         foreach (array_unique($m[1]) as $reason) {
             self::assertArrayHasKey("shop.no.$reason", $texts);
         }
@@ -261,7 +332,10 @@ final class ShopTest extends PluginTestCase
     public function testTheOwnerChoosesIconsAndPictures(string $uri): void
     {
         $look = new Look(new Settings($this->migrated($uri), $this->tables()));
-        self::assertSame([['icon' => 'gem', 'tone' => 'gold'], ['icon' => 'tag-fill', 'tone' => 'muted']], [$look->category('VIP'), $look->category('Pets')]);
+        self::assertSame(
+            [['icon' => 'gem', 'tone' => 'gold'], ['icon' => 'tag-fill', 'tone' => 'muted']],
+            [$look->category('VIP'), $look->category('Pets')],
+        );
         $picture = 'uploads/shop/' . str_repeat('a', 24) . '.webp';
         $look->savePictures(['pet_dog' => $picture, 'x' => '../config/config.php']);
         $look->saveCategories(['Pets' => ['icon' => 'heart-fill', 'tone' => 'danger'], 'VIP' => ['icon' => '"><b>', 'tone' => 'x']]);

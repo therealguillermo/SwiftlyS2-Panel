@@ -125,8 +125,14 @@ final readonly class Ledger
         if ($steamId !== null) {
             [$only[], $params['id']] = ["{$q('SteamId')} = :id", (int) $steamId];
         } elseif ($query !== '') {
-            $only[] = '(' . implode(' OR ', array_map(static fn (string $c): string => "LOWER({$q($c)}) LIKE :$c ESCAPE '!'", ['PlayerName', 'ItemId', 'ItemDisplayName'])) . ')';
-            $params += array_fill_keys(['PlayerName', 'ItemId', 'ItemDisplayName'], '%' . strtr(mb_strtolower($query), ['!' => '!!', '%' => '!%', '_' => '!_']) . '%');
+            $only[] = '(' . implode(
+                ' OR ',
+                array_map(static fn (string $c): string => "LOWER({$q($c)}) LIKE :$c ESCAPE '!'", ['PlayerName', 'ItemId', 'ItemDisplayName']),
+            ) . ')';
+            $params += array_fill_keys(
+                ['PlayerName', 'ItemId', 'ItemDisplayName'],
+                '%' . strtr(mb_strtolower($query), ['!' => '!!', '%' => '!%', '_' => '!_']) . '%',
+            );
         }
         $rows = $this->rows($only === [] ? '' : 'WHERE ' . implode(' AND ', $only), $params, self::PER_PAGE + 1, max(0, $page - 1) * self::PER_PAGE);
 

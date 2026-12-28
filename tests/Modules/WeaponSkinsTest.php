@@ -38,7 +38,11 @@ final class WeaponSkinsTest extends PluginTestCase
     {
         $this->folder = sys_get_temp_dir() . '/sp-skins-' . bin2hex(random_bytes(6));
         mkdir($this->folder);
-        $lists = ['finishes' => [self::AK => [282 => [], 180 => []], self::KARAMBIT => [0 => [], 38 => []]], 'stickers' => [5 => []], 'charms' => [3 => []]];
+        $lists = [
+            'finishes' => [self::AK => [282 => [], 180 => []], self::KARAMBIT => [0 => [], 38 => []]],
+            'stickers' => [5 => []],
+            'charms' => [3 => []],
+        ];
         foreach ($lists as $kind => $list) {
             file_put_contents("$this->folder/$kind.json", json_encode($list, JSON_THROW_ON_ERROR | JSON_FORCE_OBJECT));
         }
@@ -49,7 +53,17 @@ final class WeaponSkinsTest extends PluginTestCase
     /** @param array<string, mixed> $with */
     private static function change(array $with = []): SkinChange
     {
-        return new SkinChange(...$with + ['paint' => 282, 'wear' => '0,25', 'seed' => '661', 'nametag' => ' Rosie ', 'isStatTrak' => true, 'kills' => '10', 'killsShown' => '0', 'stickers' => [5, 0, 0, 0, 0, 0], 'charm' => 3]);
+        return new SkinChange(...$with + [
+            'paint' => 282,
+            'wear' => '0,25',
+            'seed' => '661',
+            'nametag' => ' Rosie ',
+            'isStatTrak' => true,
+            'kills' => '10',
+            'killsShown' => '0',
+            'stickers' => [5, 0, 0, 0, 0, 0],
+            'charm' => 3,
+        ]);
     }
 
     #[DataProvider('databases')]
@@ -64,9 +78,27 @@ final class WeaponSkinsTest extends PluginTestCase
         $db = $settings->connection('weaponskins');
         $rows = $db->all("SELECT * FROM wp_player_skins WHERE steamid = '" . self::PLAYER . "' ORDER BY weapon_team");
         self::assertCount(2, $rows);
-        self::assertSame(['282', '661', 'Rosie', '1', '10', self::STICKER, '0;0;0;0;0;0;0', '3;0;0;0;0'], array_map(strval(...), [$rows[0]['weapon_paint_id'], $rows[0]['weapon_seed'], $rows[0]['weapon_nametag'], $rows[0]['weapon_stattrak'], $rows[0]['weapon_stattrak_count'], $rows[0]['weapon_sticker_0'], $rows[0]['weapon_sticker_5'], $rows[0]['weapon_keychain']]));
+        self::assertSame(
+            ['282', '661', 'Rosie', '1', '10', self::STICKER, '0;0;0;0;0;0;0', '3;0;0;0;0'],
+            array_map(
+                strval(...),
+                [
+                    $rows[0]['weapon_paint_id'],
+                    $rows[0]['weapon_seed'],
+                    $rows[0]['weapon_nametag'],
+                    $rows[0]['weapon_stattrak'],
+                    $rows[0]['weapon_stattrak_count'],
+                    $rows[0]['weapon_sticker_0'],
+                    $rows[0]['weapon_sticker_5'],
+                    $rows[0]['weapon_keychain'],
+                ],
+            ),
+        );
         self::assertEqualsWithDelta(0.25, (float) $rows[0]['weapon_wear'], 1e-6);
-        self::assertNull($db->value("SELECT weapon_nametag FROM wp_player_skins WHERE steamid = '" . self::OTHER . "'"), 'No tag is NULL, as in the plugin');
+        self::assertNull(
+            $db->value("SELECT weapon_nametag FROM wp_player_skins WHERE steamid = '" . self::OTHER . "'"),
+            'No tag is NULL, as in the plugin',
+        );
         self::assertEquals($skin, $loadout->skins(self::PLAYER, Loadout::CT)[self::AK]);
 
         $loadout->takeOff(self::PLAYER, [Loadout::T], self::AK, 'weapon_ak47');
@@ -114,7 +146,10 @@ final class WeaponSkinsTest extends PluginTestCase
     {
         $settings = $this->settings($uri);
         $db = $settings->connection('weaponskins');
-        $teams = static fn (string $table): array => array_map(intval(...), array_column($db->all("SELECT weapon_team FROM $table WHERE steamid = '" . self::PLAYER . "' ORDER BY weapon_team"), 'weapon_team'));
+        $teams = static fn (string $table): array => array_map(
+            intval(...),
+            array_column($db->all("SELECT weapon_team FROM $table WHERE steamid = '" . self::PLAYER . "' ORDER BY weapon_team"), 'weapon_team'),
+        );
         $loadout = new Loadout($settings);
 
         $loadout->setAgent(self::PLAYER, Loadout::T, 4613);
@@ -144,14 +179,25 @@ final class WeaponSkinsTest extends PluginTestCase
     {
         $now = new Skin(self::AK, 180, 0.5, 7, 'Old', false, 3, ['9;0;0.1;0.2;0.3;1;45', ...array_fill(0, 5, '0;0;0;0;0;0;0')], '8;1;2;3;4');
         $catalog = $this->catalog();
-        self::assertEquals(new Skin(self::AK, 282, 0.5, 7, 'Old', false, 3, $now->stickers, $now->charm), self::change()->on($now, static fn (): bool => false, $catalog));
+        self::assertEquals(
+            new Skin(self::AK, 282, 0.5, 7, 'Old', false, 3, $now->stickers, $now->charm),
+            self::change()->on($now, static fn (): bool => false, $catalog),
+        );
 
         $kept = self::change(['stickers' => [9, 5], 'charm' => 8])->on($now, static fn (): bool => true, $catalog);
-        self::assertSame([$now->stickers[0], self::STICKER, '8;1;2;3;4'], [$kept->stickers[0], $kept->stickers[1], $kept->charm], 'The same sticker stays where it was moved to in game');
+        self::assertSame(
+            [$now->stickers[0], self::STICKER, '8;1;2;3;4'],
+            [$kept->stickers[0], $kept->stickers[1], $kept->charm],
+            'The same sticker stays where it was moved to in game',
+        );
         self::assertSame($now->stickers, self::change(['stickers' => [], 'charm' => null])->on($now, static fn (): bool => true, $catalog)->stickers);
 
         $gloves = self::change(['paint' => 0])->on(new Skin(5030), static fn (): bool => true, $catalog);
-        self::assertSame(['', false, 0, 0], [$gloves->nametag, $gloves->isStatTrak, $gloves->charmId(), $gloves->stickerIds()[0]], 'Gloves have none of these');
+        self::assertSame(
+            ['', false, 0, 0],
+            [$gloves->nametag, $gloves->isStatTrak, $gloves->charmId(), $gloves->stickerIds()[0]],
+            'Gloves have none of these',
+        );
     }
 
     /** @return iterable<string, array{array<string, mixed>, string}> */
@@ -182,14 +228,20 @@ final class WeaponSkinsTest extends PluginTestCase
         $new = ItemPermissions::fromConfig(['Main' => ['StorageBackend' => 'inherit', 'SyncFromDatabaseWhenPlayerJoin' => true, 'ItemPermissions' => [
             'KnifeSkins' => ['Enabled' => true, 'Permission' => 'vip.knives'], 'Stickers' => ['Enabled' => false, 'Permission' => ''], 'wear' => ['permission' => 'vip'], 'Seed' => ['Enabled' => true, 'Permission' => 5],
         ]]]);
-        self::assertSame([true, true, false], [$new->allows('KnifeSkins', ['vip.*']), $new->allows('WeaponSkins', []), $new->allows('KnifeSkins', ['vip'])]);
+        self::assertSame(
+            [true, true, false],
+            [$new->allows('KnifeSkins', ['vip.*']), $new->allows('WeaponSkins', []), $new->allows('KnifeSkins', ['vip'])],
+        );
         self::assertFalse($new->allows('Stickers', ['*']), 'Switched off is off for everyone');
         self::assertSame([false, true], [$new->allows('Wear', []), $new->syncsOnJoin]);
         self::assertFalse($new->allows('Seed', ['*']), 'What cannot be read locks');
         self::assertCount(1, $new->problems);
 
         $old = ItemPermissions::fromConfig(['ItemPermissions' => ['Agents' => 'vip', 'Pins' => '']]);
-        self::assertSame([false, true, true, []], [$old->allows('Agents', []), $old->allows('Agents', ['vip']), $old->allows('Pins', []), $old->problems]);
+        self::assertSame(
+            [false, true, true, []],
+            [$old->allows('Agents', []), $old->allows('Agents', ['vip']), $old->allows('Pins', []), $old->problems],
+        );
         self::assertSame([true, []], [ItemPermissions::fromConfig([])->allows('Agents', []), ItemPermissions::fromConfig([])->problems]);
         self::assertCount(2, ItemPermissions::fromConfig(['Main' => ['StorageBackend' => 'sqlite']])->problems);
     }

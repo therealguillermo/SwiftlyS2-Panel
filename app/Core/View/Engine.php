@@ -89,7 +89,11 @@ final class Engine
             return (string) $value;
         }
 
-        return htmlspecialchars(is_scalar($value) || $value instanceof \Stringable ? (string) $value : '', ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
+        return htmlspecialchars(
+            is_scalar($value) || $value instanceof \Stringable ? (string) $value : '',
+            ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5,
+            'UTF-8',
+        );
     }
 
     /**

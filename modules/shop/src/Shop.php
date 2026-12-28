@@ -40,7 +40,10 @@ final readonly class Shop
             !$item->isForWeb() => new Refused('ingame'),
             $item->permission !== '' && !Permissions::any(($this->permissions)($steamId), $item->permission) => new Refused('permission', ['permission' => $item->permission]),
             isset($this->inventory->of($steamId)[$item->id]) => new Refused('owned'),
-            $this->credits($steamId) < $item->price * 100 => new Refused('credits', ['missing' => Money::format($item->price * 100 - $this->credits($steamId))]),
+            $this->credits($steamId) < $item->price * 100 => new Refused(
+                'credits',
+                ['missing' => Money::format($item->price * 100 - $this->credits($steamId))],
+            ),
             default => $this->whyWait($steamId),
         };
     }
@@ -60,7 +63,10 @@ final readonly class Shop
         $item = $this->find($id);
         $this->stop($this->whyNotBuy($steamId, $item));
         $price = $item->price * 100;
-        $this->wallets->take($steamId, $this->rules->wallet, $price) || throw new Refused('credits', ['missing' => Money::format(max(1, $price - $this->credits($steamId)))]);
+        $this->wallets->take($steamId, $this->rules->wallet, $price) || throw new Refused(
+            'credits',
+            ['missing' => Money::format(max(1, $price - $this->credits($steamId)))],
+        );
         try {
             // Two clicks at once both pay; the row lock lets only one have it.
             $this->inventory->give($steamId, $item->id) || throw new Refused('owned');
@@ -102,7 +108,10 @@ final readonly class Shop
         $credits >= $this->rules->minimumGift || throw new Refused('minimum', ['least' => $this->rules->minimumGift]);
         $this->stop($this->whyWait($from));
         $amount = $credits * 100;
-        $this->wallets->take($from, $this->rules->wallet, $amount) || throw new Refused('credits', ['missing' => Money::format(max(1, $amount - $this->credits($from)))]);
+        $this->wallets->take($from, $this->rules->wallet, $amount) || throw new Refused(
+            'credits',
+            ['missing' => Money::format(max(1, $amount - $this->credits($from)))],
+        );
         $left = $this->credits($from);
         try {
             $this->wallets->add($to, $this->rules->wallet, $amount);

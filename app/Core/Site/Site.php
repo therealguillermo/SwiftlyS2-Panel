@@ -12,7 +12,15 @@ defined('SP_ROOT') || exit;
 final readonly class Site
 {
     /** Text => its greatest length. */
-    public const array TEXTS = ['tagline' => 32, 'eyebrow' => 64, 'title' => 64, 'lead' => 300, 'button' => 32, 'address' => Address::LENGTH, 'footer' => 120];
+    public const array TEXTS = [
+        'tagline' => 32,
+        'eyebrow' => 64,
+        'title' => 64,
+        'lead' => 300,
+        'button' => 32,
+        'address' => Address::LENGTH,
+        'footer' => 120,
+    ];
     /** Picture => the longest side it is kept at. */
     public const array IMAGES = ['logo' => 256, 'hero' => 1920, 'background' => 2560];
 
@@ -40,6 +48,10 @@ final readonly class Site
     /** @param array<string, string> $values */
     public function save(array $values): void
     {
-        $this->settings->set('core', 'site', array_filter(array_intersect_key($values, self::TEXTS + self::IMAGES), static fn (string $v): bool => $v !== ''));
+        $this->settings->set(
+            'core',
+            'site',
+            array_filter(array_intersect_key($values, self::TEXTS + self::IMAGES), static fn (string $v): bool => $v !== ''),
+        );
     }
 }

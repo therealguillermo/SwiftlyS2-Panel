@@ -42,7 +42,18 @@ final class VipcoreTest extends PluginTestCase
 
     private function row(int $account, int $sid, string $group, int $expires, int $granted = 5): void
     {
-        $this->db->insert('vip_users', ['account_id' => $account, 'name' => 'x', 'lastvisit' => 1, 'sid' => $sid, 'group' => $group, 'expires' => $expires, 'granted' => $granted]);
+        $this->db->insert(
+            'vip_users',
+            [
+                'account_id' => $account,
+                'name' => 'x',
+                'lastvisit' => 1,
+                'sid' => $sid,
+                'group' => $group,
+                'expires' => $expires,
+                'granted' => $granted,
+            ],
+        );
     }
 
     public function testTheGroupsAreReadFromThePluginsOwnFile(): void
@@ -51,7 +62,10 @@ final class VipcoreTest extends PluginTestCase
         $settings->save(['groups' => self::GROUPS, 'perks' => '{"gold": "More"}']);
         $groups = new Groups($settings);
         self::assertSame(['gold', 'silver'], array_keys($groups->all()), 'By weight');
-        self::assertSame(['name' => 'GOLD', 'weight' => 10, 'features' => ['vip.health', 'vip.flags'], 'permissions' => ['vip', 'admins.chat'], 'text' => 'More'], $groups->all()['gold']);
+        self::assertSame(
+            ['name' => 'GOLD', 'weight' => 10, 'features' => ['vip.health', 'vip.flags'], 'permissions' => ['vip', 'admins.chat'], 'text' => 'More'],
+            $groups->all()['gold'],
+        );
         self::assertSame(['legend', 'gold', 'muted'], [$groups->tone('Gold'), $groups->tone('silver'), $groups->tone('gone')]);
         self::assertLessThan($groups->weight('silver'), $groups->weight('gone'));
     }
@@ -68,8 +82,15 @@ final class VipcoreTest extends PluginTestCase
         $this->row(self::ACCOUNT, 1, 'GOLD', $soon + 60);
         $this->row(self::ACCOUNT, 2, 'GOLD', time() - 5);
         $this->row(self::ACCOUNT + 1, 0, 'GOLD', 0);
-        self::assertSame([['GOLD', 1, $soon + 60], ['GOLD', 0, 0], ['silver', 1, $soon], ['SILVER2', 1, 0]], array_map(static fn (Grant $g): array => [$g->group, $g->server, $g->expires], $grants->of(self::PLAYER)), 'Weight first, then the server\'s own; one of two forms');
-        self::assertSame(['gold' => 2, 'silver' => 1, 'silver2' => 1], array_intersect_key($grants->counts(), ['gold' => 1, 'silver' => 1, 'silver2' => 1]));
+        self::assertSame(
+            [['GOLD', 1, $soon + 60], ['GOLD', 0, 0], ['silver', 1, $soon], ['SILVER2', 1, 0]],
+            array_map(static fn (Grant $g): array => [$g->group, $g->server, $g->expires], $grants->of(self::PLAYER)),
+            'Weight first, then the server\'s own; one of two forms',
+        );
+        self::assertSame(
+            ['gold' => 2, 'silver' => 1, 'silver2' => 1],
+            array_intersect_key($grants->counts(), ['gold' => 1, 'silver' => 1, 'silver2' => 1]),
+        );
         self::assertSame(6, $grants->page(['q' => '', 'group' => ''], 1)['total'], 'What has run out is not listed');
         self::assertSame(3, $grants->page(['q' => self::PLAYER, 'group' => 'gold'], 1)['total']);
         self::assertSame(0, $grants->page(['q' => '%', 'group' => ''], 1)['total']);
@@ -83,7 +104,10 @@ final class VipcoreTest extends PluginTestCase
         $now = time();
         $new = $grants->give(self::PLAYER, 'Ace 🎯', 'gold', 1, 3600);
         self::assertEqualsWithDelta($now + 3600, $new->expires, 2);
-        self::assertSame([self::ACCOUNT, 1, 'GOLD', $new->expires, 'Ace'], [(int) $all()[0]['account_id'], (int) $all()[0]['sid'], $all()[0]['g'], (int) $all()[0]['expires'], $all()[0]['name']]);
+        self::assertSame(
+            [self::ACCOUNT, 1, 'GOLD', $new->expires, 'Ace'],
+            [(int) $all()[0]['account_id'], (int) $all()[0]['sid'], $all()[0]['g'], (int) $all()[0]['expires'], $all()[0]['name']],
+        );
 
         self::assertSame($new->expires + 60, $grants->give(self::PLAYER, 'x', 'Gold', 1, 60)->expires, 'What is left is added');
         $grants->give(self::PLAYER, 'x', 'GOLD', 1, 0);

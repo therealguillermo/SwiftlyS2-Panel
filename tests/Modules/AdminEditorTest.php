@@ -36,7 +36,17 @@ final class AdminEditorTest extends PluginTestCase
             $this->db->insert('groups', ['Name' => $name, 'Permissions' => $permissions, 'Servers' => '["awp","dm"]', 'Immunity' => $immunity]);
         }
         foreach ([[self::HEAD, 'Head', '["admins.commands.*"]', 50], [self::BOSS, 'Boss', '["admins.*"]', 90]] as [$id, $name, $permissions, $immunity]) {
-            $this->db->insert('admins', ['SteamId64' => (int) $id, 'Username' => $name, 'Permissions' => $permissions, 'Groups' => '["Mod"]', 'Immunity' => $immunity, 'Servers' => '["AWP"]']);
+            $this->db->insert(
+                'admins',
+                [
+                    'SteamId64' => (int) $id,
+                    'Username' => $name,
+                    'Permissions' => $permissions,
+                    'Groups' => '["Mod"]',
+                    'Immunity' => $immunity,
+                    'Servers' => '["AWP"]',
+                ],
+            );
         }
 
         return $settings;
@@ -84,7 +94,17 @@ final class AdminEditorTest extends PluginTestCase
         self::assertSame(self::OTHER, $this->editor($settings)->saveAdmin($owner, null, 'STEAM_0:0:19867137', $entry));
         $row = $this->db->one("SELECT * FROM {$this->db->quote('admins')} WHERE {$this->db->quote('SteamId64')} = " . self::OTHER) ?? [];
         unset($row['Id']);
-        self::assertEquals(['SteamId64' => self::OTHER, 'Username' => 'Žinia', 'Permissions' => '["vip","admins.*"]', 'Groups' => '["Mod"]', 'Immunity' => 100, 'Servers' => '["awp","dm"]'], $row);
+        self::assertEquals(
+            [
+                'SteamId64' => self::OTHER,
+                'Username' => 'Žinia',
+                'Permissions' => '["vip","admins.*"]',
+                'Groups' => '["Mod"]',
+                'Immunity' => 100,
+                'Servers' => '["awp","dm"]',
+            ],
+            $row,
+        );
 
         $editor = $this->editor($settings);
         self::refused('is an admin already', static fn () => $editor->saveAdmin($owner, null, self::OTHER, $entry));
@@ -109,7 +129,10 @@ final class AdminEditorTest extends PluginTestCase
         self::assertSame(['vip'], $access->groups()['mod']['permissions']);
 
         $editor->exclude($owner, self::OTHER, 'Žinia');
-        self::assertSame([[self::OTHER, 'Žinia', 'Head']], array_map(static fn (array $x): array => [$x['steamId'], $x['name'], $x['admin']], $access->exclusions()));
+        self::assertSame(
+            [[self::OTHER, 'Žinia', 'Head']],
+            array_map(static fn (array $x): array => [$x['steamId'], $x['name'], $x['admin']], $access->exclusions()),
+        );
         self::refused('excluded already', static fn () => $editor->exclude($owner, self::OTHER, ''));
         $editor->removeExclusion(self::OTHER);
         self::assertSame([], $access->exclusions());
@@ -135,9 +158,27 @@ final class AdminEditorTest extends PluginTestCase
         $new(['immunity' => 50, 'permissions' => ['admins.commands.ban'], 'groups' => ['mod']]);
 
         // What a lower admin already holds may stay, but not be carried to another server.
-        $this->db->insert('admins', ['SteamId64' => 76561198000000009, 'Username' => 'Low', 'Permissions' => '["vip"]', 'Groups' => '[]', 'Immunity' => 0, 'Servers' => '["awp"]']);
+        $this->db->insert(
+            'admins',
+            [
+                'SteamId64' => 76561198000000009,
+                'Username' => 'Low',
+                'Permissions' => '["vip"]',
+                'Groups' => '[]',
+                'Immunity' => 0,
+                'Servers' => '["awp"]',
+            ],
+        );
         $editor = $this->editor($settings);
         $editor->saveAdmin($head, '76561198000000009', '', ['name' => 'Low', 'permissions' => ['vip'], 'immunity' => 7] + self::ENTRY);
-        self::refused('do not have: vip', fn () => $this->editor($settings)->saveAdmin($head, '76561198000000009', '', ['name' => 'Low', 'permissions' => ['vip'], 'servers' => ['awp', 'dm']] + self::ENTRY));
+        self::refused(
+            'do not have: vip',
+            fn () => $this->editor($settings)->saveAdmin(
+                $head,
+                '76561198000000009',
+                '',
+                ['name' => 'Low', 'permissions' => ['vip'], 'servers' => ['awp', 'dm']] + self::ENTRY,
+            ),
+        );
     }
 }

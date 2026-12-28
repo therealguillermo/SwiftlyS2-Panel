@@ -16,7 +16,10 @@ final class Address
     /** Everything else is refused, javascript: above all. A backslash counts as a slash in browsers. */
     public static function isAllowed(string $address): bool
     {
-        return strlen($address) <= self::LENGTH && preg_match('#^(?:https?://[^\s\\\\/]|mailto:[^\s]|steam://[^\s]|/(?![/\\\\]))[^\s\\\\]*$#Di', $address) === 1;
+        return strlen($address) <= self::LENGTH && preg_match(
+            '#^(?:https?://[^\s\\\\/]|mailto:[^\s]|steam://[^\s]|/(?![/\\\\]))[^\s\\\\]*$#Di',
+            $address,
+        ) === 1;
     }
 
     /** "/shop" is a page of the panel, wherever that is installed. */

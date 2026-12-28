@@ -55,7 +55,12 @@ final readonly class SteamOpenId
             return null;
         }
         // Only Steam can say whether the signature is its own, and it says so once per answer.
-        $form = ['openid.ns' => self::NS, 'openid.sig' => $field('sig'), 'openid.signed' => $field('signed'), 'openid.assoc_handle' => $field('assoc_handle')];
+        $form = [
+            'openid.ns' => self::NS,
+            'openid.sig' => $field('sig'),
+            'openid.signed' => $field('signed'),
+            'openid.assoc_handle' => $field('assoc_handle'),
+        ];
         foreach ($signed as $name) {
             $form["openid.$name"] = $field(str_replace('.', '_', $name));
         }

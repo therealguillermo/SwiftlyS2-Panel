@@ -26,13 +26,22 @@ final class StaffController extends Controller
         $query = mb_substr(trim($request->query('q')), 0, 64);
         $isWebOnly = $request->query('web') === '1';
         $day = $this->c->get(Cache::class)->remember('shop.day', 60, static fn (): array => $ledger->figures(time() - 86_400));
-        $figure = static fn (string $key, string $icon, string $tone): array => [new Figure("shop.$key", "shop.day.$key", static fn (): int => 0, $icon, $tone), in_array($key, ['spent', 'given'], true) ? intdiv($day[$key], 100) : $day[$key], null];
+        $figure = static fn (string $key, string $icon, string $tone): array => [
+            new Figure("shop.$key", "shop.day.$key", static fn (): int => 0, $icon, $tone),
+            in_array($key, ['spent', 'given'], true) ? intdiv($day[$key], 100) : $day[$key],
+            null,
+        ];
 
         return $this->view('shop::ledger', $ledger->page($action, $page, $query, $isWebOnly) + [
             'action' => $action,
             'page' => $page,
             'filter' => array_filter(['q' => $query, 'web' => $isWebOnly ? '1' : '']),
-            'figures' => $ledger->isKept() ? [$figure('purchases', 'cart-fill', 'accent'), $figure('spent', 'coin', 'danger'), $figure('given', 'coin', 'gold'), $figure('web', 'globe2', 'info')] : [],
+            'figures' => $ledger->isKept() ? [
+                $figure('purchases', 'cart-fill', 'accent'),
+                $figure('spent', 'coin', 'danger'),
+                $figure('given', 'coin', 'gold'),
+                $figure('web', 'globe2', 'info'),
+            ] : [],
             'isKept' => $ledger->isKept(),
         ]);
     }
@@ -47,8 +56,12 @@ final class StaffController extends Controller
         }
         $isGiving = $request->post('do') !== 'remove';
         try {
-            $moved = $credits * 100;
-            $isGiving ? $this->shop()->giveCredits($steamId, $this->name($steamId), $credits) : $moved = $this->shop()->removeCredits($steamId, $this->name($steamId), $credits);
+            if ($isGiving) {
+                $this->shop()->giveCredits($steamId, $this->name($steamId), $credits);
+                $moved = $credits * 100;
+            } else {
+                $moved = $this->shop()->removeCredits($steamId, $this->name($steamId), $credits);
+            }
         } catch (Refused $no) {
             return $this->refuse($no, $steamId);
         }
@@ -68,7 +81,13 @@ final class StaffController extends Controller
         } catch (Refused $no) {
             return $this->refuse($no, $steamId);
         }
-        $this->audit($request, $isGrant ? 'shop.item.grant' : 'shop.item.revoke', 'player', $steamId, ['item' => $id] + ($isGrant ? [] : ['before' => $had]));
+        $this->audit(
+            $request,
+            $isGrant ? 'shop.item.grant' : 'shop.item.revoke',
+            'player',
+            $steamId,
+            ['item' => $id] + ($isGrant ? [] : ['before' => $had]),
+        );
 
         return $this->back($steamId, $isGrant ? 'shop.staff.granted' : 'shop.staff.revoked');
     }
@@ -104,7 +123,13 @@ final class StaffController extends Controller
         } catch (InvalidArgumentException $e) {
             return $this->catalog($module, $request->post('config'), Phrase::of($e));
         }
-        $this->audit($request, 'shop.catalog', 'module', $module, ['do' => $request->post('do') ?: 'import', 'before' => $before, 'items' => count($catalog->items())]);
+        $this->audit(
+            $request,
+            'shop.catalog',
+            'module',
+            $module,
+            ['do' => $request->post('do') ?: 'import', 'before' => $before, 'items' => count($catalog->items())],
+        );
 
         return $this->to('shop.catalog', flash: new Phrase('shop.import.saved', ['count' => count($catalog->items())]));
     }

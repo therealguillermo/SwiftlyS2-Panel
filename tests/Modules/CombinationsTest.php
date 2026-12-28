@@ -32,13 +32,19 @@ final class CombinationsTest extends PluginTestCase
             'plugins' => '',
         ]);
         // Written by hand: the installer refuses SQLite for plugins, since theirs is on the game server.
-        $this->config = new Config(['app' => ['url' => 'https://panel.example.com', 'rewrite' => true], 'connections' => array_fill_keys(['panel', 'default', 'admins', 'cookies', 'weaponskins'], $uri)]);
+        $this->config = new Config([
+            'app' => ['url' => 'https://panel.example.com', 'rewrite' => true],
+            'connections' => array_fill_keys(['panel', 'default', 'admins', 'cookies', 'weaponskins'], $uri),
+        ]);
         $db = (new ConnectionManager($this->config))->panel();
         foreach (['admins', 'cookies', 'economy', 'ranks', 'vipcore', 'weaponskins'] as $plugin) {
             $this->pluginTables($db, require __DIR__ . "/../fixtures/plugins/$plugin.php");
         }
         $db->insert('sp_users', ['steam_id' => (int) self::OWNER, 'created_at' => Time::now()]);
-        $db->insert('balance', ['steam_id' => (int) self::OWNER, 'wallet_kind' => 'credits', 'balance' => 5, 'created_at' => Time::now(), 'updated_at' => Time::now()]);
+        $db->insert(
+            'balance',
+            ['steam_id' => (int) self::OWNER, 'wallet_kind' => 'credits', 'balance' => 5, 'created_at' => Time::now(), 'updated_at' => Time::now()],
+        );
     }
 
     protected function tearDown(): void
@@ -77,7 +83,10 @@ final class CombinationsTest extends PluginTestCase
             $db->transaction(static function () use ($db, $enabled): void {
                 $db->execute('DELETE FROM sp_modules');
                 foreach ($enabled as $id) {
-                    $db->insert('sp_modules', ['id' => $id, 'enabled' => 1, 'version' => '1', 'installed_at' => Time::now(), 'updated_at' => Time::now()]);
+                    $db->insert(
+                        'sp_modules',
+                        ['id' => $id, 'enabled' => 1, 'version' => '1', 'installed_at' => Time::now(), 'updated_at' => Time::now()],
+                    );
                 }
             });
             $needsCredits = in_array('shop', $enabled, true) && !in_array('economy', $enabled, true);
@@ -89,7 +98,11 @@ final class CombinationsTest extends PluginTestCase
             }
         }
         self::assertTrue($this->app('/')->container->get(Authenticator::class)->user()->can('*'), 'Seen by the owner, who sees every panel');
-        self::assertSame('', implode('', array_map(static fn (string $f): string => (string) file_get_contents($f), glob("$this->folder/*.log") ?: [])), 'Nothing went wrong behind the scenes');
+        self::assertSame(
+            '',
+            implode('', array_map(static fn (string $f): string => (string) file_get_contents($f), glob("$this->folder/*.log") ?: [])),
+            'Nothing went wrong behind the scenes',
+        );
     }
 
     public function testEachPageWorksWithNothingButWhatItsModuleNeeds(): void

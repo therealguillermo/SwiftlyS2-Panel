@@ -44,7 +44,15 @@ final readonly class Request
         $query = $_GET;
         unset($query['r']);
 
-        return new self(strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')), self::normalise($path), $query, $_POST, $_SERVER, $_COOKIE, $_FILES);
+        return new self(
+            strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')),
+            self::normalise($path),
+            $query,
+            $_POST,
+            $_SERVER,
+            $_COOKIE,
+            $_FILES,
+        );
     }
 
     /**

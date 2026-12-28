@@ -52,7 +52,10 @@ final class SchedulerTest extends DatabaseTestCase
 
     private function age(Connection $db, string $task, int $seconds): void
     {
-        $db->execute("UPDATE {$db->quote('sptest_cron_runs')} SET last_run_at = :at WHERE task = :task", ['at' => Time::now(-$seconds), 'task' => $task]);
+        $db->execute(
+            "UPDATE {$db->quote('sptest_cron_runs')} SET last_run_at = :at WHERE task = :task",
+            ['at' => Time::now(-$seconds), 'task' => $task],
+        );
     }
 
     #[DataProvider('databases')]

@@ -61,7 +61,10 @@ final readonly class Sessions
     /** Where a player is connected from right now, or ''. */
     public function address(string $steamId): string
     {
-        return (string) $this->db()->value("SELECT {$this->db()->quote('PlayerIp')} FROM {$this->open()} AND {$this->db()->quote('SteamId64')} = :id ORDER BY {$this->db()->quote('Id')} DESC", ['id' => (int) $steamId, 'alive' => Time::nowMs() - self::ALIVE_MS]);
+        return (string) $this->db()->value(
+            "SELECT {$this->db()->quote('PlayerIp')} FROM {$this->open()} AND {$this->db()->quote('SteamId64')} = :id ORDER BY {$this->db()->quote('Id')} DESC",
+            ['id' => (int) $steamId, 'alive' => Time::nowMs() - self::ALIVE_MS],
+        );
     }
 
     /** @return array<array-key, string> SteamID => name of everyone connected from an address right now */

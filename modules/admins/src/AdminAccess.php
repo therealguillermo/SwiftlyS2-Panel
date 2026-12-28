@@ -84,7 +84,10 @@ final class AdminAccess
             return [];
         }
 
-        return array_values(array_unique(array_merge($this->admins()[$steamId]['permissions'], ...array_column($this->applying($steamId, $scope), 'permissions'))));
+        return array_values(array_unique(array_merge(
+            $this->admins()[$steamId]['permissions'],
+            ...array_column($this->applying($steamId, $scope), 'permissions'),
+        )));
     }
 
     /** The highest they reach on any of their servers, or what they have on one. Whoever is no admin there has none. */
@@ -107,7 +110,10 @@ final class AdminAccess
      */
     public function canTarget(string $admin, string $target, ?string $server): bool
     {
-        return $admin === $target || !$this->isAdmin($target, $server) || $this->outranks($this->immunity($admin, $server), $this->immunity($target, $server));
+        return $admin === $target || !$this->isAdmin($target, $server) || $this->outranks(
+            $this->immunity($admin, $server),
+            $this->immunity($target, $server),
+        );
     }
 
     /** By ImmunityMode; one the plugin does not know lets nobody through, as there. */
@@ -179,7 +185,10 @@ final class AdminAccess
             throw new UnexpectedValueException('A list in the Admins tables is not JSON.');
         }
 
-        return array_values(array_filter(array_map(static fn (mixed $v): string => is_string($v) ? trim($v) : '', $list), static fn (string $v): bool => $v !== ''));
+        return array_values(array_filter(
+            array_map(static fn (mixed $v): string => is_string($v) ? trim($v) : '', $list),
+            static fn (string $v): bool => $v !== '',
+        ));
     }
 
     public static function fold(string $value): string

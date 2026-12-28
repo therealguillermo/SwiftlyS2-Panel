@@ -66,7 +66,10 @@ final class ShopController extends Controller
     {
         $ledger = $this->c->get(Ledger::class);
 
-        return $this->view('shop::credits', $this->common() + ['entries' => $ledger->of($this->steamId()), 'isKept' => $ledger->isKept(), 'rules' => $this->c->get(Rules::class)]);
+        return $this->view(
+            'shop::credits',
+            $this->common() + ['entries' => $ledger->of($this->steamId()), 'isKept' => $ledger->isKept(), 'rules' => $this->c->get(Rules::class)],
+        );
     }
 
     public function buy(Request $request): Response

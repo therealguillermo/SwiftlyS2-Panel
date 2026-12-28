@@ -21,7 +21,10 @@ final class ThemeController extends Controller
         return $this->view('admin/theme', [
             'preset' => $current['preset'],
             'tokens' => $current['tokens'] + Tokens::defaults((string) file_get_contents(SP_ROOT . '/assets/css/panel.css')),
-            'presets' => array_map(fn (array $p): array => ['label' => $this->phrase($p['label']), 'note' => $this->phrase($p['note'])] + $p, Presets::all()),
+            'presets' => array_map(
+                fn (array $p): array => ['label' => $this->phrase($p['label']), 'note' => $this->phrase($p['note'])] + $p,
+                Presets::all(),
+            ),
             'groups' => Tokens::editable(),
             'fonts' => Tokens::fonts(),
         ]);

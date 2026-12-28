@@ -22,6 +22,10 @@ final class Combos
     {
         $name = is_array($own) ? $own[$key] ?? null : null;
 
-        return is_string($name) && trim($name) !== '' ? $name : (in_array($key, self::SHIPPED, true) ? "ranks.combo.$key" : ucfirst(str_replace('_', ' ', $key)));
+        if (is_string($name) && trim($name) !== '') {
+            return $name;
+        }
+
+        return in_array($key, self::SHIPPED, true) ? "ranks.combo.$key" : ucfirst(str_replace('_', ' ', $key));
     }
 }

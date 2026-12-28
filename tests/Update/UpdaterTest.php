@@ -57,7 +57,12 @@ final class UpdaterTest extends DatabaseTestCase
         $content = (string) file_get_contents($zip);
         unlink($zip);
 
-        return new Updater($this->root, new FakeHttp(static fn (string $url): string => str_ends_with($url, '.sha256') ? ($sum ?? hash('sha256', $content)) . "  x.zip\n" : $content));
+        return new Updater(
+            $this->root,
+            new FakeHttp(
+                static fn (string $url): string => str_ends_with($url, '.sha256') ? ($sum ?? hash('sha256', $content)) . "  x.zip\n" : $content,
+            ),
+        );
     }
 
     /** @return array<string, string> */
@@ -78,7 +83,13 @@ final class UpdaterTest extends DatabaseTestCase
     public function testReplacesThePanelsFilesAndLeavesTheOwners(): void
     {
         $backup = $this->updater(self::good())->apply(self::release(), '1.0.0');
-        self::assertSame(['new', 'new', 'host', 'secret', 'logo', 'own', 'own'], array_map($this->read(...), ['index.php', 'app/New.php', '.htaccess', 'config/config.php', 'uploads/logo.png', 'app/lang/xx.json', 'modules/duels/Module.php']));
+        self::assertSame(
+            ['new', 'new', 'host', 'secret', 'logo', 'own', 'own'],
+            array_map(
+                $this->read(...),
+                ['index.php', 'app/New.php', '.htaccess', 'config/config.php', 'uploads/logo.png', 'app/lang/xx.json', 'modules/duels/Module.php'],
+            ),
+        );
         self::assertDirectoryDoesNotExist("$this->root/install", 'the owner deleted it');
         self::assertSame('old', $this->read("$backup/index.php"));
         self::assertFileDoesNotExist("$this->root/storage/locks/maintenance");
@@ -143,7 +154,11 @@ final class UpdaterTest extends DatabaseTestCase
             ['name' => 'SwiftlyS2-Panel-v99.0.0.zip.sha256', 'browser_download_url' => "$from.sha256"],
         ]]);
         $http = new FakeHttp(static fn (): string => $answer($from));
-        $releases = static fn (string $repository): Releases => new Releases(new Config(['updates' => ['repository' => $repository]]), $settings, $http);
+        $releases = static fn (string $repository): Releases => new Releases(
+            new Config(['updates' => ['repository' => $repository]]),
+            $settings,
+            $http,
+        );
         $releases('me/fork')->check();
         self::assertSame(['https://api.github.com/repos/me/fork/releases/latest'], $http->asked);
         self::assertSame('99.0.0', $releases('me/fork')->newer()?->version);

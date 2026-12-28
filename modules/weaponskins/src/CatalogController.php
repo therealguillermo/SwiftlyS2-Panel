@@ -53,7 +53,10 @@ final class CatalogController extends Controller
         }
         $this->audit($request, 'weaponskins.catalog.update', 'catalog', $kind, ['items' => $count]);
 
-        return $isScript ? Response::json(['count' => $count]) : $this->to('weaponskins.catalog', flash: new Phrase('weaponskins.catalog.done', ['count' => $count]));
+        return $isScript ? Response::json(['count' => $count]) : $this->to(
+            'weaponskins.catalog',
+            flash: new Phrase('weaponskins.catalog.done', ['count' => $count]),
+        );
     }
 
     private function source(): string

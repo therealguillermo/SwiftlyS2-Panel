@@ -192,7 +192,10 @@ final class ModuleManager
             if ($this->providers($service, true) === []) {
                 $known = $this->providers($service, false);
 
-                return $known === [] ? new Phrase('modules.no.service', ['service' => $service]) : new Phrase('modules.no.provider', ['service' => $service, 'modules' => array_values($known)]);
+                return $known === [] ? new Phrase('modules.no.service', ['service' => $service]) : new Phrase(
+                    'modules.no.provider',
+                    ['service' => $service, 'modules' => array_values($known)],
+                );
             }
         }
 
@@ -202,7 +205,10 @@ final class ModuleManager
     /** @return array<string, Phrase> id => name of the modules that provide it */
     private function providers(string $service, bool $isEnabled): array
     {
-        $found = array_filter($this->all(), fn (Manifest $m): bool => in_array($service, $m->provides, true) && (!$isEnabled || in_array($m->id, $this->enabledIds(), true)));
+        $found = array_filter(
+            $this->all(),
+            fn (Manifest $m): bool => in_array($service, $m->provides, true) && (!$isEnabled || in_array($m->id, $this->enabledIds(), true)),
+        );
 
         return array_map(static fn (Manifest $m): Phrase => new Phrase($m->name), $found);
     }
@@ -269,10 +275,16 @@ final class ModuleManager
     public function disable(string $id): ?string
     {
         // What nobody else would provide once it is off.
-        $provides = array_filter($this->all()[$id]->provides ?? [], fn (string $service): bool => array_diff_key($this->providers($service, true), [$id => 1]) === []);
+        $provides = array_filter(
+            $this->all()[$id]->provides ?? [],
+            fn (string $service): bool => array_diff_key($this->providers($service, true), [$id => 1]) === [],
+        );
         foreach ($this->enabledIds() as $other) {
             $manifest = $this->all()[$other] ?? null;
-            if ($manifest !== null && $other !== $id && (in_array($id, $manifest->requiredModules, true) || array_intersect($provides, $manifest->requiredServices) !== [])) {
+            if ($manifest === null || $other === $id) {
+                continue;
+            }
+            if (in_array($id, $manifest->requiredModules, true) || array_intersect($provides, $manifest->requiredServices) !== []) {
                 return $this->translator->get('modules.no.needed', ['name' => new Phrase($manifest->name)]);
             }
         }
@@ -291,7 +303,10 @@ final class ModuleManager
         $row = ['enabled' => (int) $enabled, 'version' => $version, 'updated_at' => $now];
         $exists = $this->db->one("SELECT id FROM {$this->table()} WHERE id = :id", ['id' => $id]) !== null;
         if ($exists) {
-            $this->db->execute("UPDATE {$this->table()} SET enabled = :enabled, version = :version, updated_at = :updated_at WHERE id = :id", $row + ['id' => $id]);
+            $this->db->execute(
+                "UPDATE {$this->table()} SET enabled = :enabled, version = :version, updated_at = :updated_at WHERE id = :id",
+                $row + ['id' => $id],
+            );
         } else {
             $this->db->insert($this->tables->name('modules'), ['id' => $id, 'installed_at' => $now] + $row);
         }

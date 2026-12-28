@@ -43,7 +43,9 @@ final class Grants
                 $grants[$key] = $grant;
             }
         }
-        usort($grants, fn (Grant $a, Grant $b): int => [$this->groups->weight($b->group), $a->isGlobal(), Groups::fold($a->group)] <=> [$this->groups->weight($a->group), $b->isGlobal(), Groups::fold($b->group)]);
+        usort($grants, fn (Grant $a, Grant $b): int => $this->groups->weight($b->group) <=> $this->groups->weight($a->group)
+            ?: $a->isGlobal() <=> $b->isGlobal()
+            ?: Groups::fold($a->group) <=> Groups::fold($b->group));
 
         return $grants;
     }
@@ -53,7 +55,10 @@ final class Grants
     {
         $only = $this->settings->int('server');
 
-        return $only === 0 ? $this->of($steamId) : array_values(array_filter($this->of($steamId), static fn (Grant $g): bool => $g->isGlobal() || $g->server === $only));
+        return $only === 0 ? $this->of($steamId) : array_values(array_filter(
+            $this->of($steamId),
+            static fn (Grant $g): bool => $g->isGlobal() || $g->server === $only,
+        ));
     }
 
     /**
@@ -78,7 +83,13 @@ final class Grants
         }
 
         return [
-            'rows' => array_map(self::read(...), $this->db()->all("SELECT * FROM {$q('vip_users')} WHERE $where ORDER BY granted DESC, account_id DESC, sid, {$q('group')} LIMIT " . self::PER_PAGE . ' OFFSET ' . max(0, $page - 1) * self::PER_PAGE, $params)),
+            'rows' => array_map(
+                self::read(...),
+                $this->db()->all(
+                    "SELECT * FROM {$q('vip_users')} WHERE $where ORDER BY granted DESC, account_id DESC, sid, {$q('group')} LIMIT " . self::PER_PAGE . ' OFFSET ' . max(0, $page - 1) * self::PER_PAGE,
+                    $params,
+                ),
+            ),
             'total' => (int) $this->db()->value("SELECT COUNT(*) FROM {$q('vip_users')} WHERE $where", $params),
         ];
     }
@@ -184,7 +195,14 @@ final class Grants
     {
         $id = (int) $row['account_id'];
 
-        return new Grant((string) ($id < self::STEAM_BASE ? $id + self::STEAM_BASE : $id), (string) $row['name'], (string) $row['group'], (int) $row['sid'], (int) $row['expires'], (int) $row['granted']);
+        return new Grant(
+            (string) ($id < self::STEAM_BASE ? $id + self::STEAM_BASE : $id),
+            (string) $row['name'],
+            (string) $row['group'],
+            (int) $row['sid'],
+            (int) $row['expires'],
+            (int) $row['granted'],
+        );
     }
 
     /** The name column is utf8mb3 in MySQL and MariaDB, which refuse emoji. VIPCore writes the real name at the next visit. */

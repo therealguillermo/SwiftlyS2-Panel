@@ -55,7 +55,10 @@ final class SteamOpenIdTest extends TestCase
 
     public function testAcceptsWhatSteamConfirms(): void
     {
-        self::assertSame('76561198000000001', $this->steam("ns:http://specs.openid.net/auth/2.0\nis_valid:true\n")->verify(self::answer(), self::RETURN));
+        self::assertSame(
+            '76561198000000001',
+            $this->steam("ns:http://specs.openid.net/auth/2.0\nis_valid:true\n")->verify(self::answer(), self::RETURN),
+        );
         self::assertSame('check_authentication', $this->sent[0]['openid.mode']);
         self::assertSame(self::RETURN, $this->sent[0]['openid.return_to']);
     }
@@ -68,9 +71,15 @@ final class SteamOpenIdTest extends TestCase
     /** @return iterable<string, array{array<string, string>}> */
     public static function forgeries(): iterable
     {
-        yield 'another site' => [['openid_claimed_id' => 'https://evil.example/openid/id/76561198000000001', 'openid_identity' => 'https://evil.example/openid/id/76561198000000001']];
+        yield 'another site' => [[
+            'openid_claimed_id' => 'https://evil.example/openid/id/76561198000000001',
+            'openid_identity' => 'https://evil.example/openid/id/76561198000000001',
+        ]];
         yield 'identity swapped' => [['openid_claimed_id' => 'https://steamcommunity.com/openid/id/76561198000000002']];
-        yield 'text after the id' => [['openid_claimed_id' => "https://steamcommunity.com/openid/id/76561198000000001\n", 'openid_identity' => "https://steamcommunity.com/openid/id/76561198000000001\n"]];
+        yield 'text after the id' => [[
+            'openid_claimed_id' => "https://steamcommunity.com/openid/id/76561198000000001\n",
+            'openid_identity' => "https://steamcommunity.com/openid/id/76561198000000001\n",
+        ]];
         yield 'made for another site' => [['openid_return_to' => 'https://other.example/callback']];
         yield 'claimed_id left unsigned' => [['openid_signed' => 'signed,op_endpoint,identity,return_to,response_nonce']];
         yield 'another provider' => [['openid_op_endpoint' => 'https://evil.example/login']];

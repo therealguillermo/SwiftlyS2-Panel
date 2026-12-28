@@ -25,8 +25,34 @@ final class RanksTest extends PluginTestCase
     /** @param array<string, mixed> $figures */
     private function season(Connection $db, string $table, string $steamId, int $period, array $figures = []): void
     {
-        $int = array_fill_keys(['points', 'kills', 'deaths', 'assists', 'round_wins', 'round_losses', 'match_wins', 'match_losses', 'bombs_planted', 'bombs_defused', 'headshots', 'hits', 'misses', 'playtime'], 0);
-        $db->insert($table, $figures + ['steam_id' => (int) $steamId, 'name' => "n$steamId", 'period' => $period, 'last_seen' => '2026-12-20 10:00:00'] + ($table === 'ranks_players' ? ['first_seen' => '2026-10-01 10:00:00'] : []) + $int);
+        $int = array_fill_keys(
+            [
+                'points',
+                'kills',
+                'deaths',
+                'assists',
+                'round_wins',
+                'round_losses',
+                'match_wins',
+                'match_losses',
+                'bombs_planted',
+                'bombs_defused',
+                'headshots',
+                'hits',
+                'misses',
+                'playtime',
+            ],
+            0,
+        );
+        $db->insert(
+            $table,
+            $figures + [
+                'steam_id' => (int) $steamId,
+                'name' => "n$steamId",
+                'period' => $period,
+                'last_seen' => '2026-12-20 10:00:00',
+            ] + ($table === 'ranks_players' ? ['first_seen' => '2026-10-01 10:00:00'] : []) + $int,
+        );
     }
 
     private function board(ModuleSettings $settings): Leaderboard
@@ -51,10 +77,17 @@ final class RanksTest extends PluginTestCase
         self::assertSame([$dec, [$dec, $nov, $oct]], [$board->current(), $board->periods()]);
         self::assertSame([self::A, self::B], array_column($board->page($dec, 'points', 1), 'steam_id'), 'Equal points go by SteamID');
         self::assertSame([self::B, self::A], array_column($board->page($dec, 'kills', 1), 'steam_id'));
-        self::assertSame([self::A, self::C], array_column($board->page($nov, 'points', 1), 'steam_id'), 'A closed season also holds players not yet moved');
+        self::assertSame(
+            [self::A, self::C],
+            array_column($board->page($nov, 'points', 1), 'steam_id'),
+            'A closed season also holds players not yet moved',
+        );
         self::assertSame('then', $board->page($nov, 'points', 1)[0]['name']);
         self::assertSame([2, 2, 1, 3], array_map($board->total(...), [$dec, $nov, $oct, Leaderboard::ALL_TIME]));
-        self::assertSame([1, 1, 3], [$board->position(5000, $dec, 'points'), $board->position(30, $dec, 'kills'), $board->position(1500, Leaderboard::ALL_TIME, 'points')]);
+        self::assertSame(
+            [1, 1, 3],
+            [$board->position(5000, $dec, 'points'), $board->position(30, $dec, 'kills'), $board->position(1500, Leaderboard::ALL_TIME, 'points')],
+        );
 
         // 5000 + 9000 + 1200 with the 1000 that each season starts from counted once.
         $all = $board->player(self::A, Leaderboard::ALL_TIME);
@@ -78,7 +111,11 @@ final class RanksTest extends PluginTestCase
         self::assertSame(['ranks.season.initial', []], $board->label(0));
         self::assertSame(['ranks.season.from', ['date' => '2026-09-07']], $board->label(self::at('2026-09-07')));
         self::assertSame(['ranks.season.month', ['month' => 'ranks.month.10', 'year' => '2026']], $board->label(self::at('2026-10-01')));
-        self::assertSame(['ranks.season.from', ['date' => '2026-11-01']], $board->label(self::at('2026-11-01')), 'Two months until the next is not a calendar month');
+        self::assertSame(
+            ['ranks.season.from', ['date' => '2026-11-01']],
+            $board->label(self::at('2026-11-01')),
+            'Two months until the next is not a calendar month',
+        );
         self::assertSame(['ranks.season.month', ['month' => 'ranks.month.1', 'year' => '2027']], $board->label(self::at('2027-01-01')));
     }
 
@@ -98,7 +135,17 @@ final class RanksTest extends PluginTestCase
 
         $elo = $ladders->board('elo') ?? self::fail('The second ladder is missing');
         $this->season($db, 'ranks_players', self::A, 5, ['points' => 1251]);
-        $db->insert('ranks_elopoints', ['steam_id' => (int) self::A, 'period' => 5, 'rating' => '1250.5000', 'matches' => 12, 'abandons' => 1, 'updated_at' => '2026-12-20 10:00:00']);
+        $db->insert(
+            'ranks_elopoints',
+            [
+                'steam_id' => (int) self::A,
+                'period' => 5,
+                'rating' => '1250.5000',
+                'matches' => 12,
+                'abandons' => 1,
+                'updated_at' => '2026-12-20 10:00:00',
+            ],
+        );
         self::assertEquals([self::A => ['rating' => 1250.5, 'matches' => 12, 'abandons' => 1]], $elo->ratings([self::A, self::B]));
         self::assertSame('Level 6', $elo->ladder->tiers->of(1251)['name']);
         self::assertTrue($elo->hasWeapons());
@@ -115,7 +162,10 @@ final class RanksTest extends PluginTestCase
 
     public function testTiersComeFromThePluginsFileOrItsDefaults(): void
     {
-        $tiers = Tiers::fromConfig(['Ladder' => ['Tiers' => [['Name' => 'Top', 'Hex' => 'red" onload="', 'Points' => 100], ['Name' => 'Low', 'Hex' => '#ABCDEF', 'Points' => 0]]]]);
+        $tiers = Tiers::fromConfig(['Ladder' => ['Tiers' => [
+            ['Name' => 'Top', 'Hex' => 'red" onload="', 'Points' => 100],
+            ['Name' => 'Low', 'Hex' => '#ABCDEF', 'Points' => 0],
+        ]]]);
         self::assertSame(['Low', 'Low', 'Top', 'Top'], array_map(static fn (int $p): string => $tiers->of($p)['name'], [-5, 99, 100, 900]));
         self::assertSame(['#ABCDEF', '#FFFFFF'], array_column($tiers->all, 'hex'));
         self::assertSame(['Top', null], [$tiers->after(50)['name'] ?? null, $tiers->after(100)]);
@@ -127,7 +177,13 @@ final class RanksTest extends PluginTestCase
 
     public function testWeaponsHaveReadableNames(): void
     {
-        self::assertSame(['M4A1-S', 'Knife Karambit', 'Fire', 'World'], array_map(static fn (string $w): string => Texts::of(Weapons::name($w)), ['weapon_m4a1_silencer', 'weapon_knife_karambit', 'inferno', 'world']));
+        self::assertSame(
+            ['M4A1-S', 'Knife Karambit', 'Fire', 'World'],
+            array_map(
+                static fn (string $w): string => Texts::of(Weapons::name($w)),
+                ['weapon_m4a1_silencer', 'weapon_knife_karambit', 'inferno', 'world'],
+            ),
+        );
     }
 
     #[DataProvider('databases')]
@@ -135,17 +191,29 @@ final class RanksTest extends PluginTestCase
     {
         $settings = $this->pluginModule($uri, 'ranks', 'default', 'ranks');
         foreach (['knife_hs' => 2, 'my_own_combo' => 9, 'blind_nade' => 0] as $key => $count) {
-            $settings->connection('ranks')->insert('ranks_combos', ['steam_id' => (int) self::A, 'combo_key' => $key, 'count' => $count, 'last_at' => '2026-12-20 10:00:00']);
+            $settings->connection('ranks')->insert(
+                'ranks_combos',
+                ['steam_id' => (int) self::A, 'combo_key' => $key, 'count' => $count, 'last_at' => '2026-12-20 10:00:00'],
+            );
         }
         self::assertTrue($this->board($settings)->hasCombos());
         self::assertSame(['my_own_combo' => 9, 'knife_hs' => 2], $this->board($settings)->combos(self::A));
-        self::assertSame(['Knife headshot', 'Shank', 'My own combo'], [Texts::of(Combos::name('knife_hs', [])), Combos::name('knife_hs', ['knife_hs' => 'Shank']), Combos::name('my_own_combo', null)]);
+        self::assertSame(
+            ['Knife headshot', 'Shank', 'My own combo'],
+            [Texts::of(Combos::name('knife_hs', [])), Combos::name('knife_hs', ['knife_hs' => 'Shank']), Combos::name('my_own_combo', null)],
+        );
     }
 
     public function testPrestigeFollowsFromThePoints(): void
     {
-        $prestige = Prestige::fromConfig(['Main' => ['Levels' => [['Level' => 2, 'MinimumPoints' => 80000], ['Level' => 1, 'MinimumPoints' => 40000]]]]);
-        self::assertSame([[0, 40000], [1, 80000], [2, null]], array_map(static fn (int $p): array => [$prestige->level($p), $prestige->next($p)], [39999, 40000, 80000]));
+        $prestige = Prestige::fromConfig(['Main' => ['Levels' => [
+            ['Level' => 2, 'MinimumPoints' => 80000],
+            ['Level' => 1, 'MinimumPoints' => 40000],
+        ]]]);
+        self::assertSame(
+            [[0, 40000], [1, 80000], [2, null]],
+            array_map(static fn (int $p): array => [$prestige->level($p), $prestige->next($p)], [39999, 40000, 80000]),
+        );
         self::assertSame([], Prestige::fromConfig([])->levels);
         $this->expectException(InvalidArgumentException::class);
         Prestige::fromConfig(['Levels' => [['Level' => 1]]]);

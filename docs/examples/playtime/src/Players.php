@@ -55,12 +55,19 @@ final readonly class Players
     {
         $ids = implode(', ', array_map(intval(...), $steamIds));
 
-        return $ids === '' ? [] : array_column($this->db()->all("SELECT steam_id, name FROM playtime_players WHERE steam_id IN ($ids)"), 'name', 'steam_id');
+        return $ids === '' ? [] : array_column(
+            $this->db()->all("SELECT steam_id, name FROM playtime_players WHERE steam_id IN ($ids)"),
+            'name',
+            'steam_id',
+        );
     }
 
     public function isOnline(string $steamId, int $now): bool
     {
-        return (int) $this->db()->value('SELECT last_seen FROM playtime_players WHERE steam_id = :id', ['id' => (int) $steamId]) > $now - self::ONLINE_SECONDS;
+        return (int) $this->db()->value(
+            'SELECT last_seen FROM playtime_players WHERE steam_id = :id',
+            ['id' => (int) $steamId],
+        ) > $now - self::ONLINE_SECONDS;
     }
 
     public function reset(string $steamId): bool

@@ -19,7 +19,22 @@ final class Leaderboard
     public const array SORTS = ['points', 'kills', 'playtime'];
     public const string ALL_TIME = 'all';
 
-    private const array FIGURES = ['points', 'kills', 'deaths', 'assists', 'round_wins', 'round_losses', 'match_wins', 'match_losses', 'bombs_planted', 'bombs_defused', 'headshots', 'hits', 'misses', 'playtime'];
+    private const array FIGURES = [
+        'points',
+        'kills',
+        'deaths',
+        'assists',
+        'round_wins',
+        'round_losses',
+        'match_wins',
+        'match_losses',
+        'bombs_planted',
+        'bombs_defused',
+        'headshots',
+        'hits',
+        'misses',
+        'playtime',
+    ];
 
     private ?int $current = null;
 
@@ -189,7 +204,10 @@ final class Leaderboard
     /** @return array<int, int> hits by HitGroup_t, most first */
     public function hitGroups(string $steamId): array
     {
-        $rows = $this->db->all("SELECT hitgroup, hits FROM {$this->name('ranks_hit_stats')} WHERE steam_id = :id AND hits > 0 ORDER BY hits DESC", ['id' => (int) $steamId]);
+        $rows = $this->db->all(
+            "SELECT hitgroup, hits FROM {$this->name('ranks_hit_stats')} WHERE steam_id = :id AND hits > 0 ORDER BY hits DESC",
+            ['id' => (int) $steamId],
+        );
 
         return array_map(intval(...), array_column($rows, 'hits', 'hitgroup'));
     }
@@ -200,7 +218,11 @@ final class Leaderboard
      */
     public function names(array $steamIds): array
     {
-        return $steamIds === [] ? [] : array_column($this->db->all("SELECT steam_id, name FROM {$this->players()} WHERE steam_id IN (" . self::ids($steamIds) . ')'), 'name', 'steam_id');
+        return $steamIds === [] ? [] : array_column(
+            $this->db->all("SELECT steam_id, name FROM {$this->players()} WHERE steam_id IN (" . self::ids($steamIds) . ')'),
+            'name',
+            'steam_id',
+        );
     }
 
     /** @return list<array{string, string}> */
@@ -210,7 +232,10 @@ final class Leaderboard
 
         return array_map(
             static fn (array $r): array => [(string) $r['steam_id'], (string) $r['name']],
-            $this->db->all("SELECT steam_id, name FROM {$this->players()} WHERE LOWER(name) LIKE :name ESCAPE '!' ORDER BY last_seen DESC LIMIT 50", ['name' => $like]),
+            $this->db->all(
+                "SELECT steam_id, name FROM {$this->players()} WHERE LOWER(name) LIKE :name ESCAPE '!' ORDER BY last_seen DESC LIMIT 50",
+                ['name' => $like],
+            ),
         );
     }
 
@@ -224,7 +249,13 @@ final class Leaderboard
         $columns = $this->columns() . ', points AS rank_points';
         if ($period === self::ALL_TIME) {
             $start = $this->ladder->startPoints;
-            $sums = implode(', ', array_map(static fn (string $c): string => $c === 'points' ? "SUM(points - ($start)) + ($start) AS points" : "SUM($c) AS $c", self::FIGURES));
+            $sums = implode(
+                ', ',
+                array_map(
+                    static fn (string $c): string => $c === 'points' ? "SUM(points - ($start)) + ($start) AS points" : "SUM($c) AS $c",
+                    self::FIGURES,
+                ),
+            );
             $totals = implode(', ', array_map(static fn (string $c): string => "a.$c", self::FIGURES));
             $figures = $this->columns();
 

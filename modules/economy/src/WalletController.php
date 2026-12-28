@@ -48,15 +48,33 @@ final class WalletController extends Controller
                 return $this->back($request, $steamId, $wait, 'danger');
             }
             if (!$this->wallets()->take($steamId, $wallet, $amount)) {
-                return $this->back($request, $steamId, new Phrase('economy.no.toolittle', ['balance' => Money::format($this->wallets()->balance($steamId, $wallet)), 'wallet' => $wallet]), 'danger');
+                return $this->back(
+                    $request,
+                    $steamId,
+                    new Phrase(
+                        'economy.no.toolittle',
+                        ['balance' => Money::format($this->wallets()->balance($steamId, $wallet)), 'wallet' => $wallet],
+                    ),
+                    'danger',
+                );
             }
         } else {
             $this->wallets()->add($steamId, $wallet, $amount);
         }
         $balance = $this->wallets()->balance($steamId, $wallet);
-        $this->audit($request, $isTaking ? 'economy.take' : 'economy.add', 'player', $steamId, ['wallet' => $wallet, 'amount' => Money::sql($amount), 'balance' => Money::sql($balance)]);
+        $this->audit(
+            $request,
+            $isTaking ? 'economy.take' : 'economy.add',
+            'player',
+            $steamId,
+            ['wallet' => $wallet, 'amount' => Money::sql($amount), 'balance' => Money::sql($balance)],
+        );
 
-        return $this->back($request, $steamId, new Phrase($isTaking ? 'economy.taken' : 'economy.added', ['balance' => Money::format($balance), 'wallet' => $wallet]));
+        return $this->back(
+            $request,
+            $steamId,
+            new Phrase($isTaking ? 'economy.taken' : 'economy.added', ['balance' => Money::format($balance), 'wallet' => $wallet]),
+        );
     }
 
     /** @return array<string, mixed> */

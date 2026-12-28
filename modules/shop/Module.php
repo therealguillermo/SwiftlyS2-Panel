@@ -109,7 +109,10 @@ final class Module implements ModuleInterface
         $items = $catalog->items();
         $items === []
             ? $h->warn('shop.health.empty')
-            : $h->ok('shop.health.items', ['count' => count($items), 'web' => count(array_filter($items, static fn (Item $i): bool => $i->isForWeb()))]);
+            : $h->ok(
+                'shop.health.items',
+                ['count' => count($items), 'web' => count(array_filter($items, static fn (Item $i): bool => $i->isForWeb()))],
+            );
         if ($h->settings()->get('ledger') !== true) {
             return;
         }

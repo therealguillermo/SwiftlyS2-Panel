@@ -5,7 +5,18 @@ declare(strict_types=1);
 namespace App\Core;
 
 use App\Controllers\{AccountController, AuthController, HomeController, PageController, PlayerController, ThemeCssController};
-use App\Controllers\Admin\{AuditController, ContentController, DashboardController, LayoutController, ModulesController, RolesController, SettingsController, ThemeController, UpdatesController, UsersController};
+use App\Controllers\Admin\{
+    AuditController,
+    ContentController,
+    DashboardController,
+    LayoutController,
+    ModulesController,
+    RolesController,
+    SettingsController,
+    ThemeController,
+    UpdatesController,
+    UsersController,
+};
 use App\Core\Access\{GamePermissions, Presence, Roles};
 use App\Core\Auth\{Authenticator, RememberMe, Session, SteamOpenId, User, Users};
 use App\Core\Db\{ConnectionManager, DbException, Migrator, PanelTables};
@@ -100,7 +111,11 @@ final class App
             return $response;
         }
         try {
-            return new Response((new Avatars($this->container->get(SteamProfiles::class)))->fill($response->body), $response->status, $response->headers);
+            return new Response(
+                (new Avatars($this->container->get(SteamProfiles::class)))->fill($response->body),
+                $response->status,
+                $response->headers,
+            );
         } catch (Throwable $e) {
             $this->container->get(Log::class)->error('avatars', $e);
 
@@ -279,7 +294,17 @@ final class App
         foreach ($c->get(Pages::class)->all() as $page) {
             $title = new Text($page['title']);
             if ($page['menu'] !== '') {
-                $hooks->on("nav.$page[menu]", fn (): NavEntry => new NavEntry("page.$page[id]", $title, $this->router->url('page', ['slug' => $page['slug']]), $page['icon'] ?: 'file-text-fill', 200), 200);
+                $hooks->on(
+                    "nav.$page[menu]",
+                    fn (): NavEntry => new NavEntry(
+                        "page.$page[id]",
+                        $title,
+                        $this->router->url('page', ['slug' => $page['slug']]),
+                        $page['icon'] ?: 'file-text-fill',
+                        200,
+                    ),
+                    200,
+                );
             }
             if ($page['home'] !== '') {
                 $hooks->on(HomeController::GROUP, static fn (): Panel => new Panel("page.$page[id]", $title, static fn (): Raw => $c->get(Engine::class)->partial('partials/own', [
@@ -289,7 +314,18 @@ final class App
             }
         }
         foreach ($c->get(Pages::class)->links() as $link) {
-            $hooks->on("nav.$link[area]", fn (): NavEntry => new NavEntry("link.$link[id]", new Text($link['label']), Address::url($link['url'], $this->router), $link['icon'] ?: 'link-45deg', 210, opensNewTab: $link['newTab']), 210);
+            $hooks->on(
+                "nav.$link[area]",
+                fn (): NavEntry => new NavEntry(
+                    "link.$link[id]",
+                    new Text($link['label']),
+                    Address::url($link['url'], $this->router),
+                    $link['icon'] ?: 'link-45deg',
+                    210,
+                    opensNewTab: $link['newTab'],
+                ),
+                210,
+            );
         }
     }
 
@@ -320,10 +356,14 @@ final class App
         }
         // $e escapes; $t translates and escapes. Printing anything else in a template is a bug.
         $views->share('e', $views->e(...));
-        $views->share('t', static fn (string|Text|Phrase $key, array $values = []): Raw => new Raw($views->e($key instanceof Text ? $key->value : $c->get(Translator::class)->get(
-            $key,
-            array_map(static fn (mixed $v): mixed => $v instanceof Raw ? $v->plain() : $v, $values), // it is escaped as a whole
-        ))));
+        $views->share('t', static function (string|Text|Phrase $key, array $values = []) use ($c, $views): Raw {
+            if ($key instanceof Text) {
+                return new Raw($views->e($key->value));
+            }
+            $values = array_map(static fn (mixed $v): mixed => $v instanceof Raw ? $v->plain() : $v, $values); // it is escaped as a whole
+
+            return new Raw($views->e($c->get(Translator::class)->get($key, $values)));
+        });
         $views->share('url', $this->router->url(...));
         $views->share('asset', fn (string $file): string => $this->router->asset($file) . '?v=' . SP_VERSION);
         $views->share('getForm', fn (string $route, array $params = [], string $class = ''): Raw => $this->router->getForm($route, $params, $class));
@@ -335,7 +375,10 @@ final class App
         $views->share('community', $settings->string('core', 'community', 'SwiftlyS2'));
         $views->share('site', $c->get(Site::class)->all());
         $views->share('themeUrl', $this->router->url('theme.css', [], ['v' => $c->get(Theme::class)->hash()]));
-        $views->share('csrf', static fn (): Raw => new Raw('<input type="hidden" name="' . Csrf::FIELD . '" value="' . $c->get(Csrf::class)->token() . '">'));
+        $views->share(
+            'csrf',
+            static fn (): Raw => new Raw('<input type="hidden" name="' . Csrf::FIELD . '" value="' . $c->get(Csrf::class)->token() . '">'),
+        );
         $views->share('flash', $user->isGuest() ? null : $c->get(Session::class)->pull('flash'));
     }
 
@@ -352,6 +395,12 @@ final class App
             }
         }
 
-        return new Response($views->render('pages/error-bare', $data + ['locale' => $this->container->get(Translator::class)->locale(), 'asset' => $this->router->asset(...), 'e' => $views->e(...)]), $status);
+        return new Response(
+            $views->render(
+                'pages/error-bare',
+                $data + ['locale' => $this->container->get(Translator::class)->locale(), 'asset' => $this->router->asset(...), 'e' => $views->e(...)],
+            ),
+            $status,
+        );
     }
 }

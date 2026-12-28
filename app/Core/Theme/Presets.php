@@ -28,9 +28,21 @@ final class Presets
 
         return [
             'cs2' => ['label' => 'theme.preset.cs2', 'note' => 'theme.preset.cs2.note', 'tokens' => self::SLATE + $accent('#f0953a', '#ffbd7a')],
-            'cs2blue' => ['label' => 'theme.preset.cs2blue', 'note' => 'theme.preset.cs2blue.note', 'tokens' => self::SLATE + $accent('#82d8ff', '#bde9ff')],
-            'locker' => ['label' => 'theme.preset.locker', 'note' => 'theme.preset.locker.note', 'tokens' => ['--sp-bg' => '#090b0f'] + self::INK + $accent('#ff8a1f', '#ffb066')],
-            'swiftly' => ['label' => 'theme.preset.swiftly', 'note' => 'theme.preset.swiftly.note', 'tokens' => self::INK + $accent('#00feed', '#8ffff6')],
+            'cs2blue' => [
+                'label' => 'theme.preset.cs2blue',
+                'note' => 'theme.preset.cs2blue.note',
+                'tokens' => self::SLATE + $accent('#82d8ff', '#bde9ff'),
+            ],
+            'locker' => [
+                'label' => 'theme.preset.locker',
+                'note' => 'theme.preset.locker.note',
+                'tokens' => ['--sp-bg' => '#090b0f'] + self::INK + $accent('#ff8a1f', '#ffb066'),
+            ],
+            'swiftly' => [
+                'label' => 'theme.preset.swiftly',
+                'note' => 'theme.preset.swiftly.note',
+                'tokens' => self::INK + $accent('#00feed', '#8ffff6'),
+            ],
             'pink' => ['label' => 'theme.preset.pink', 'note' => 'theme.preset.pink.note', 'tokens' => self::SLATE + $accent('#f8a8d8', '#ffc4e6')],
             'emerald' => ['label' => 'theme.preset.emerald', 'note' => '', 'tokens' => self::SLATE + $accent('#3fdc8a', '#8af0bd')],
             'crimson' => ['label' => 'theme.preset.crimson', 'note' => '', 'tokens' => self::SLATE + $accent('#ff4655', '#ff8a94')],

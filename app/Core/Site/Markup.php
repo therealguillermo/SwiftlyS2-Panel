@@ -39,7 +39,10 @@ final readonly class Markup
             $marked = preg_grep($mark, $lines) ?: [];
             $first = array_key_first($marked);
             if ($first !== null && count($marked) === count($lines) - $first) {
-                $items = array_map(fn (string $l): string => '<li>' . $this->line((string) preg_replace($mark, '', $l)) . '</li>', array_slice($lines, $first));
+                $items = array_map(
+                    fn (string $l): string => '<li>' . $this->line((string) preg_replace($mark, '', $l)) . '</li>',
+                    array_slice($lines, $first),
+                );
 
                 return ($first === 0 ? '' : $this->paragraph(array_slice($lines, 0, $first))) . "<$list>" . implode('', $items) . "</$list>";
             }

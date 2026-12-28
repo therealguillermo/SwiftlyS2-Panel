@@ -46,7 +46,10 @@ final readonly class Migrator
                 }
                 $migration($schema);
                 // Recorded after it succeeded, never before.
-                $this->db->insert($this->tables->name('migrations'), ['module' => $module, 'version' => (string) $version, 'applied_at' => Time::now()]);
+                $this->db->insert(
+                    $this->tables->name('migrations'),
+                    ['module' => $module, 'version' => (string) $version, 'applied_at' => Time::now()],
+                );
                 $ran[] = (string) $version;
             }
 

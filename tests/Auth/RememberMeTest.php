@@ -18,7 +18,13 @@ final class RememberMeTest extends DatabaseTestCase
 
     private function auth(Connection $db, MemorySession $session, MemoryRemember $remember): Authenticator
     {
-        return new Authenticator($session, $db, $this->tables(), new Roles($db, $this->tables(), new Hooks(static fn () => null), new Log(sys_get_temp_dir())), $remember);
+        return new Authenticator(
+            $session,
+            $db,
+            $this->tables(),
+            new Roles($db, $this->tables(), new Hooks(static fn () => null), new Log(sys_get_temp_dir())),
+            $remember,
+        );
     }
 
     #[DataProvider('databases')]

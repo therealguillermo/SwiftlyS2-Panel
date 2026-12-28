@@ -45,7 +45,11 @@ final class Punishments
         $only = $status === 'all' ? '' : " AND $state = '$status'";
 
         return [
-            'rows' => $this->read($list, "WHERE $where$only ORDER BY t.created_at DESC, t.id DESC LIMIT " . self::PER_PAGE . ' OFFSET ' . max(0, $page - 1) * self::PER_PAGE, $params + ($only === '' ? [] : ['now' => $now])),
+            'rows' => $this->read(
+                $list,
+                "WHERE $where$only ORDER BY t.created_at DESC, t.id DESC LIMIT " . self::PER_PAGE . ' OFFSET ' . max(0, $page - 1) * self::PER_PAGE,
+                $params + ($only === '' ? [] : ['now' => $now]),
+            ),
             'counts' => $counts,
             'total' => $counts[$status],
         ];
@@ -67,13 +71,22 @@ final class Punishments
 
     public function activeBans(): int
     {
-        return (int) $this->db()->value("SELECT COUNT(*) FROM ({$this->records('bans')}) t WHERE " . self::STATE . " = 'active'", ['now' => Time::nowMs()]);
+        return (int) $this->db()->value(
+            "SELECT COUNT(*) FROM ({$this->records('bans')}) t WHERE " . self::STATE . " = 'active'",
+            ['now' => Time::nowMs()],
+        );
     }
 
     /** Bans and comms given since then, in Unix milliseconds. */
     public function givenSince(int $time): int
     {
-        return array_sum(array_map(fn (string $list): int => (int) $this->db()->value("SELECT COUNT(*) FROM ({$this->records($list)}) t WHERE t.created_at > :since", ['since' => $time]), ['bans', 'comms']));
+        return array_sum(array_map(
+            fn (string $list): int => (int) $this->db()->value(
+                "SELECT COUNT(*) FROM ({$this->records($list)}) t WHERE t.created_at > :since",
+                ['since' => $time],
+            ),
+            ['bans', 'comms'],
+        ));
     }
 
     /** @return list<Punishment> */
@@ -120,7 +133,10 @@ final class Punishments
      */
     private function read(string $list, string $rest, array $params = [], ?string $steamId = null): array
     {
-        $rows = $this->db()->all("SELECT t.* FROM ({$this->records($list, $steamId !== null)}) t $rest", $params + ($steamId === null ? [] : ['steam_id' => (int) $steamId]));
+        $rows = $this->db()->all(
+            "SELECT t.* FROM ({$this->records($list, $steamId !== null)}) t $rest",
+            $params + ($steamId === null ? [] : ['steam_id' => (int) $steamId]),
+        );
 
         return array_map(static fn (array $row): Punishment => Punishment::fromRow($list, $row), $rows);
     }

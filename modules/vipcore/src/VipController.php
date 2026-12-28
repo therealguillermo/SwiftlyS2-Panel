@@ -64,9 +64,22 @@ final class VipController extends Controller
         } catch (InvalidArgumentException $e) {
             return $this->back($request, $steamId, Phrase::of($e), 'danger');
         }
-        $this->audit($request, 'vipcore.grant', 'player', $steamId, ['group' => $grant->group, 'server' => $grant->server, 'length' => $length, 'expires' => $grant->expires]);
+        $this->audit(
+            $request,
+            'vipcore.grant',
+            'player',
+            $steamId,
+            ['group' => $grant->group, 'server' => $grant->server, 'length' => $length, 'expires' => $grant->expires],
+        );
 
-        return $this->back($request, $steamId, new Phrase($grant->expires === 0 ? 'vipcore.given.forever' : 'vipcore.given', ['group' => $grant->group, 'span' => Duration::compact($grant->left())]));
+        return $this->back(
+            $request,
+            $steamId,
+            new Phrase(
+                $grant->expires === 0 ? 'vipcore.given.forever' : 'vipcore.given',
+                ['group' => $grant->group, 'span' => Duration::compact($grant->left())],
+            ),
+        );
     }
 
     public function remove(Request $request): Response
@@ -78,7 +91,17 @@ final class VipController extends Controller
         if ($had === []) {
             return $this->back($request, $steamId, 'vipcore.no.held', 'danger');
         }
-        $this->audit($request, 'vipcore.remove', 'player', $steamId, ['group' => $group, 'server' => $server, 'before' => array_map(static fn (Grant $g): array => ['expires' => $g->expires, 'granted' => $g->granted], $had)]);
+        $this->audit(
+            $request,
+            'vipcore.remove',
+            'player',
+            $steamId,
+            [
+                'group' => $group,
+                'server' => $server,
+                'before' => array_map(static fn (Grant $g): array => ['expires' => $g->expires, 'granted' => $g->granted], $had),
+            ],
+        );
 
         return $this->back($request, $steamId, new Phrase('vipcore.removed', ['group' => $group]));
     }

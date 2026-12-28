@@ -42,13 +42,29 @@ final class Module implements ModuleInterface
         $grants = static fn (): Grants => $c->get(Grants::class);
         $hasTiers = static fn (): bool => $c->get(Groups::class)->all() !== [];
 
-        $h->on('nav.public', static fn () => $hasTiers() ? new NavEntry('vipcore.index', 'vipcore.vip', $c->get(Router::class)->url('vipcore.index'), 'gem') : null, 60);
-        $h->on('landing.widgets', static fn () => $hasTiers() ? new Panel('vipcore.tiers', 'vipcore.tiers', static fn () => $views->partial('vipcore::tiers', ['tiers' => $c->get(Tiers::class)->all(), 'isShort' => true]), Panel::FULL) : null, 70);
+        $h->on(
+            'nav.public',
+            static fn () => $hasTiers() ? new NavEntry('vipcore.index', 'vipcore.vip', $c->get(Router::class)->url('vipcore.index'), 'gem') : null,
+            60,
+        );
+        $h->on(
+            'landing.widgets',
+            static fn () => $hasTiers() ? new Panel(
+                'vipcore.tiers',
+                'vipcore.tiers',
+                static fn () => $views->partial('vipcore::tiers', ['tiers' => $c->get(Tiers::class)->all(), 'isShort' => true]),
+                Panel::FULL,
+            ) : null,
+            70,
+        );
 
         $h->on('profile.header', static function (string $id) use ($c, $views, $grants) {
             $best = $grants()->counting($id)[0] ?? null;
 
-            return $best === null ? null : $views->partial('vipcore::badge', ['grant' => $best, 'tone' => $c->get(Groups::class)->tone($best->group)]);
+            return $best === null ? null : $views->partial(
+                'vipcore::badge',
+                ['grant' => $best, 'tone' => $c->get(Groups::class)->tone($best->group)],
+            );
         }, 20);
         $h->on('profile.tabs', static fn (string $id) => new Panel('vip', 'vipcore.vip', static fn () => $views->partial('vipcore::player', [
             'steamId' => $id,

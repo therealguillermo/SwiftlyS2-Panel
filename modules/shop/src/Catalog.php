@@ -31,8 +31,22 @@ final class Catalog
         'Shop_Healthshot' => ['Healings', ['item.instant.name' => 'Healthshot (Instant)', 'item.hourly.name' => 'Healthshot (1 Hour)']],
         'Shop_HitSounds' => ['Sounds/Hit Sounds', ['item.bell.name' => 'Bell Hit Sound ({d})', 'item.crate.name' => 'Crate Hit Sound ({d})']],
         'Shop_Killscreen' => ['Visuals/Kill Screens', ['item.permanent.name' => 'Killscreen (Perm)', 'item.temporary.name' => 'Killscreen ({d})']],
-        'Shop_Parachute' => ['Movement/Parachute', ['item.basic.name' => 'Basic Parachute ({d})', 'item.premium.name' => 'Premium Parachute ({d})', 'item.permanent.name' => 'Permanent Parachute']],
-        'Shop_PlayerColor' => ['Visuals/Player Colors', ['item.color.name' => '{c} Player Color ({d})', 'item.rainbow.name' => 'Rainbow Player Color ({d})', 'item.permanent.name' => '{c} Player Color (Perm)']],
+        'Shop_Parachute' => [
+            'Movement/Parachute',
+            [
+                'item.basic.name' => 'Basic Parachute ({d})',
+                'item.premium.name' => 'Premium Parachute ({d})',
+                'item.permanent.name' => 'Permanent Parachute',
+            ],
+        ],
+        'Shop_PlayerColor' => [
+            'Visuals/Player Colors',
+            [
+                'item.color.name' => '{c} Player Color ({d})',
+                'item.rainbow.name' => 'Rainbow Player Color ({d})',
+                'item.permanent.name' => '{c} Player Color (Perm)',
+            ],
+        ],
         'Shop_PlayerModels' => ['Visuals/Player Models', ['item.temporary.name' => '{c} ({d})', 'item.permanent.name' => '{c} (Perm)']],
         'Shop_Rewards' => [null, []],
         'Shop_SmokeColor' => ['Visuals/Smoke Colors', ['item.permanent.name' => '{c} Smoke (Perm)', 'item.temporary.name' => '{c} Smoke ({d})']],
@@ -59,13 +73,19 @@ final class Catalog
             foreach ($this->sources() as $module => $source) {
                 foreach ($this->read($module, $source) as $item) {
                     if (isset($this->items[$item->id])) {
-                        $this->problems[] = new Phrase('shop.import.taken', ['module' => $module, 'item' => $item->id, 'other' => $this->items[$item->id]->module]);
+                        $this->problems[] = new Phrase(
+                            'shop.import.taken',
+                            ['module' => $module, 'item' => $item->id, 'other' => $this->items[$item->id]->module],
+                        );
                         continue;
                     }
                     $this->items[$item->id] = $item;
                 }
             }
-            uasort($this->items, static fn (Item $a, Item $b): int => strcasecmp($a->category, $b->category) ?: strcasecmp($a->subcategory, $b->subcategory) ?: $a->price <=> $b->price ?: strcasecmp($a->name, $b->name));
+            uasort($this->items, static fn (Item $a, Item $b): int => strcasecmp($a->category, $b->category)
+                ?: strcasecmp($a->subcategory, $b->subcategory)
+                ?: $a->price <=> $b->price
+                ?: strcasecmp($a->name, $b->name));
         }
 
         return $this->items;

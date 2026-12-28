@@ -24,7 +24,12 @@ final readonly class Penalties
     /** SanctionKind; a silence is both. */
     private const array SANCTIONS = ['gag' => [1], 'mute' => [2], 'silence' => [1, 2]];
 
-    public function __construct(private ModuleSettings $settings, private AdminAccess $access, private Sessions $sessions, private Punishments $punishments)
+    public function __construct(
+        private ModuleSettings $settings,
+        private AdminAccess $access,
+        private Sessions $sessions,
+        private Punishments $punishments,
+    )
     {
     }
 

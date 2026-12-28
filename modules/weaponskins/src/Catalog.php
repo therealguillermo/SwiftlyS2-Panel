@@ -68,7 +68,10 @@ final class Catalog
      */
     public function items(string $type): array
     {
-        return array_filter($this->all('weapons'), fn (array $item): bool => self::type($item['id']) === $type && $this->finishes($item['id']) !== []);
+        return array_filter(
+            $this->all('weapons'),
+            fn (array $item): bool => self::type($item['id']) === $type && $this->finishes($item['id']) !== [],
+        );
     }
 
     /** @return Item|null */
@@ -161,7 +164,10 @@ final class Catalog
 
     public function count(string $kind): int
     {
-        return $kind === 'finishes' ? array_sum(array_map(static fn (mixed $f): int => count((array) $f), $this->load($kind))) : count($this->load($kind));
+        return $kind === 'finishes' ? array_sum(array_map(
+            static fn (mixed $f): int => count((array) $f),
+            $this->load($kind),
+        )) : count($this->load($kind));
     }
 
     /**
@@ -200,7 +206,10 @@ final class Catalog
         }
         if ($kind === 'finishes') {
             foreach ($out as &$finishes) {
-                uasort($finishes, static fn (array $a, array $b): int => [$b['rarity'], $a['name'], $a['paint']] <=> [$a['rarity'], $b['name'], $b['paint']]);
+                uasort(
+                    $finishes,
+                    static fn (array $a, array $b): int => [$b['rarity'], $a['name'], $a['paint']] <=> [$a['rarity'], $b['name'], $b['paint']],
+                );
             }
         } else {
             ksort($out);
@@ -272,7 +281,11 @@ final class Catalog
             $tintName = self::text($tint['name'] ?? null);
             $hex = self::text($tint['hex_color'] ?? null);
             $out[$item['id']] ??= ['name' => str_replace(" ($tintName)", '', $item['name']), 'tints' => []] + $item;
-            $out[$item['id']]['tints'][(int) $m[1]] = ['name' => $tintName, 'hex' => preg_match('/^#[0-9a-f]{6}$/Di', $hex) ? $hex : '#ffffff', 'image' => $item['image']];
+            $out[$item['id']]['tints'][(int) $m[1]] = [
+                'name' => $tintName,
+                'hex' => preg_match('/^#[0-9a-f]{6}$/Di', $hex) ? $hex : '#ffffff',
+                'image' => $item['image'],
+            ];
         }
     }
 

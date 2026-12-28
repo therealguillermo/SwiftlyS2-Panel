@@ -94,7 +94,10 @@ final readonly class SteamProfiles
             }
             foreach ($this->db->all("SELECT steam_id FROM {$this->t('users')} WHERE steam_id IN (" . implode(', ', $ids) . ')') as $row) {
                 if (isset($found[$id = (string) $row['steam_id']])) {
-                    $this->db->execute("UPDATE {$this->t('users')} SET persona_name = :name, avatar_hash = :avatar WHERE steam_id = :id", ['name' => $found[$id][0], 'avatar' => $found[$id][1], 'id' => (int) $id]);
+                    $this->db->execute(
+                        "UPDATE {$this->t('users')} SET persona_name = :name, avatar_hash = :avatar WHERE steam_id = :id",
+                        ['name' => $found[$id][0], 'avatar' => $found[$id][1], 'id' => (int) $id],
+                    );
                 }
             }
         }
@@ -118,7 +121,10 @@ final readonly class SteamProfiles
         if (!$this->hasKey() || !preg_match('/^[A-Za-z0-9_-]{2,32}$/D', $name)) {
             return null;
         }
-        $answer = json_decode($this->http->fetch(self::API . '/ResolveVanityURL/v1/?' . http_build_query(['key' => $this->key(), 'vanityurl' => $name]), timeout: 5), true);
+        $answer = json_decode(
+            $this->http->fetch(self::API . '/ResolveVanityURL/v1/?' . http_build_query(['key' => $this->key(), 'vanityurl' => $name]), timeout: 5),
+            true,
+        );
         $id = is_array($answer) ? ($answer['response']['steamid'] ?? null) : null;
 
         return is_string($id) && SteamId::isValid($id) ? $id : null;
@@ -130,7 +136,13 @@ final readonly class SteamProfiles
      */
     private function ask(string $key, array $ids, int $timeout): array
     {
-        $answer = json_decode($this->http->fetch(self::API . '/GetPlayerSummaries/v2/?' . http_build_query(['key' => $key, 'steamids' => implode(',', $ids)]), timeout: $timeout), true);
+        $answer = json_decode(
+            $this->http->fetch(
+                self::API . '/GetPlayerSummaries/v2/?' . http_build_query(['key' => $key, 'steamids' => implode(',', $ids)]),
+                timeout: $timeout,
+            ),
+            true,
+        );
         $players = is_array($answer) ? ($answer['response']['players'] ?? null) : null;
         if (!is_array($players)) {
             throw new RuntimeException('Steam sent something other than a list of players.');
@@ -158,7 +170,10 @@ final readonly class SteamProfiles
         $known = [];
         foreach (array_chunk(self::ids($steamIds), 500) as $ids) {
             foreach ($this->db->all("SELECT steam_id, persona_name, avatar_hash FROM {$this->t('steam_profiles')} WHERE steam_id IN (" . implode(', ', $ids) . ')') as $row) {
-                $known[(string) $row['steam_id']] = ['name' => (string) $row['persona_name'], 'avatar' => $row['avatar_hash'] === null ? null : (string) $row['avatar_hash']];
+                $known[(string) $row['steam_id']] = [
+                    'name' => (string) $row['persona_name'],
+                    'avatar' => $row['avatar_hash'] === null ? null : (string) $row['avatar_hash'],
+                ];
             }
         }
 
@@ -167,7 +182,11 @@ final readonly class SteamProfiles
 
     private function store(string $steamId, string $name, ?string $avatar, string $at): void
     {
-        $this->db->upsert($this->tables->name('steam_profiles'), ['steam_id' => (int) $steamId, 'persona_name' => $name, 'avatar_hash' => $avatar, 'fetched_at' => $at], ['steam_id']);
+        $this->db->upsert(
+            $this->tables->name('steam_profiles'),
+            ['steam_id' => (int) $steamId, 'persona_name' => $name, 'avatar_hash' => $avatar, 'fetched_at' => $at],
+            ['steam_id'],
+        );
     }
 
     /**
@@ -178,7 +197,10 @@ final readonly class SteamProfiles
      */
     private static function ids(array $steamIds): array
     {
-        return array_values(array_unique(array_filter(array_map(static fn (mixed $id): string => is_scalar($id) ? (string) $id : '', $steamIds), SteamId::isValid(...))));
+        return array_values(array_unique(array_filter(
+            array_map(static fn (mixed $id): string => is_scalar($id) ? (string) $id : '', $steamIds),
+            SteamId::isValid(...),
+        )));
     }
 
     private function key(): string

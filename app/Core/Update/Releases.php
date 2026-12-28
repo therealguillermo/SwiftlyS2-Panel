@@ -36,11 +36,12 @@ final readonly class Releases
         if (!is_array($found) || ($found['repository'] ?? null) !== $this->repository()) {
             return null;
         }
-        [$version, $zip, $checksum, $page] = [$found['version'] ?? null, $found['zip'] ?? null, $found['checksum'] ?? null, $found['page'] ?? null];
+        $text = static fn (string $key): string => is_string($found[$key] ?? null) ? $found[$key] : '';
+        if ($text('zip') === '' || $text('checksum') === '' || version_compare($text('version'), SP_VERSION, '<=')) {
+            return null;
+        }
 
-        return is_string($version) && is_string($zip) && $zip !== '' && is_string($checksum) && $checksum !== '' && is_string($page) && version_compare($version, SP_VERSION, '>')
-            ? new Release($version, $zip, $checksum, $page)
-            : null;
+        return new Release($text('version'), $text('zip'), $text('checksum'), $text('page'));
     }
 
     /** When it last asked, as a Unix time. */
@@ -94,6 +95,12 @@ final readonly class Releases
             }
         }
 
-        return ['repository' => $repository, 'version' => $m[1], 'zip' => $zip, 'checksum' => $checksum, 'page' => "https://github.com/$repository/releases/tag/$tag"];
+        return [
+            'repository' => $repository,
+            'version' => $m[1],
+            'zip' => $zip,
+            'checksum' => $checksum,
+            'page' => "https://github.com/$repository/releases/tag/$tag",
+        ];
     }
 }

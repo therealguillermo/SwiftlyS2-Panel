@@ -52,7 +52,11 @@ final class SkinsController extends Controller
     {
         $first = $this->teams($team)[0];
         $items = $this->catalog()->items($section);
-        $counts = $section === 'weapons' ? array_filter(array_replace(array_fill_keys(array_keys(Catalog::CATEGORIES), 0), array_count_values(array_column($items, 'category')))) : [];
+        $counts = [];
+        if ($section === 'weapons') {
+            $found = array_count_values(array_column($items, 'category'));
+            $counts = array_filter(array_replace(array_fill_keys(array_keys(Catalog::CATEGORIES), 0), $found));
+        }
         $category = isset($counts[$request->query('category')]) ? $request->query('category') : (string) array_key_first($counts);
         if ($counts !== []) {
             $items = array_filter($items, static fn (array $item): bool => ($item['category'] ?? '') === $category);
@@ -64,9 +68,15 @@ final class SkinsController extends Controller
         foreach ($items as $def => $item) {
             $finishes = $this->catalog()->finishes($def);
             $isWorn = $section === 'weapons' ? isset($skins[$def]) : $def === $worn;
-            // Most gloves have no picture of their own, so theirs is the rarest finish.
             $finish = $isWorn ? $finishes[($skins[$def] ?? null)->paint ?? 0] ?? null : null;
-            $tiles[$def] = ['item' => $item, 'image' => $finish['image'] ?? ($item['image'] !== '' ? $item['image'] : reset($finishes)['image'] ?? ''), 'finish' => $finish, 'isWorn' => $isWorn];
+            // Most gloves have no picture of their own, so theirs is the rarest finish.
+            $ownImage = $item['image'] !== '' ? $item['image'] : reset($finishes)['image'] ?? '';
+            $tiles[$def] = [
+                'item' => $item,
+                'image' => $finish['image'] ?? $ownImage,
+                'finish' => $finish,
+                'isWorn' => $isWorn,
+            ];
         }
 
         return $this->page('weaponskins::items', $section, $team, ['items' => $tiles, 'counts' => $counts, 'category' => $category]);
@@ -145,9 +155,18 @@ final class SkinsController extends Controller
     {
         [$item, $section] = $this->itemOr404($def);
         $this->demand(self::SECTIONS[$section][1]);
-        $teams = array_values(array_intersect([Loadout::T, Loadout::CT], array_map(intval(...), array_filter($request->postArray('teams'), is_string(...)))));
+        $teams = array_values(array_intersect(
+            [Loadout::T, Loadout::CT],
+            array_map(intval(...), array_filter($request->postArray('teams'), is_string(...))),
+        ));
         $team = count($teams) === 2 ? 'both' : (string) ($teams[0] ?? Loadout::T);
-        $back = fn (string $flash, string $tone): Response => $this->to('weaponskins.inspect', ['def' => (string) $def, 'paint' => (string) $paint], $flash, $tone, ['team' => $team]);
+        $back = fn (string $flash, string $tone): Response => $this->to(
+            'weaponskins.inspect',
+            ['def' => (string) $def, 'paint' => (string) $paint],
+            $flash,
+            $tone,
+            ['team' => $team],
+        );
         if ($teams === []) {
             return $back($this->text('weaponskins.error.team'), 'danger');
         }
@@ -219,7 +238,14 @@ final class SkinsController extends Controller
             'pins' => $loadout->setPin($steamId, $value),
             default => $loadout->setGraffiti($steamId, $value, $tint),
         };
-        $this->log($request, $section, ['before' => $before, 'after' => $section === 'graffiti' && $value !== null ? [$value, $tint] : $value] + ($team === 0 ? [] : ['team' => $team]));
+        $this->log(
+            $request,
+            $section,
+            [
+                'before' => $before,
+                'after' => $section === 'graffiti' && $value !== null ? [$value, $tint] : $value,
+            ] + ($team === 0 ? [] : ['team' => $team]),
+        );
 
         return $this->to('weaponskins.section', ['section' => $section], $this->saved(), query: $team === 0 ? [] : ['team' => $team]);
     }
@@ -250,7 +276,10 @@ final class SkinsController extends Controller
     {
         $found = $this->catalog()->search($kind, mb_substr($request->query('q'), 0, 64), self::FOUND);
 
-        return Response::json(array_map(static fn (array $x): array => ['id' => $x['id'], 'name' => $x['name'], 'image' => $x['image'], 'rarity' => $x['rarity']], $found));
+        return Response::json(array_map(
+            static fn (array $x): array => ['id' => $x['id'], 'name' => $x['name'], 'image' => $x['image'], 'rarity' => $x['rarity']],
+            $found,
+        ));
     }
 
     private function locked(string $section, string $team): Response
@@ -264,7 +293,11 @@ final class SkinsController extends Controller
         $sections = [];
         foreach (self::SECTIONS as $id => [$icon, $key]) {
             $isItems = in_array($id, ['weapons', 'knives', 'gloves'], true);
-            $sections[$id] = ['icon' => $icon, 'need' => $this->may($key) ? null : $this->permissions()->needs[$key] ?? '', 'count' => count($isItems ? $this->catalog()->items($id) : $this->catalog()->all($id))];
+            $sections[$id] = [
+                'icon' => $icon,
+                'need' => $this->may($key) ? null : $this->permissions()->needs[$key] ?? '',
+                'count' => count($isItems ? $this->catalog()->items($id) : $this->catalog()->all($id)),
+            ];
         }
 
         return $this->view($template, $data + ['team' => $team, 'section' => $section, 'locker' => [

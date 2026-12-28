@@ -59,7 +59,10 @@ final readonly class Users
     /** @param ?string $locale null follows the site */
     public function prefer(int $id, ?string $locale, bool $isPrivate): void
     {
-        $this->db->execute("UPDATE {$this->t('users')} SET locale = :locale, profile_private = :private WHERE id = :id", ['locale' => $locale, 'private' => (int) $isPrivate, 'id' => $id]);
+        $this->db->execute(
+            "UPDATE {$this->t('users')} SET locale = :locale, profile_private = :private WHERE id = :id",
+            ['locale' => $locale, 'private' => (int) $isPrivate, 'id' => $id],
+        );
     }
 
     /**
@@ -82,7 +85,11 @@ final readonly class Users
     /** Giving one again sets its end anew. */
     public function grant(int $id, int $role, ?int $by, ?string $until): void
     {
-        $this->db->upsert($this->tables->name('user_roles'), ['user_id' => $id, 'role_id' => $role, 'granted_by' => $by, 'expires_at' => $until, 'created_at' => Time::now()], ['user_id', 'role_id']);
+        $this->db->upsert(
+            $this->tables->name('user_roles'),
+            ['user_id' => $id, 'role_id' => $role, 'granted_by' => $by, 'expires_at' => $until, 'created_at' => Time::now()],
+            ['user_id', 'role_id'],
+        );
     }
 
     public function revoke(int $id, int $role): void
@@ -98,7 +105,10 @@ final readonly class Users
         return match (true) {
             $search === '' => ['1 = 1', []],
             $steamId !== null => ['steam_id = :id', ['id' => (int) $steamId]],
-            default => ["LOWER(persona_name) LIKE :name ESCAPE '!'", ['name' => '%' . strtr(mb_strtolower($search), ['!' => '!!', '%' => '!%', '_' => '!_']) . '%']],
+            default => [
+                "LOWER(persona_name) LIKE :name ESCAPE '!'",
+                ['name' => '%' . strtr(mb_strtolower($search), ['!' => '!!', '%' => '!%', '_' => '!_']) . '%'],
+            ],
         };
     }
 

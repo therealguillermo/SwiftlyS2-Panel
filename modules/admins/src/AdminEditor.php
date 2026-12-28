@@ -25,7 +25,12 @@ final readonly class AdminEditor
     /** The width of the plugin's list columns. */
     private const int LIST_BYTES = 16384;
 
-    public function __construct(private ModuleSettings $settings, private AdminAccess $access, private Punishments $punishments, private AccessPolicy $policy)
+    public function __construct(
+        private ModuleSettings $settings,
+        private AdminAccess $access,
+        private Punishments $punishments,
+        private AccessPolicy $policy,
+    )
     {
     }
 
@@ -50,7 +55,13 @@ final readonly class AdminEditor
         }
         $this->mayEdit($user, $id, 0);
         $this->mustPass($user, $before, $entry);
-        $row = ['Username' => $entry['name'], 'Permissions' => self::json($entry['permissions']), 'Groups' => self::json($entry['groups']), 'Immunity' => $entry['immunity'], 'Servers' => self::json($entry['servers'])];
+        $row = [
+            'Username' => $entry['name'],
+            'Permissions' => self::json($entry['permissions']),
+            'Groups' => self::json($entry['groups']),
+            'Immunity' => $entry['immunity'],
+            'Servers' => self::json($entry['servers']),
+        ];
         $before === null ? $this->db()->insert('admins', ['SteamId64' => (int) $id] + $row) : $this->update('admins', $row, 'SteamId64', (int) $id);
 
         return $id;

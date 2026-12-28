@@ -27,7 +27,10 @@ final class StaffController extends Controller
             'meta' => $this->meta(),
             'modes' => array_values(array_unique(array_filter(array_column($servers, 'mode')))),
             'pictures' => $pictures,
-            'maps' => array_values(array_diff(array_unique(array_filter(array_map(static fn (Server $s): string => $s->map(), $servers))), array_keys($pictures))),
+            'maps' => array_values(array_diff(
+                array_unique(array_filter(array_map(static fn (Server $s): string => $s->map(), $servers))),
+                array_keys($pictures),
+            )),
         ]);
     }
 
@@ -40,7 +43,13 @@ final class StaffController extends Controller
                 continue;
             }
             $text = static fn (string $key): string => is_string($sent[$key] ?? null) ? trim($sent[$key]) : '';
-            $after = ['name' => mb_substr($text('name'), 0, 96), 'mode' => mb_substr($text('mode'), 0, 32), 'order' => max(0, min(999, (int) $text('order'))), 'hidden' => $text('hidden') === '1', 'query' => $text('query')];
+            $after = [
+                'name' => mb_substr($text('name'), 0, 96),
+                'mode' => mb_substr($text('mode'), 0, 32),
+                'order' => max(0, min(999, (int) $text('order'))),
+                'hidden' => $text('hidden') === '1',
+                'query' => $text('query'),
+            ];
             if (!preg_match(self::QUERY, $after['query'])) {
                 return $this->to('servers.manage', flash: new Phrase('servers.no.address', ['address' => $after['query']]), tone: 'danger');
             }

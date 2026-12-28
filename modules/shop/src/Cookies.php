@@ -47,7 +47,10 @@ final readonly class Cookies
             if ($row === null) {
                 return false;
             }
-            $db->execute("UPDATE {$db->quote('PlayerCookies')} SET {$db->quote('Data')} = :data WHERE {$db->quote('Id')} = :id", ['data' => $this->encode($change(self::decode((string) $row['Data']))), 'id' => (int) $row['Id']]);
+            $db->execute(
+                "UPDATE {$db->quote('PlayerCookies')} SET {$db->quote('Data')} = :data WHERE {$db->quote('Id')} = :id",
+                ['data' => $this->encode($change(self::decode((string) $row['Data']))), 'id' => (int) $row['Id']],
+            );
 
             return true;
         });

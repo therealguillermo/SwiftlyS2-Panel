@@ -33,7 +33,11 @@ final class LeaderboardController extends Controller
         $cache = $this->c->get(Cache::class);
         $total = $cache->remember("$key.total", self::CACHE_SECONDS, static fn (): int => $board->total($period));
         $page = max(1, min((int) $request->query('page'), (int) ceil($total / Leaderboard::PER_PAGE)));
-        $rows = $by === 'ranks' ? [] : $cache->remember("$key.$by.$page", self::CACHE_SECONDS, static fn (): array => $board->page($period, $by, $page));
+        $rows = $by === 'ranks' ? [] : $cache->remember(
+            "$key.$by.$page",
+            self::CACHE_SECONDS,
+            static fn (): array => $board->page($period, $by, $page),
+        );
         $steamId = $this->user()->steamId;
         $own = $steamId === null ? null : $board->player($steamId, $period);
         $sort = $by === 'ranks' ? 'points' : $by;
@@ -47,7 +51,11 @@ final class LeaderboardController extends Controller
             'total' => $total,
             'rows' => $rows,
             'ratings' => $board->ladder->isElo && $period === $current ? $board->ratings(array_map(strval(...), array_column($rows, 'steam_id'))) : [],
-            'counts' => $by === 'ranks' ? $cache->remember("$key.tiers", self::CACHE_SECONDS, static fn (): array => $board->distribution($period)) : [],
+            'counts' => $by === 'ranks' ? $cache->remember(
+                "$key.tiers",
+                self::CACHE_SECONDS,
+                static fn (): array => $board->distribution($period),
+            ) : [],
             'own' => $own,
             'position' => $own === null ? 0 : $board->position((int) $own[$sort], $period, $sort),
         ]);

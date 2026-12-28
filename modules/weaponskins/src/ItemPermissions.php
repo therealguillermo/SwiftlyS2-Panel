@@ -18,7 +18,22 @@ defined('SP_ROOT') || exit;
 final readonly class ItemPermissions
 {
     /** Souvenir is left out: the plugin has no column for it, so it is forgotten on the next reload. */
-    public const array KEYS = ['WeaponSkins', 'KnifeSkins', 'GloveSkins', 'Stickers', 'Keychains', 'Agents', 'MusicKits', 'Graffiti', 'Patches', 'Pins', 'Nametag', 'Wear', 'Seed', 'StatTrak'];
+    public const array KEYS = [
+        'WeaponSkins',
+        'KnifeSkins',
+        'GloveSkins',
+        'Stickers',
+        'Keychains',
+        'Agents',
+        'MusicKits',
+        'Graffiti',
+        'Patches',
+        'Pins',
+        'Nametag',
+        'Wear',
+        'Seed',
+        'StatTrak',
+    ];
 
     /**
      * @param array<string, ?string> $needs key => permission, '' for everyone, null for nobody

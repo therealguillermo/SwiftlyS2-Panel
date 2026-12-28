@@ -18,7 +18,12 @@ class RememberMe
     private const string COOKIE = 'sp_remember';
     private const int KEEP_SECONDS = 86_400 * 30;
 
-    public function __construct(private readonly Connection $db, private readonly PanelTables $tables, private readonly string $path, private readonly bool $secure)
+    public function __construct(
+        private readonly Connection $db,
+        private readonly PanelTables $tables,
+        private readonly string $path,
+        private readonly bool $secure,
+    )
     {
     }
 
@@ -60,7 +65,10 @@ class RememberMe
         if ($steamId === null) {
             return null;
         }
-        $this->db->execute("UPDATE {$this->t('sessions')} SET last_seen_at = :now, expires_at = :until WHERE id = :id", ['now' => Time::now(), 'until' => Time::now(self::KEEP_SECONDS), 'id' => $id]);
+        $this->db->execute(
+            "UPDATE {$this->t('sessions')} SET last_seen_at = :now, expires_at = :until WHERE id = :id",
+            ['now' => Time::now(), 'until' => Time::now(self::KEEP_SECONDS), 'id' => $id],
+        );
         $this->send($token, time() + self::KEEP_SECONDS);
 
         return ['id' => $id, 'steamId' => (string) $steamId];
@@ -92,7 +100,10 @@ class RememberMe
     /** @return list<array<string, mixed>> the last used first */
     public function devices(int $userId): array
     {
-        return $this->db->all("SELECT id, ip, user_agent, created_at, last_seen_at FROM {$this->t('sessions')} WHERE user_id = :user AND expires_at > :now ORDER BY last_seen_at DESC", ['user' => $userId, 'now' => Time::now()]);
+        return $this->db->all(
+            "SELECT id, ip, user_agent, created_at, last_seen_at FROM {$this->t('sessions')} WHERE user_id = :user AND expires_at > :now ORDER BY last_seen_at DESC",
+            ['user' => $userId, 'now' => Time::now()],
+        );
     }
 
     /** @return int how many */
@@ -117,7 +128,11 @@ class RememberMe
 
     protected function send(string $token, int $expires): void
     {
-        setcookie(self::COOKIE, $token, ['expires' => $expires, 'path' => $this->path, 'secure' => $this->secure, 'httponly' => true, 'samesite' => 'Lax']);
+        setcookie(
+            self::COOKIE,
+            $token,
+            ['expires' => $expires, 'path' => $this->path, 'secure' => $this->secure, 'httponly' => true, 'samesite' => 'Lax'],
+        );
     }
 
     private function t(string $table): string

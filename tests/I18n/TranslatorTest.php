@@ -25,7 +25,11 @@ final class TranslatorTest extends TestCase
         self::assertCount(1, glob("$folder/logs/*") ?: []);
         self::assertSame('Plain words of a module, 100% {n}.', $translator->get('Plain words of a module, 100% {n}.'));
         self::assertSame('Two', $translator->get(new Phrase('b')), 'English where the language has nothing');
-        self::assertSame('Ein Ein 7, b', $translator->get('a', ['n' => [new Phrase('a', ['n' => 7]), 'b']]), 'A phrase inside is translated, a player\'s text is not');
+        self::assertSame(
+            'Ein Ein 7, b',
+            $translator->get('a', ['n' => [new Phrase('a', ['n' => 7]), 'b']]),
+            'A phrase inside is translated, a player\'s text is not',
+        );
         self::assertCount(1, glob("$folder/logs/*") ?: []);
         self::assertStringNotContainsString('Plain words', (string) file_get_contents((glob("$folder/logs/*") ?: [''])[0]));
         $translator->setLocale('zz');

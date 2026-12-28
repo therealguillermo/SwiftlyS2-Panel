@@ -59,15 +59,44 @@ final class Module implements ModuleInterface
         $c = $this->c;
         $views = $c->get(Engine::class);
 
-        $h->on('nav.public', fn () => $this->mayRead() ? new NavEntry('admins.bans', 'admins.punishments', $c->get(Router::class)->url('admins.bans'), 'hammer') : null, 30);
+        $h->on(
+            'nav.public',
+            fn () => $this->mayRead() ? new NavEntry(
+                'admins.bans',
+                'admins.punishments',
+                $c->get(Router::class)->url('admins.bans'),
+                'hammer',
+            ) : null,
+            30,
+        );
         $h->on('landing.widgets', fn () => $this->mayRead() ? new Panel('admins.recent', 'admins.recent', static fn () => $views->partial('admins::landing', [
             'rows' => $c->get(Punishments::class)->recent(7),
         ]), Panel::NARROW) : null, 30);
 
         foreach (['landing.figures' => 40, 'admin.figures' => 20] as $figures => $weight) {
-            $h->on($figures, fn () => $this->mayRead() ? new Figure('admins.bans', 'admins.figure.bans', static fn (): int => $c->get(Punishments::class)->activeBans(), 'hammer', 'danger') : null, $weight);
+            $h->on(
+                $figures,
+                fn () => $this->mayRead() ? new Figure(
+                    'admins.bans',
+                    'admins.figure.bans',
+                    static fn (): int => $c->get(Punishments::class)->activeBans(),
+                    'hammer',
+                    'danger',
+                ) : null,
+                $weight,
+            );
         }
-        $h->on('admin.figures', fn () => $this->mayRead() ? new Figure('admins.day', 'admins.figure.day', static fn (): int => $c->get(Punishments::class)->givenSince(Time::nowMs() - 86_400_000), 'lightning-charge-fill', 'caution') : null, 30);
+        $h->on(
+            'admin.figures',
+            fn () => $this->mayRead() ? new Figure(
+                'admins.day',
+                'admins.figure.day',
+                static fn (): int => $c->get(Punishments::class)->givenSince(Time::nowMs() - 86_400_000),
+                'lightning-charge-fill',
+                'caution',
+            ) : null,
+            30,
+        );
 
         $h->on('profile.header', fn (string $id) => $this->badges($id));
         $h->on('profile.tabs', fn (string $id) => $this->mayRead() ? new Panel('punishments', 'admins.punishments', static fn () => $views->partial('admins::player', [
@@ -86,8 +115,19 @@ final class Module implements ModuleInterface
 
         $access = static fn (): AdminAccess => $c->get(AdminAccess::class);
         $h->on('game.permissions', static fn (string $id) => $access()->permissions($id));
-        $h->on('role.sources', static fn () => new RoleSource('admins.group', 'admins.source.group', static fn (string $id) => $access()->groupNames($id), static fn () => array_column($access()->groups(), 'name')));
-        $h->on('role.sources', static fn () => new RoleSource('admins.permission', 'admins.source.permission', static fn (string $id) => $access()->permissions($id)));
+        $h->on(
+            'role.sources',
+            static fn () => new RoleSource(
+                'admins.group',
+                'admins.source.group',
+                static fn (string $id) => $access()->groupNames($id),
+                static fn () => array_column($access()->groups(), 'name'),
+            ),
+        );
+        $h->on(
+            'role.sources',
+            static fn () => new RoleSource('admins.permission', 'admins.source.permission', static fn (string $id) => $access()->permissions($id)),
+        );
     }
 
     public function health(Health $h): void

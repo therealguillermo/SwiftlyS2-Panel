@@ -66,7 +66,15 @@ final readonly class Server
 
     public function forOthers(): GameServer
     {
-        return new GameServer($this->guid, $this->hostname, $this->address(), $this->online, $this->map() ?: null, $this->online ? $this->count() : 0, $this->live['max'] ?? null);
+        return new GameServer(
+            $this->guid,
+            $this->hostname,
+            $this->address(),
+            $this->online,
+            $this->map() ?: null,
+            $this->online ? $this->count() : 0,
+            $this->live['max'] ?? null,
+        );
     }
 
     /** Workshop maps report 'workshop/123/awp_lego_2'. */

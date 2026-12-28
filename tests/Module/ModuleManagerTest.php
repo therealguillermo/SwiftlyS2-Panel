@@ -82,7 +82,10 @@ final class ModuleManagerTest extends DatabaseTestCase
     {
         $db = $this->migrated($uri);
         foreach (['broken', 'demo', 'gone'] as $id) {
-            $db->insert('sptest_modules', ['id' => $id, 'enabled' => 1, 'version' => '1', 'installed_at' => Time::now(), 'updated_at' => Time::now()]);
+            $db->insert(
+                'sptest_modules',
+                ['id' => $id, 'enabled' => 1, 'version' => '1', 'installed_at' => Time::now(), 'updated_at' => Time::now()],
+            );
         }
         $manager = $this->manager($db, $uri);
         $manager->boot(new Container(), new Router());

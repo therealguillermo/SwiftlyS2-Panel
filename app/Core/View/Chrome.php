@@ -46,7 +46,14 @@ final readonly class Chrome
         foreach ($this->modules->runningManifests() as $id => $manifest) {
             foreach ($manifest->nav as $nav) {
                 if ($nav['area'] === $area && $this->router->has($nav['route'])) {
-                    $entries[] = new NavEntry($nav['route'], $nav['label'], $this->router->url($nav['route']), $nav['icon'], $nav['weight'], $nav['permission']);
+                    $entries[] = new NavEntry(
+                        $nav['route'],
+                        $nav['label'],
+                        $this->router->url($nav['route']),
+                        $nav['icon'],
+                        $nav['weight'],
+                        $nav['permission'],
+                    );
                 }
             }
         }
@@ -150,7 +157,11 @@ final readonly class Chrome
     {
         $panels = $this->panels('profile.overview', $steamId);
 
-        return $panels === [] ? null : new Panel('overview', 'player.overview', fn (): Raw => $this->views->partial('partials/panels', ['panels' => $panels]));
+        return $panels === [] ? null : new Panel(
+            'overview',
+            'player.overview',
+            fn (): Raw => $this->views->partial('partials/panels', ['panels' => $panels]),
+        );
     }
 
     /** @return list<string> modules/<id>/public/<id>.css of each running module: its panels show on pages that are not its own */

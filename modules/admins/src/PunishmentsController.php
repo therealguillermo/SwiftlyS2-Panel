@@ -27,7 +27,12 @@ final class PunishmentsController extends Controller
     public function index(Request $request, string $list): Response
     {
         $punishments = $this->punishments();
-        $filter = ['status' => $request->query('status'), 'kind' => $request->query('kind'), 'scope' => $request->query('scope'), 'q' => mb_substr($request->query('q'), 0, 64)];
+        $filter = [
+            'status' => $request->query('status'),
+            'kind' => $request->query('kind'),
+            'scope' => $request->query('scope'),
+            'q' => mb_substr($request->query('q'), 0, 64),
+        ];
         $page = max(1, min(100_000, (int) $request->query('page')));
 
         return $this->view('admins::index', $punishments->page($list, $filter, $page) + [
@@ -56,7 +61,13 @@ final class PunishmentsController extends Controller
 
         return $this->view('admins::give', [
             'list' => $list,
-            'entered' => $entered + ['target' => $request->query('player'), 'kind' => $list === 'bans' ? 'ban' : 'gag', 'length' => '', 'reason' => '', 'server' => ''],
+            'entered' => $entered + [
+                'target' => $request->query('player'),
+                'kind' => $list === 'bans' ? 'ban' : 'gag',
+                'length' => '',
+                'reason' => '',
+                'server' => '',
+            ],
             'refused' => $refused,
             'reasons' => array_values(array_filter((array) $this->settings()->get($list === 'bans' ? 'banReasons' : 'commsReasons'), is_string(...))),
             'servers' => $punishments->servers(),
@@ -67,7 +78,13 @@ final class PunishmentsController extends Controller
     public function give(Request $request, string $list): Response
     {
         $user = $this->mayAct($list, 'create');
-        $entered = ['target' => $request->post('target'), 'kind' => $list === 'bans' ? 'ban' : $request->post('kind'), 'length' => $request->post('length'), 'reason' => $request->post('reason'), 'server' => $request->post('server')];
+        $entered = [
+            'target' => $request->post('target'),
+            'kind' => $list === 'bans' ? 'ban' : $request->post('kind'),
+            'length' => $request->post('length'),
+            'reason' => $request->post('reason'),
+            'server' => $request->post('server'),
+        ];
         $isGlobal = $entered['server'] === self::GLOBAL;
         if ($isGlobal) {
             $this->mayAct($list, 'create.global');
@@ -77,11 +94,31 @@ final class PunishmentsController extends Controller
         }
         try {
             $length = Duration::parse($entered['length']) ?? throw new Refusal('admins.no.length');
-            $p = $this->c->get(Penalties::class)->give($entered['kind'], $entered['target'], $length, $entered['reason'], $isGlobal ? null : $entered['server'], ['id' => (string) $user->steamId, 'name' => $user->name], $user->can('*'));
+            $p = $this->c->get(Penalties::class)->give(
+                $entered['kind'],
+                $entered['target'],
+                $length,
+                $entered['reason'],
+                $isGlobal ? null : $entered['server'],
+                ['id' => (string) $user->steamId, 'name' => $user->name],
+                $user->can('*'),
+            );
         } catch (InvalidArgumentException $e) {
             return $this->form($request, $list, $entered, Phrase::of($e));
         }
-        $this->audit($request, "admins.$list.create", 'player', $p->hasPlayer() ? $p->steamId : $p->ip, ['punishment' => $p->number(), 'kind' => $p->kind, 'length' => $p->length, 'reason' => $p->reason, 'server' => $isGlobal ? '*' : $p->server]);
+        $this->audit(
+            $request,
+            "admins.$list.create",
+            'player',
+            $p->hasPlayer() ? $p->steamId : $p->ip,
+            [
+                'punishment' => $p->number(),
+                'kind' => $p->kind,
+                'length' => $p->length,
+                'reason' => $p->reason,
+                'server' => $isGlobal ? '*' : $p->server,
+            ],
+        );
 
         return $this->to($p->route(), ['id' => (string) $p->ids[0]], 'admins.give.saved');
     }
@@ -90,7 +127,13 @@ final class PunishmentsController extends Controller
     {
         $p = $this->mayChange($list, $id, 'lift');
 
-        return $this->done($request, $p, "admins.$list.lift", $this->c->get(Penalties::class)->lift($p), $p->kind === 'ban' ? 'admins.lifted.ban' : 'admins.lifted');
+        return $this->done(
+            $request,
+            $p,
+            "admins.$list.lift",
+            $this->c->get(Penalties::class)->lift($p),
+            $p->kind === 'ban' ? 'admins.lifted.ban' : 'admins.lifted',
+        );
     }
 
     public function length(Request $request, string $list, int $id): Response
@@ -101,14 +144,27 @@ final class PunishmentsController extends Controller
             return $this->to($p->route(), ['id' => (string) $id], 'admins.no.length', 'danger');
         }
 
-        return $this->done($request, $p, "admins.$list.length", $this->c->get(Penalties::class)->changeLength($p, $length), 'admins.change.saved', ['length' => ['before' => $p->length, 'after' => $length]]);
+        return $this->done(
+            $request,
+            $p,
+            "admins.$list.length",
+            $this->c->get(Penalties::class)->changeLength($p, $length),
+            'admins.change.saved',
+            ['length' => ['before' => $p->length, 'after' => $length]],
+        );
     }
 
     /** @param array<string, mixed> $details */
     private function done(Request $request, Punishment $p, string $action, bool $isChanged, string $flash, array $details = []): Response
     {
         if ($isChanged) {
-            $this->audit($request, $action, 'player', $p->hasPlayer() ? $p->steamId : $p->ip, ['punishment' => $p->number(), 'kind' => $p->kind] + $details);
+            $this->audit(
+                $request,
+                $action,
+                'player',
+                $p->hasPlayer() ? $p->steamId : $p->ip,
+                ['punishment' => $p->number(), 'kind' => $p->kind] + $details,
+            );
         }
 
         return $this->to($p->route(), ['id' => (string) $p->ids[0]], $isChanged ? $flash : 'admins.no.ended', $isChanged ? 'success' : 'danger');

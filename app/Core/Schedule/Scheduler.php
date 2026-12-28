@@ -135,6 +135,10 @@ final readonly class Scheduler
 
     private function note(string $task, string $status, ?string $error): void
     {
-        $this->db->upsert($this->tables->name('cron_runs'), ['task' => $task, 'last_run_at' => Time::now(), 'last_status' => $status, 'last_error' => $error], ['task']);
+        $this->db->upsert(
+            $this->tables->name('cron_runs'),
+            ['task' => $task, 'last_run_at' => Time::now(), 'last_status' => $status, 'last_error' => $error],
+            ['task'],
+        );
     }
 }

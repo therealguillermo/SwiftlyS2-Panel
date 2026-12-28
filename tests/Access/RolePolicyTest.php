@@ -44,15 +44,37 @@ final class RolePolicyTest extends TestCase
     public function testNobodyPutsThemselvesInARoleThatHoldsMore(): void
     {
         $lower = self::role(60, ['admins.bans.*'], ['admin.ban']);
-        $refusal = static fn (array $links): ?Phrase => RolePolicy::refusal(self::webAdmin(), $lower, 60, ['admins.bans.*', 'panel.audit'], ['admin.ban'], $links);
+        $refusal = static fn (array $links): ?Phrase => RolePolicy::refusal(
+            self::webAdmin(),
+            $lower,
+            60,
+            ['admins.bans.*', 'panel.audit'],
+            ['admin.ban'],
+            $links,
+        );
         self::assertNull($refusal([]), 'The rest of the role can still be edited');
         self::assertNotNull($refusal([['source' => 'steamid', 'value' => '76561198000000001']]));
     }
 
     public function testAPluginsGroupDoesNotGiveARoleThatIsNotBelow(): void
     {
-        $rule = static fn (int $weight): Role => new Role($weight + 1000, 'x', 'Followed', '#ffffff', $weight, false, '', [], [], [['source' => 'vipcore.group', 'value' => 'Gold']]);
-        $refusal = static fn (int $weight, string $group): ?Phrase => RolePolicy::rulesRefusal(self::webAdmin(), [$rule($weight)], ['vipcore.group' => [$group]]);
+        $rule = static fn (int $weight): Role => new Role(
+            $weight + 1000,
+            'x',
+            'Followed',
+            '#ffffff',
+            $weight,
+            false,
+            '',
+            [],
+            [],
+            [['source' => 'vipcore.group', 'value' => 'Gold']],
+        );
+        $refusal = static fn (int $weight, string $group): ?Phrase => RolePolicy::rulesRefusal(
+            self::webAdmin(),
+            [$rule($weight)],
+            ['vipcore.group' => [$group]],
+        );
         self::assertNotNull($refusal(80, 'GOLD'));
         self::assertNull($refusal(79, 'GOLD'));
         self::assertNull($refusal(80, 'SILVER'));

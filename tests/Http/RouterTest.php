@@ -42,13 +42,22 @@ final class RouterTest extends TestCase
     public function testLinksWorkInASubfolderWithAndWithoutRewriting(): void
     {
         self::assertSame('/panel/player/7?tab=weapons', $this->router('/panel')->url('player', ['steamid' => 7], ['tab' => 'weapons']));
-        self::assertSame('/panel/index.php?r=%2Fplayer%2F7&tab=weapons', $this->router('/panel', false)->url('player', ['steamid' => 7], ['tab' => 'weapons']));
+        self::assertSame(
+            '/panel/index.php?r=%2Fplayer%2F7&tab=weapons',
+            $this->router('/panel', false)->url('player', ['steamid' => 7], ['tab' => 'weapons']),
+        );
     }
 
     public function testAGetFormKeepsItsRouteWithoutRewriting(): void
     {
-        self::assertSame('<form method="get" action="/panel/player/7" class="x">', (string) $this->router('/panel')->getForm('player', ['steamid' => 7], 'x'));
-        self::assertSame('<form method="get" action="/index.php" class=""><input type="hidden" name="r" value="/player/7">', (string) $this->router('', false)->getForm('player', ['steamid' => 7]));
+        self::assertSame(
+            '<form method="get" action="/panel/player/7" class="x">',
+            (string) $this->router('/panel')->getForm('player', ['steamid' => 7], 'x'),
+        );
+        self::assertSame(
+            '<form method="get" action="/index.php" class=""><input type="hidden" name="r" value="/player/7">',
+            (string) $this->router('', false)->getForm('player', ['steamid' => 7]),
+        );
     }
 
     public function testRequestFindsItsPathEitherWay(): void
