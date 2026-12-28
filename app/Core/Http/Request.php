@@ -118,12 +118,6 @@ final readonly class Request
         return is_string($value) ? $value : '';
     }
 
-    /** htmx swaps fragments, so it gets the page without its layout. */
-    public function wantsFragment(): bool
-    {
-        return $this->header('HX-Request') === 'true' && $this->header('HX-History-Restore-Request') !== 'true';
-    }
-
     /** The peer's address. Proxy headers are not trusted: any client can send them. */
     public function ip(): string
     {

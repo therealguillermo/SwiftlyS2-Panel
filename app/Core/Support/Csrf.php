@@ -9,7 +9,7 @@ use App\Core\Http\{HttpException, Request};
 
 defined('SP_ROOT') || exit;
 
-/** One token per session, in a form field or, from htmx, a header. */
+/** One token per session, in a form field or, from a script, a header. */
 final readonly class Csrf
 {
     public const string FIELD = '_token';
