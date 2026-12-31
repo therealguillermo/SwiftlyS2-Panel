@@ -48,6 +48,7 @@
   "error.expired": "This page was open for too long. Go back, reload it and try again.",
   "error.notsteam": "That is not a SteamID.",
   "error.json": "This is not valid JSON: {why}.",
+  "form.again": "That form was sent already. It was carried out once.",
   "action.cancel": "Cancel",
   "page.newer": "Newer",
   "page.older": "Older",

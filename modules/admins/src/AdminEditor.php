@@ -6,10 +6,11 @@ namespace Modules\Admins;
 
 use App\Core\Access\Permissions;
 use App\Core\Auth\User;
-use App\Core\Db\Connection;
+use App\Core\Db\{Connection, DbException};
 use App\Core\I18n\Refusal;
 use App\Core\Module\ModuleSettings;
-use App\Core\Support\{SteamId, Time};
+use App\Core\Support\{Lock, SteamId, Time};
+use Closure;
 use InvalidArgumentException;
 
 defined('SP_ROOT') || exit;
@@ -30,6 +31,7 @@ final readonly class AdminEditor
         private AdminAccess $access,
         private Punishments $punishments,
         private AccessPolicy $policy,
+        private Lock $lock,
     )
     {
     }
@@ -41,6 +43,12 @@ final readonly class AdminEditor
      * @throws InvalidArgumentException with the reason it is refused
      */
     public function saveAdmin(User $user, ?string $steamId, string $newId, array $entry): string
+    {
+        return $this->alone(fn (): string => $this->storeAdmin($user, $steamId, $newId, $entry));
+    }
+
+    /** @param Entry $entry */
+    private function storeAdmin(User $user, ?string $steamId, string $newId, array $entry): string
     {
         $before = $steamId === null ? null : ($this->access->admins()[$steamId] ?? throw new Refusal('admins.no.admin'));
         $id = $steamId ?? SteamId::parse($newId) ?? throw new Refusal('error.notsteam');
@@ -62,7 +70,7 @@ final readonly class AdminEditor
             'Immunity' => $entry['immunity'],
             'Servers' => self::json($entry['servers']),
         ];
-        $before === null ? $this->db()->insert('admins', ['SteamId64' => (int) $id] + $row) : $this->update('admins', $row, 'SteamId64', (int) $id);
+        $before === null ? $this->insert('admins', ['SteamId64' => (int) $id] + $row, new Refusal('admins.no.twice', ['name' => $entry['name']])) : $this->update('admins', $row, 'SteamId64', (int) $id);
 
         return $id;
     }
@@ -82,6 +90,12 @@ final readonly class AdminEditor
      */
     public function saveGroup(User $user, ?string $name, array $entry): string
     {
+        return $this->alone(fn (): string => $this->storeGroup($user, $name, $entry));
+    }
+
+    /** @param Entry $entry */
+    private function storeGroup(User $user, ?string $name, array $entry): string
+    {
         $before = $name === null ? null : ($this->access->groups()[AdminAccess::fold($name)] ?? throw new Refusal('admins.no.groupgone')) + ['groups' => []];
         $entry = $this->checked(['name' => $before['name'] ?? $entry['name'], 'groups' => []] + $entry, $before, 100);
         if ($before === null && isset($this->access->groups()[AdminAccess::fold($entry['name'])])) {
@@ -91,7 +105,7 @@ final readonly class AdminEditor
         // Its name can be the rule of a website role, so making it anew counts as giving it.
         $this->mustPass($user, $before, $before === null ? ['groups' => [$entry['name']]] + $entry : $entry);
         $row = ['Permissions' => self::json($entry['permissions']), 'Servers' => self::json($entry['servers']), 'Immunity' => $entry['immunity']];
-        $before === null ? $this->db()->insert('groups', ['Name' => $entry['name']] + $row) : $this->update('groups', $row, 'Name', $before['name']);
+        $before === null ? $this->insert('groups', ['Name' => $entry['name']] + $row, new Refusal('admins.no.grouptwice')) : $this->update('groups', $row, 'Name', $before['name']);
 
         return $entry['name'];
     }
@@ -106,17 +120,22 @@ final readonly class AdminEditor
     /** From now on only bans on this SteamID itself hold the player. */
     public function exclude(User $user, string $steamId, string $name): void
     {
+        $this->alone(fn () => $this->storeExclusion($user, $steamId, $name));
+    }
+
+    private function storeExclusion(User $user, string $steamId, string $name): void
+    {
         if (in_array($steamId, array_column($this->access->exclusions(), 'steamId'), true)) {
             throw new Refusal('admins.no.excluded');
         }
         $text = new TextColumns($this->db());
-        $this->db()->insert('ip_ban_exclusions', [
+        $this->insert('ip_ban_exclusions', [
             'SteamId64' => (int) $steamId,
             'PlayerName' => $text->name($name, 128),
             'AdminSteamId64' => (int) $user->steamId,
             'AdminName' => $text->name($this->access->admins()[$user->steamId ?? '']['name'] ?? $user->name, 128),
             'CreatedAt' => Time::nowMs(),
-        ]);
+        ], new Refusal('admins.no.excluded'));
     }
 
     public function removeExclusion(string $steamId): void
@@ -172,6 +191,38 @@ final readonly class AdminEditor
     {
         $refused = $this->policy->refusal($user, $before, $after);
         $refused === null || throw new Refusal($refused);
+    }
+
+    /**
+     * Two people saving at once take turns, each with what is stored by then: the plugin's groups have no unique key.
+     *
+     * @template T
+     * @param Closure(): T $work
+     * @return T
+     */
+    private function alone(Closure $work): mixed
+    {
+        return $this->lock->run('admins', function () use ($work): mixed {
+            $this->access->forget();
+            try {
+                return $work();
+            } finally {
+                $this->access->forget();
+            }
+        });
+    }
+
+    /**
+     * @param array<string, scalar> $row
+     * @param Refusal $twice when the game added the same one this very moment
+     */
+    private function insert(string $table, array $row, Refusal $twice): void
+    {
+        try {
+            $this->db()->insert($table, $row);
+        } catch (DbException $e) {
+            throw $e->isDuplicate() ? $twice : $e;
+        }
     }
 
     /** @param array<string, scalar> $row */

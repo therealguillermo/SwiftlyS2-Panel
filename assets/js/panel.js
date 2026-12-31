@@ -38,10 +38,18 @@
     el.addEventListener('click', () => el.remove());
   });
 
+  const sent = new Set();
   document.addEventListener('submit', (e) => {
     const question = e.target.dataset.confirm;
     if (question && !confirm(question)) e.preventDefault();
+    // A double click sends a form once. After a while it may be sent again, should the answer never have come.
+    if (e.defaultPrevented || e.target.method !== 'post') return;
+    if (sent.has(e.target)) { e.preventDefault(); return; }
+    sent.add(e.target);
+    setTimeout(() => sent.delete(e.target), 5000);
   });
+  // Back to a page that the browser kept as it was.
+  addEventListener('pageshow', (e) => { if (e.persisted) sent.clear(); });
   document.addEventListener('click', (e) => {
     const copy = e.target.closest('[data-copy]');
     if (copy) { e.preventDefault(); navigator.clipboard?.writeText(copy.dataset.copy); }

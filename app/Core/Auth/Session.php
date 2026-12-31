@@ -59,6 +59,7 @@ class Session
         $this->start();
         $_SESSION = [];
         session_destroy();
+        unset($_COOKIE[self::COOKIE]); // or reading from it would begin another
         setcookie(self::COOKIE, '', ['expires' => 1] + $this->cookie());
         $this->started = false;
     }

@@ -25,6 +25,13 @@ final class AdminAccess
     {
     }
 
+    /** The next question reads the tables again. */
+    public function forget(): void
+    {
+        $this->groups = null;
+        $this->admins = null;
+    }
+
     /** @return array<string, array{name: string, permissions: list<string>, servers: list<string>, immunity: int}> */
     public function groups(): array
     {

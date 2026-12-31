@@ -8,7 +8,7 @@ use App\Core\Access\{GamePermissions, Role, Roles, RoleSource};
 use App\Core\Auth\User;
 use App\Core\Db\Connection;
 use App\Core\Module\{Hooks, ModuleSettings};
-use App\Core\Support\Log;
+use App\Core\Support\{Lock, Log};
 use InvalidArgumentException;
 use Modules\Admins\{AccessPolicy, AdminAccess, AdminEditor, Punishments};
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -63,7 +63,7 @@ final class AdminEditorTest extends PluginTestCase
             $roles->save(null, 'Senior', '#ffffff', 80, [], [], [['source' => 'admins.group', 'value' => 'Linked']]);
         }
 
-        return new AdminEditor($settings, $access, new Punishments($settings), new AccessPolicy($access, $roles, new GamePermissions($hooks)));
+        return new AdminEditor($settings, $access, new Punishments($settings), new AccessPolicy($access, $roles, new GamePermissions($hooks)), new Lock(sys_get_temp_dir()));
     }
 
     /** @param list<string> $panel */
@@ -136,6 +136,26 @@ final class AdminEditorTest extends PluginTestCase
         self::refused('excluded already', static fn () => $editor->exclude($owner, self::OTHER, ''));
         $editor->removeExclusion(self::OTHER);
         self::assertSame([], $access->exclusions());
+    }
+
+    /** Each editor stands for a request that has read the tables already. */
+    #[DataProvider('databases')]
+    public function testTwoPeopleSavingAtOnceMakeOneEntry(string $uri): void
+    {
+        $settings = $this->seed($uri);
+        $owner = self::user(self::HEAD, ['*']);
+        [$one, $other] = [$this->editor($settings), $this->editor($settings)];
+        foreach ([$one, $other] as $editor) {
+            self::refused('such a group already', static fn () => $editor->saveGroup($owner, null, ['name' => 'root'] + self::ENTRY));
+        }
+        $one->saveGroup($owner, null, ['name' => 'Fresh'] + self::ENTRY);
+        self::refused('such a group already', static fn () => $other->saveGroup($owner, null, ['name' => 'fresh'] + self::ENTRY));
+        $one->saveAdmin($owner, null, self::OTHER, self::ENTRY);
+        self::refused('is an admin already', static fn () => $other->saveAdmin($owner, null, self::OTHER, self::ENTRY));
+        $one->exclude($owner, self::OTHER, 'x');
+        self::refused('excluded already', static fn () => $other->exclude($owner, self::OTHER, 'x'));
+        $access = new AdminAccess($settings);
+        self::assertSame([5, 3, 1], [count($this->db->all("SELECT * FROM {$this->db->quote('groups')}")), count($access->admins()), count($access->exclusions())]);
     }
 
     #[DataProvider('databases')]

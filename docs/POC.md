@@ -1144,6 +1144,7 @@ by module. Plugin data read to make a write decision is always read fresh.
 | Sign-in forgery | Server-side `check_authentication`, strict `claimed_id` pattern, nonce, same-origin return URLs. |
 | Session theft | `HttpOnly`, `Secure` on HTTPS, regenerate on sign-in, idle and absolute timeouts, remember-me tokens stored hashed. |
 | Privilege escalation | Permission checked in the route **and** in the action; Admins immunity enforced; WeaponSkins item permissions and shop items' `RequiredPermission` enforced before writing. |
+| Sent twice | Every form carries an id. Once it has led to a redirect, the session remembers it, and the same form again gets the same answer without running. Admins, groups and exclusions are checked and added under a lock file, and a transaction that a deadlock ended runs again. |
 | Double spending | Purchases and gifts take credits in one conditional `UPDATE … AND balance >= :n`; shop item keys change under a row lock that re-checks ownership, so two tabs cannot buy or sell the same item twice; every write is offline-only where a plugin holds the player's state in memory (§8.5, §8.6). |
 | Personal data | IP addresses only with `admins.ip.view`, masked otherwise (`88.106.x.x`); sessions only with `admins.sessions.view`; retention follows the plugin's. |
 | Secrets | `config.php` outside the document root when possible, otherwise denied and PHP-guarded; one least-privilege database user per connection. |

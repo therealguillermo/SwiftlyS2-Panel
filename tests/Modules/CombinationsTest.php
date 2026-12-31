@@ -9,7 +9,7 @@ use App\Core\Auth\{Authenticator, Session};
 use App\Core\Db\{ConnectionManager, Migrator, PanelTables};
 use App\Core\Http\{Request, Router};
 use App\Core\Module\ModuleManager;
-use App\Core\Support\{Cache, Log, Time};
+use App\Core\Support\{Cache, Log, SentForms, Time};
 use Tests\Auth\MemorySession;
 
 /** The point of the panel: any choice of modules works, with each other and alone. */
@@ -55,11 +55,10 @@ final class CombinationsTest extends PluginTestCase
     }
 
     /** One request, as the owner, with the panel's files in a folder of its own. */
-    private function app(string $path): App
+    private function app(string|Request $request, MemorySession $session = new MemorySession()): App
     {
-        $app = new App($this->config, new Request('GET', $path));
+        $app = new App($this->config, is_string($request) ? new Request('GET', $request) : $request);
         $c = $app->container;
-        $session = new MemorySession();
         $session->set('steam_id', self::OWNER);
         $c->set(Session::class, static fn () => $session);
         $c->set(Log::class, fn () => new Log($this->folder));
@@ -103,6 +102,32 @@ final class CombinationsTest extends PluginTestCase
             implode('', array_map(static fn (string $f): string => (string) file_get_contents($f), glob("$this->folder/*.log") ?: [])),
             'Nothing went wrong behind the scenes',
         );
+    }
+
+    public function testADoubleClickCountsOnce(): void
+    {
+        self::assertNull($this->app('/')->container->get(ModuleManager::class)->enable('economy'));
+        $db = (new ConnectionManager($this->config))->panel();
+        $session = new MemorySession();
+        $page = $this->app('/admin/economy', $session)->handle()->body;
+        self::assertSame(1, preg_match('/name="_token" value="(\w+)"><input type="hidden" name="_form" value="(\w+)"/', $page, $m));
+        $post = ['_token' => $m[1], SentForms::FIELD => $m[2], 'steamid' => self::OWNER, 'wallet' => 'credits', 'amount' => '100', 'do' => 'add'];
+        $send = fn (array $change = []) => $this->app(new Request('POST', '/admin/economy', post: $change + $post), $session)->handle();
+        $balance = static fn (): int => (int) $db->value('SELECT balance FROM balance');
+
+        $first = $send();
+        $message = $session->get('flash');
+        $second = $send();
+        self::assertSame([303, 303, 105], [$first->status, $second->status, $balance()]);
+        self::assertSame($first->headers, $second->headers);
+        self::assertSame($message, $session->get('flash'), 'The browser shows the answer to the second click');
+
+        $session->pull('flash');
+        $send();
+        self::assertSame(['message' => 'That form was sent already. It was carried out once.', 'tone' => 'info'], $session->get('flash'));
+        $send(['amount' => '50']);
+        self::assertSame(155, $balance(), 'Another amount is another form');
+        self::assertSame(419, $send(['_token' => 'wrong'])->status);
     }
 
     public function testEachPageWorksWithNothingButWhatItsModuleNeeds(): void

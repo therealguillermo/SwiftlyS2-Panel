@@ -14,6 +14,9 @@ defined('SP_ROOT') || exit;
 /** One named connection. Values are always bound; rows come back as arrays, BIGINTs as PHP's 64-bit integers. */
 final class Connection
 {
+    /** Each deadlock lets one of those waiting through, so this many can meet. */
+    private const int TRIES = 10;
+
     private ?PDO $pdo = null;
 
     public function __construct(public readonly string $name, private readonly ConnectionInfo $info)
@@ -115,10 +118,29 @@ final class Connection
 
     /**
      * @template T
-     * @param callable(self): T $work
+     * @param callable(self): T $work runs again from the start after a deadlock, so it changes nothing but this database
      * @return T
      */
     public function transaction(callable $work): mixed
+    {
+        for ($try = 1; ; $try++) {
+            try {
+                return $this->attempt($work);
+            } catch (DbException $e) {
+                if ($try === self::TRIES || !$e->isDeadlock()) {
+                    throw $e;
+                }
+                usleep(random_int(1_000, 10_000) * $try);
+            }
+        }
+    }
+
+    /**
+     * @template T
+     * @param callable(self): T $work
+     * @return T
+     */
+    private function attempt(callable $work): mixed
     {
         $this->guard(fn (): bool => $this->pdo()->beginTransaction());
         try {

@@ -9,7 +9,7 @@ use App\Core\Auth\Authenticator;
 use App\Core\Container;
 use App\Core\Http\{Request, Router};
 use App\Core\Module\{Figure, Health, Hooks, ModuleInterface, ModuleManager, NavEntry, Panel};
-use App\Core\Support\Time;
+use App\Core\Support\{Lock, Time};
 use App\Core\View\{Engine, Raw};
 
 defined('SP_ROOT') || exit;
@@ -25,7 +25,7 @@ final class Module implements ModuleInterface
         $c->set(Sessions::class, static fn (Container $c) => new Sessions($c->get(ModuleManager::class)->settings('admins')));
         $c->set(Penalties::class, static fn (Container $c) => new Penalties($c->get(ModuleManager::class)->settings('admins'), $c->get(AdminAccess::class), $c->get(Sessions::class), $c->get(Punishments::class)));
         $c->set(AccessPolicy::class, static fn (Container $c) => new AccessPolicy($c->get(AdminAccess::class), $c->get(Roles::class), $c->get(GamePermissions::class)));
-        $c->set(AdminEditor::class, static fn (Container $c) => new AdminEditor($c->get(ModuleManager::class)->settings('admins'), $c->get(AdminAccess::class), $c->get(Punishments::class), $c->get(AccessPolicy::class)));
+        $c->set(AdminEditor::class, static fn (Container $c) => new AdminEditor($c->get(ModuleManager::class)->settings('admins'), $c->get(AdminAccess::class), $c->get(Punishments::class), $c->get(AccessPolicy::class), $c->get(Lock::class)));
         $c->set(AdminAccess::class, static fn (Container $c) => new AdminAccess($c->get(ModuleManager::class)->settings('admins')));
     }
 

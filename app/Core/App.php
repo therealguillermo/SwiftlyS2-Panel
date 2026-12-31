@@ -27,10 +27,11 @@ use App\Core\Query\A2S;
 use App\Core\Schedule\{Scheduler, Task};
 use App\Core\Site\{Address, Markup, Pages, Site, Uploads};
 use App\Core\Steam\SteamProfiles;
-use App\Core\Support\{Cache, Csrf, HttpClient, Log, RateLimit};
+use App\Core\Support\{Cache, Csrf, HttpClient, Lock, Log, RateLimit, SentForms};
 use App\Core\Theme\Theme;
 use App\Core\Update\{Releases, Updater};
 use App\Core\View\{Avatars, Chrome, Engine, Format, Layout, Raw, Text};
+use Closure;
 use DateTimeZone;
 use Throwable;
 
@@ -77,6 +78,8 @@ final class App
         $c->set(Releases::class, static fn (Container $c) => new Releases($config, $c->get(Settings::class), $c->get(HttpClient::class)));
         $c->set(Updater::class, static fn (Container $c) => new Updater(SP_ROOT, $c->get(HttpClient::class)));
         $c->set(Csrf::class, static fn (Container $c) => new Csrf($c->get(Session::class)));
+        $c->set(SentForms::class, static fn (Container $c) => new SentForms($c->get(Session::class)));
+        $c->set(Lock::class, static fn () => new Lock(SP_ROOT . '/storage/locks'));
         $c->set(Roles::class, static fn (Container $c) => new Roles($c->get(ConnectionManager::class)->panel(), $c->get(PanelTables::class), $c->get(Hooks::class), $c->get(Log::class)));
         $c->set(Presence::class, static fn (Container $c) => new Presence($c->get(Hooks::class)));
         $c->set(GameServers::class, static fn (Container $c) => new GameServers($c->get(Hooks::class)));
@@ -210,7 +213,7 @@ final class App
                 $this->require($route->permission);
             }
 
-            return ($route->handler)($this->request, $params);
+            return $this->request->isSafe() ? ($route->handler)($this->request, $params) : $this->once($route->handler, $params);
         } catch (HttpException $e) {
             return $this->errorPage($e->status, $e->getMessage(), $e->permission);
         } catch (DbException $e) {
@@ -223,6 +226,29 @@ final class App
 
             return $this->errorPage(500, 'error.internal');
         }
+    }
+
+    /**
+     * @param Closure(Request, array<string, string>): Response $handler
+     * @param array<string, string> $params
+     */
+    private function once(Closure $handler, array $params): Response
+    {
+        $forms = $this->container->get(SentForms::class);
+        $earlier = $forms->earlier($this->request);
+        if ($earlier === null) {
+            $response = $handler($this->request, $params);
+            $forms->remember($this->request, $response);
+
+            return $response;
+        }
+        // After a double click nobody has seen the first answer's message yet, so that one stays.
+        $session = $this->container->get(Session::class);
+        if ($session->get('flash') === null) {
+            $session->set('flash', ['message' => $this->container->get(Translator::class)->get('form.again'), 'tone' => 'info']);
+        }
+
+        return $earlier;
     }
 
     private function require(string $permission): void
@@ -377,9 +403,13 @@ final class App
         $views->share('themeUrl', $this->router->url('theme.css', [], ['v' => $c->get(Theme::class)->hash()]));
         $views->share(
             'csrf',
-            static fn (): Raw => new Raw('<input type="hidden" name="' . Csrf::FIELD . '" value="' . $c->get(Csrf::class)->token() . '">'),
+            static fn (): Raw => new Raw(
+                '<input type="hidden" name="' . Csrf::FIELD . '" value="' . $c->get(Csrf::class)->token() . '">'
+                . '<input type="hidden" name="' . SentForms::FIELD . '" value="' . $c->get(SentForms::class)->id() . '">',
+            ),
         );
-        $views->share('flash', $user->isGuest() ? null : $c->get(Session::class)->pull('flash'));
+        // A form answers with a redirect, and the message is for the page after it.
+        $views->share('flash', $user->isGuest() || !$this->request->isSafe() ? null : $c->get(Session::class)->pull('flash'));
     }
 
     /** With the site's chrome when it can be drawn, otherwise on its own. */

@@ -114,7 +114,7 @@ Templates are PHP files. These are always there:
 |---|---|
 | `$e($text)` | Escapes. **Print nothing from a database or a visitor without it** |
 | `$t('duels.title')` | The text from `lang/`, escaped |
-| `$url('duels.index')`, `$csrf()` | A link to a route; the token that every `method="post"` form needs |
+| `$url('duels.index')`, `$csrf()` | A link to a route; what every `method="post"` form needs: the token, and an id by which a double click counts once |
 | `$v->extend('layouts/public', [...])` | The site around the page; `layouts/admin` for staff pages |
 | `$v->partial('partials/player', [...])` | A player's picture, name and link. `partials/pager` pages through a list |
 | `$fmt`, `$user` | Dates, times and numbers; who is looking: `$user->can('duels.manage')` |
@@ -128,6 +128,7 @@ applies. The shared classes are in [the design system](../design/mockups/design-
 `$settings->connection('duels')` gives a connection to MySQL, MariaDB or PostgreSQL, with `all()`,
 `one()`, `value()`, `execute()`, `insert()`, `upsert()` and `transaction()`.
 
+- `transaction()` runs its function again after a deadlock, so change nothing else inside it.
 - Pass values as parameters: `WHERE steam_id = :id`. Never build SQL from what a visitor sent.
 - Use `$db->quote('Name')` for table and column names with capitals or that are SQL words.
 - A SteamID is text in PHP. Cast it with `(int)` only for the query.
