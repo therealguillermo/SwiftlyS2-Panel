@@ -35,8 +35,8 @@ Supported by this panel out of the box from day one:
 ## Modules
 
 All eight are built and tested against the tables their plugins create, on MySQL or MariaDB,
-PostgreSQL and SQLite. None has run beside a live game server yet, and
-[some of the plan](docs/POC.md#22-state-of-the-code) is still to come.
+PostgreSQL and SQLite. Servers, Admins and Ranks have also run beside a local CS2 server with simulated players.
+[A live run with real players and some of the plan](docs/POC.md#22-state-of-the-code) are still to come.
 
 | Module | Plugin tables it uses | Pages |
 |---|---|---|

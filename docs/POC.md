@@ -7,7 +7,7 @@ database structure, and the contracts with each plugin's tables. The design half
 
 | | |
 |---|---|
-| Status | The core and the modules of §6.5 are written and tested on MySQL or MariaDB, PostgreSQL and SQLite; none has run beside a live server. This document is the plan, and [§22](#22-state-of-the-code) lists what the code does not have yet. |
+| Status | The core and the modules of §6.5 are written and tested on MySQL or MariaDB, PostgreSQL and SQLite; Servers, Admins and Ranks have run beside a local CS2 server, and the live run is still open (§22). This document is the plan, and [§22](#22-state-of-the-code) lists what the code does not have yet. |
 | Licence | AGPL-3.0 (the repository's). Bundled assets are MIT (Bootstrap, Bootstrap Icons) and OFL (fonts). |
 | Plugins covered | Admins, Ranks (+ WeaponStats, EloPoints, Prestige, CustomCombos), WeaponSkins, VIPCore, Economy, ShopCore (+ Cookies and its modules) |
 | Mockups | `design/mockups/` — open `index.html`, or run `php -S localhost:8000` in that folder |
@@ -1091,7 +1091,7 @@ only** in v1.
 | Page | Highlights |
 |---|---|
 | Landing | Hero with community name and calls to action; live server list; season podium; recent punishments; WeaponSkins showcase; shop items with how credits are earned; VIP tiers. Each block is a `landing.widgets` contribution, absent when its module is off, in the layout's order (§10.2). |
-| Servers | Cards with map art, status pill (Online / Full / Offline — up or down from the Admins heartbeat), address with copy, players meter with bots, a status-source indicator (A2S or sessions), Connect (`steam://connect/ip:port`); a drawer with the last report and the players from open sessions; staff see masked IPs and the GUID. |
+| Servers | Cards with map art, status pill (Online / Full / Offline — up or down from the Admins heartbeat, or A2S for one that sleeps), address with copy, players meter with bots, a status-source indicator (A2S or sessions), Connect (`steam://connect/ip:port`); a drawer with the last report and the players from open sessions; staff see masked IPs and the GUID. |
 | Punishments | Sidebar Bans / Comms; filters Active / Expired / Unbanned (Lifted) / All, Gags / Mutes / Silences, scope; columns ID, player, reason, length, issued, ends (with a served meter), admin, scope, status. A record view with SteamID formats, timeline and, for staff, the kick message the player sees. Staff: give (the in-game flow's steps on one form: player → type → reason → length → scope → match by), lift, change length. |
 | Leaderboard | This season / All time / Previous seasons; XP, kills, playtime; each further ladder (the mockups' 5v5 Elo ladder) with its levels; rank road with distribution; the viewer's own position. |
 | Player | Header (online state, VIP, staff, ban state, credits for the player and staff, SteamID formats, CS Rating); tabs Overview (rank, the player's rating on an Elo ladder, prestige, all-time statistics, seasons, combos), Weapons (per weapon, hit groups), Loadout (T/CT), Inventory (shop items, equipped and time left), Punishments, Sessions (staff). Tabs and Overview panels follow the layout (§10.2). |
@@ -1109,6 +1109,12 @@ only** in v1.
 | **A2S** over UDP to `servers.IP:Port` (or `sp_server_meta.query_host`) | Hostname, map, players, max players, bots; A2S_PLAYER names and durations | Default for live details. The request (`\xFF\xFF\xFF\xFFTSource Engine Query\0`) may be answered with an `S2C_CHALLENGE`; it is then resent with the challenge appended. 1 s timeout, all servers in parallel via `stream_select`, cached 30 s. Skipped while `servers.IP` is still empty. |
 | **Admins sessions** | Players with SteamIDs and connect times | Always for the player list (it links to profiles); for counts when UDP is blocked. Hidden admins still appear — as the Admins README warns for websites — so a setting can hide staff from public lists. |
 | Last known | Map and counts, "as of" | When A2S fails for a server the heartbeat says is up |
+
+**Sleeping servers:** CS2 hibernates while nobody is on, and the heartbeat stops with it, but the server still answers A2S.
+One with an old heartbeat is therefore online when it answered within the last minute under the hostname it last reported,
+and no newer row has its address. Without A2S (turned off, or UDP blocked) an empty server shows as offline after 150 s;
+`sv_hibernate_when_empty 0` on the game server avoids that. Watch the bots afterwards: one test server with K4-Arenas and
+`bot_quota 1` filled up with them while it stayed awake.
 
 ---
 
@@ -1233,7 +1239,7 @@ then appears under **Admin → Settings**.
 | ShopCore's catalog lives in memory | The web shows a stale catalog | Imported from the module configs, which staff paste again after a change; a catalog table written by ShopCore itself is the proper fix (§21). |
 | Module purchase hooks the web cannot run | A rule enforced in game is skipped on the web | Web sale per module, off for unknown modules; consumables, Shop_VIP and team-limited items stay in game. |
 | Eventual consistency confuses users | Support load | "Applies in game within …" messages after every write. |
-| UDP blocked | No live details | Up/down from the Admins heartbeat, players from sessions (§13). |
+| UDP blocked | No live details | Up/down from the Admins heartbeat, players from sessions; an empty server that sleeps shows as offline (§13). |
 | The item catalog source changes or disappears | Skin changer degrades | The cached copy keeps working; the source URL is a setting; the format is documented. |
 | Performance on small hosts | Slow leaderboards | The indexes the plugins already create (`ix_ranks_players_period_points`, `IX_bans_SteamId64`, `IX_bans_Status_ExpiresAt`, …), paging, fragment caching. |
 | Fonts | — | Stratum2 is Valve's; the panel ships OFL fonts only. |
@@ -1290,6 +1296,21 @@ Planned above and **not built yet**:
 | Shop (§8.6) | Item pictures from the item catalog, by `ImageKey` | Staff upload pictures; the rest show their colour or icon |
 | Translations (§17) | Every language but English, which native speakers write and confirm. | Every text is in `app/lang/en.json`. Tests check that what the code and `module.json` ask for is there, and say what a language lacks |
 | Quality (§18) | PHP-CS-Fixer, Playwright tests | PHPUnit and PHPStan run on GitHub for every pull request, and by hand |
+
+### Checked beside a game server
+
+On a local CS2 server with SwiftlyS2 1.5.6 and MySQL 8.0, with simulated players:
+
+| Area | State |
+|---|---|
+| Admins 1.0.1 | Bans, IP bans, gags, mutes, silences, admins and groups reach the plugin, and what is typed on the server reaches the panel |
+| Servers | Heartbeat, map and player counts over A2S, and an empty server that sleeps (§13) |
+| Ranks 1.5.0 | The panel and the plugin agree on the order and points of the same rows |
+| A custom module | Runs, and one that throws leaves the rest of the site up |
+| Database outage | Pages answer 503 and recover by themselves |
+| **Open:** live run | Real players: a web ban kicking someone who is online, and played rounds saving their figures |
+| **Open:** several servers | Real servers sharing one database, under load and behind a firewall |
+| **Open:** Economy, Shop, VIPCore, WeaponSkins, Online check | Not yet run beside their plugins on a game server |
 
 The files follow §5, with fewer of them: a module's classes lie directly in `src/`, and what §5 splits
 over several files is often one, such as `Db\Dialect`.
