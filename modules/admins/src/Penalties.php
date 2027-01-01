@@ -88,12 +88,19 @@ final readonly class Penalties
 
             return $db->lastInsertId();
         });
-        // Two people banning at once take turns: each ban would have to be lifted by itself.
-        $id = $kind !== 'ban' ? $store() : $this->lock->run('bans', function () use ($row, $type, $server, $store): int {
+        // Two people punishing at once take turns: each punishment would have to be lifted by itself.
+        $id = $this->lock->run($list, function () use ($kind, $list, $row, $type, $server, $store): int {
             $until = $row['ExpiresAt'] === 0 ? 0 : $row['ExpiresAt'] - self::SAME_END_MS;
-            $ban = $this->punishments->activeBan($type, $type === self::BY_IP ? $row['PlayerIp'] : $row['SteamId64'], $server, $until);
-
-            return $ban === null ? $store() : throw new Refusal('admins.no.banned', ['number' => $ban->number()]);
+            $target = $type === self::BY_IP ? $row['PlayerIp'] : $row['SteamId64'];
+            $numbers = [];
+            foreach (self::SANCTIONS[$kind] ?? [null] as $sanction) {
+                $active = $this->punishments->active($list, $sanction, $type, $target, $server, $until);
+                if ($active === null) {
+                    return $store(); // A silence still adds the half that is missing.
+                }
+                $numbers[] = $active->number();
+            }
+            throw new Refusal($kind === 'ban' ? 'admins.no.banned' : 'admins.no.silenced', ['number' => implode(', ', array_unique($numbers))]);
         });
 
         return $this->punishments->find($list, $id) ?? throw new Refusal('admins.no.readback');

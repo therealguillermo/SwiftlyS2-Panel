@@ -62,14 +62,15 @@ final class Punishments
     }
 
     /**
-     * The ban that makes another one pointless: on the same SteamID or address, and either given for the same place,
-     * however long, or for every server until then or longer.
+     * The punishment that makes another one pointless: on the same SteamID or address, and either given for the same
+     * place, however long, or for every server until then or longer.
      *
-     * @param int $type BanType, which says what $target is
+     * @param ?int $sanction SanctionKind, which a silence holds both of; null for a ban
+     * @param int $type BanType or SanctionType, which says what $target is
      * @param ?string $server null for every server
      * @param int $until Unix milliseconds; 0 is for ever
      */
-    public function activeBan(int $type, int|string $target, ?string $server, int $until): ?Punishment
+    public function active(string $list, ?int $sanction, int $type, int|string $target, ?string $server, int $until): ?Punishment
     {
         $params = ['type' => $type, 'target' => $target, 'now' => Time::nowMs()];
         $place = 't.is_global = 1';
@@ -78,11 +79,16 @@ final class Punishments
                 . ($until === 0 ? '' : ' OR t.expires_at >= :until') . '))';
             $params += ['server' => $server] + ($until === 0 ? [] : ['until' => $until]);
         }
+        $kind = '';
+        if ($sanction !== null) {
+            $kind = ' AND (t.first_kind = :first OR t.last_kind = :last)';
+            $params += ['first' => $sanction, 'last' => $sanction];
+        }
         $column = is_int($target) ? 't.steam_id' : 't.player_ip';
 
         return $this->read(
-            'bans',
-            "WHERE t.type = :type AND $column = :target AND (t.expires_at = 0 OR t.expires_at > :now) AND $place ORDER BY t.id LIMIT 1",
+            $list,
+            "WHERE t.type = :type AND $column = :target AND (t.expires_at = 0 OR t.expires_at > :now) AND $place$kind ORDER BY t.id LIMIT 1",
             $params,
         )[0] ?? null;
     }

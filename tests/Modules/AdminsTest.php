@@ -492,7 +492,53 @@ final class AdminsTest extends PluginTestCase
 
         $this->punish($db, 'bans', ['SteamId64' => 76561198000000004, 'ExpiresAt' => 5, 'Length' => 5]);
         $give('76561198000000004', $hour, 'awp');
-        $give(self::PLAYER, $hour, 'awp', 'gag');
-        $give(self::PLAYER, $hour, 'awp', 'mute');
+    }
+
+    /** A silence is a gag and a mute, and adds something until both are there. */
+    #[DataProvider('databases')]
+    public function testOneGagAndOneMuteHoldAPlayerInOnePlace(string $uri): void
+    {
+        $settings = $this->pluginModule($uri, 'admins', 'admins', 'admins');
+        $db = $settings->connection('admins');
+        foreach (['awp', 'dm'] as $guid) {
+            $db->insert('servers', ['IP' => '', 'Port' => 0, 'Hostname' => $guid, 'GUID' => $guid, 'LastSeenAt' => 0]);
+        }
+        $give = fn (string $kind, string $target, int $length, ?string $server): Punishment
+            => $this->penalties($settings)->give($kind, $target, $length, 'x', $server, ['id' => self::OTHER, 'name' => 'x'], true);
+        $refused = static function (string $numbers, string $kind, string $target, int $length, ?string $server) use ($give): void {
+            try {
+                $give($kind, $target, $length, $server);
+            } catch (InvalidArgumentException $e) {
+                self::assertStringStartsWith("In force there already, by $numbers.", Texts::of($e));
+
+                return;
+            }
+            self::fail("The player has two of $kind");
+        };
+        $hour = 3_600_000;
+
+        $give('ban', self::PLAYER, $hour, 'awp');
+        $gag = $give('gag', self::PLAYER, $hour, 'awp');
+        $refused($gag->number(), 'gag', self::PLAYER, 0, 'awp');
+        $give('gag', self::PLAYER, $hour, 'dm');
+        $mute = $give('mute', self::PLAYER, $hour, 'awp');
+        $refused("{$gag->number()}, {$mute->number()}", 'silence', self::PLAYER, $hour, 'awp');
+        self::assertTrue($this->penalties($settings)->lift($mute));
+        $give('silence', self::PLAYER, $hour, 'awp');
+
+        $third = '76561198000000003';
+        $silence = $give('silence', $third, $hour, null);
+        self::assertCount(2, $silence->ids);
+        foreach (['gag', 'mute', 'silence'] as $kind) {
+            $refused($silence->number(), $kind, $third, 0, null);
+            $refused($silence->number(), $kind, $third, $hour, 'awp');
+        }
+        $give('gag', $third, 2 * $hour, 'awp');
+        self::assertTrue($this->penalties($settings)->lift($silence));
+        $give('silence', $third, $hour, null);
+
+        $address = $give('mute', '9.9.9.9', 0, 'awp');
+        $refused($address->number(), 'mute', '9.9.9.9', $hour, 'awp');
+        $give('gag', '9.9.9.9', 0, 'awp');
     }
 }

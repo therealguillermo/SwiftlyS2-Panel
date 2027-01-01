@@ -599,7 +599,7 @@ Connection: the plugin's `admins` connection. Tables: `servers`, `groups`, `admi
 | Action | Row written |
 |---|---|
 | Ban | `INSERT bans` with `CreatedAt = UpdatedAt = now` (ms), `ExpiresAt = 0` or `now + Length`, `Status 0`, `Server` = the chosen server's GUID (global bans: the panel's "home" server, configurable), `AdminSteamId64`/`AdminName` = the web user (their admin `Username` when they have one), `PlayerName` = the known name or `Unknown`, `PlayerIp` normalised without port, or `''`. `SteamId64 = 0` for an address nobody is known by. Refused while the same SteamID or address has an active ban for the same place, or one for every server that lasts as long: its length can be changed instead. |
-| Gag / mute / silence | Same in `sanctions`; a silence inserts the gag row and the mute row with identical fields. |
+| Gag / mute / silence | Same in `sanctions`; a silence inserts the gag row and the mute row with identical fields. Refused as a ban is, a silence only once both a gag and a mute are in force. |
 | Lift | `ExpiresAt = now`, `UpdatedAt = now`, `Status = 1` — exactly the plugin's lift. Nothing is deleted. |
 | Change length | `Length = new`, `ExpiresAt = now + new` ("the new length counts from now"), `UpdatedAt = now`. |
 | Emoji in a name or reason | Stored where Admins' migration `20270219000000` made the columns `utf8mb4`. Before it, MySQL and MariaDB refuse them: the panel drops them from names and asks for another reason. |
@@ -1144,7 +1144,7 @@ by module. Plugin data read to make a write decision is always read fresh.
 | Sign-in forgery | Server-side `check_authentication`, strict `claimed_id` pattern, nonce, same-origin return URLs. |
 | Session theft | `HttpOnly`, `Secure` on HTTPS, regenerate on sign-in, idle and absolute timeouts, remember-me tokens stored hashed. |
 | Privilege escalation | Permission checked in the route **and** in the action; Admins immunity enforced; WeaponSkins item permissions and shop items' `RequiredPermission` enforced before writing. |
-| Sent twice | Every form carries an id. Once it has led to a redirect, the session remembers it, and the same form again gets the same answer without running. Admins, groups, exclusions and bans are checked and added under a lock file, and a transaction that a deadlock ended runs again. |
+| Sent twice | Every form carries an id. Once it has led to a redirect, the session remembers it, and the same form again gets the same answer without running. Admins, groups, exclusions and punishments are checked and added under a lock file, and a transaction that a deadlock ended runs again. |
 | Double spending | Purchases and gifts take credits in one conditional `UPDATE … AND balance >= :n`; shop item keys change under a row lock that re-checks ownership, so two tabs cannot buy or sell the same item twice; every write is offline-only where a plugin holds the player's state in memory (§8.5, §8.6). |
 | Personal data | IP addresses only with `admins.ip.view`, masked otherwise (`88.106.x.x`); sessions only with `admins.sessions.view`; retention follows the plugin's. |
 | Secrets | `config.php` outside the document root when possible, otherwise denied and PHP-guarded; one least-privilege database user per connection. |
