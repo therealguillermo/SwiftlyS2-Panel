@@ -35,7 +35,7 @@ final readonly class Csrf
         $token = $this->session->get('csrf');
         $sent = $request->post(self::FIELD) ?: $request->header('X-CSRF-Token');
         if (!is_string($token) || $sent === '' || !hash_equals($token, $sent)) {
-            throw new HttpException(419, 'error.expired');
+            throw new HttpException(403, 'error.expired'); // not 419, which Apache sends as 500
         }
     }
 }

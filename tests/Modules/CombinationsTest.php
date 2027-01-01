@@ -127,7 +127,7 @@ final class CombinationsTest extends PluginTestCase
         self::assertSame(['message' => 'That form was sent already. It was carried out once.', 'tone' => 'info'], $session->get('flash'));
         $send(['amount' => '50']);
         self::assertSame(155, $balance(), 'Another amount is another form');
-        self::assertSame(419, $send(['_token' => 'wrong'])->status);
+        self::assertSame(403, $send(['_token' => 'wrong'])->status);
     }
 
     public function testEachPageWorksWithNothingButWhatItsModuleNeeds(): void
