@@ -521,7 +521,8 @@ final class AdminsTest extends PluginTestCase
         $gag = $give('gag', self::PLAYER, $hour, 'awp');
         $refused($gag->number(), 'gag', self::PLAYER, 0, 'awp');
         $give('gag', self::PLAYER, $hour, 'dm');
-        $mute = $give('mute', self::PLAYER, $hour, 'awp');
+        // Alike and in the same millisecond, the two would read as one silence.
+        $mute = $give('mute', self::PLAYER, 2 * $hour, 'awp');
         $refused("{$gag->number()}, {$mute->number()}", 'silence', self::PLAYER, $hour, 'awp');
         self::assertTrue($this->penalties($settings)->lift($mute));
         $give('silence', self::PLAYER, $hour, 'awp');
