@@ -23,7 +23,7 @@ final class Module implements ModuleInterface
         $this->c = $c;
         $c->set(Punishments::class, static fn (Container $c) => new Punishments($c->get(ModuleManager::class)->settings('admins')));
         $c->set(Sessions::class, static fn (Container $c) => new Sessions($c->get(ModuleManager::class)->settings('admins')));
-        $c->set(Penalties::class, static fn (Container $c) => new Penalties($c->get(ModuleManager::class)->settings('admins'), $c->get(AdminAccess::class), $c->get(Sessions::class), $c->get(Punishments::class)));
+        $c->set(Penalties::class, static fn (Container $c) => new Penalties($c->get(ModuleManager::class)->settings('admins'), $c->get(AdminAccess::class), $c->get(Sessions::class), $c->get(Punishments::class), $c->get(Lock::class)));
         $c->set(AccessPolicy::class, static fn (Container $c) => new AccessPolicy($c->get(AdminAccess::class), $c->get(Roles::class), $c->get(GamePermissions::class)));
         $c->set(AdminEditor::class, static fn (Container $c) => new AdminEditor($c->get(ModuleManager::class)->settings('admins'), $c->get(AdminAccess::class), $c->get(Punishments::class), $c->get(AccessPolicy::class), $c->get(Lock::class)));
         $c->set(AdminAccess::class, static fn (Container $c) => new AdminAccess($c->get(ModuleManager::class)->settings('admins')));

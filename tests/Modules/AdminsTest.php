@@ -6,7 +6,7 @@ namespace Tests\Modules;
 
 use App\Core\Db\{Connection, Dialect};
 use App\Core\Module\ModuleSettings;
-use App\Core\Support\Time;
+use App\Core\Support\{Lock, Time};
 use InvalidArgumentException;
 use Modules\Admins\{AdminAccess, Penalties, Punishment, Punishments, Sessions};
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -271,7 +271,7 @@ final class AdminsTest extends PluginTestCase
 
     private function penalties(ModuleSettings $settings): Penalties
     {
-        return new Penalties($settings, new AdminAccess($settings), new Sessions($settings), new Punishments($settings));
+        return new Penalties($settings, new AdminAccess($settings), new Sessions($settings), new Punishments($settings), new Lock(sys_get_temp_dir()));
     }
 
     /** @param array<string, mixed> $change */
@@ -382,7 +382,7 @@ final class AdminsTest extends PluginTestCase
             $db->execute('ALTER TABLE bans MODIFY AdminName VARCHAR(255) CHARACTER SET utf8mb4 NOT NULL, MODIFY Reason VARCHAR(255) CHARACTER SET utf8mb4 NOT NULL');
             $db->insert('VersionInfo', ['Version' => 20270219000000]);
         }
-        $ban = $this->penalties($settings)->give('ban', self::PLAYER, 0, 'Aimbot 🎯', null, $boss, true);
+        $ban = $this->penalties($settings)->give('ban', '76561198000000003', 0, 'Aimbot 🎯', null, $boss, true);
         self::assertSame(['Aimbot 🎯', 'Boss 🎯'], [$ban->reason, $ban->adminName]);
     }
 
@@ -438,10 +438,61 @@ final class AdminsTest extends PluginTestCase
             'ip_ban_exclusions',
             ['SteamId64' => (int) self::OTHER, 'PlayerName' => '', 'AdminSteamId64' => 0, 'AdminName' => '', 'CreatedAt' => 1],
         );
+        $db->execute("DELETE FROM {$db->quote('bans')}");
         self::assertSame(
             self::PLAYER,
             $penalties->give('ban', '1.2.3.4', 0, 'x', 'awp', $mod, false)->steamId,
             'An IP ban does not hold whoever is excluded',
         );
+    }
+
+    /** Each of two people who ban at once has a request of their own. */
+    #[DataProvider('databases')]
+    public function testOneBanHoldsAPlayerInOnePlace(string $uri): void
+    {
+        $settings = $this->pluginModule($uri, 'admins', 'admins', 'admins');
+        $db = $settings->connection('admins');
+        foreach (['awp', 'dm'] as $guid) {
+            $db->insert('servers', ['IP' => '', 'Port' => 0, 'Hostname' => $guid, 'GUID' => $guid, 'LastSeenAt' => 0]);
+        }
+        $give = fn (string $target, int $length, ?string $server, string $kind = 'ban', string $by = self::OTHER): Punishment
+            => $this->penalties($settings)->give($kind, $target, $length, 'x', $server, ['id' => $by, 'name' => 'x'], true);
+        $refused = static function (Punishment $ban, string $target, int $length, ?string $server) use ($give): void {
+            try {
+                $give($target, $length, $server, by: '76561198000000008');
+            } catch (InvalidArgumentException $e) {
+                self::assertStringStartsWith("Banned there already, by {$ban->number()}.", Texts::of($e));
+
+                return;
+            }
+            self::fail('The player has two bans');
+        };
+        $hour = 3_600_000;
+
+        $awp = $give(self::PLAYER, $hour, 'awp');
+        $refused($awp, self::PLAYER, $hour, 'awp');
+        $refused($awp, self::PLAYER, 0, 'awp');
+        $give(self::PLAYER, $hour, 'dm');
+        $give(self::OTHER, $hour, 'awp');
+        self::assertTrue($this->penalties($settings)->lift($awp));
+        $give(self::PLAYER, $hour, 'awp');
+
+        $everywhere = $give(self::PLAYER, $hour, null);
+        $refused($everywhere, self::PLAYER, 0, null);
+        $third = '76561198000000003';
+        $everywhere = $give($third, $hour, null);
+        $refused($everywhere, $third, $hour, 'awp');
+        $give($third, 2 * $hour, 'awp');
+
+        $address = $give('9.9.9.9', 0, 'awp');
+        $refused($address, '9.9.9.9', $hour, 'awp');
+        $give('9.9.9.8', 0, 'awp');
+        $this->session($db, $third, '9.9.9.7');
+        $give('9.9.9.7', 0, 'awp');
+
+        $this->punish($db, 'bans', ['SteamId64' => 76561198000000004, 'ExpiresAt' => 5, 'Length' => 5]);
+        $give('76561198000000004', $hour, 'awp');
+        $give(self::PLAYER, $hour, 'awp', 'gag');
+        $give(self::PLAYER, $hour, 'awp', 'mute');
     }
 }

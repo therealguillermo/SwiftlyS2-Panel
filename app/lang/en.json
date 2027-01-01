@@ -600,6 +600,7 @@
   "admins.exclusions.removed": "Removed.",
   "admins.no.reason": "Give a reason of up to 255 characters.",
   "admins.no.emoji": "Give the reason without emoji: this version of Admins cannot store them.",
+  "admins.no.banned": "Banned there already, by {number}. Change the length of that ban instead.",
   "admins.no.where": "Choose where it applies.",
   "admins.no.punishment": "There is no such punishment.",
   "admins.no.readback": "It was stored, but cannot be read back.",

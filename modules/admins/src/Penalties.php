@@ -7,7 +7,7 @@ namespace Modules\Admins;
 use App\Core\Db\Connection;
 use App\Core\I18n\Refusal;
 use App\Core\Module\ModuleSettings;
-use App\Core\Support\{Ip, SteamId, Time};
+use App\Core\Support\{Ip, Lock, SteamId, Time};
 use InvalidArgumentException;
 
 defined('SP_ROOT') || exit;
@@ -21,6 +21,9 @@ final readonly class Penalties
     private const int BY_STEAMID = 1;
     private const int BY_IP = 2;
 
+    /** Two people giving the same length at once do not end at the same millisecond. */
+    private const int SAME_END_MS = 60_000;
+
     /** SanctionKind; a silence is both. */
     private const array SANCTIONS = ['gag' => [1], 'mute' => [2], 'silence' => [1, 2]];
 
@@ -29,6 +32,7 @@ final readonly class Penalties
         private AdminAccess $access,
         private Sessions $sessions,
         private Punishments $punishments,
+        private Lock $lock,
     )
     {
     }
@@ -73,7 +77,7 @@ final readonly class Penalties
             'Status' => 0,
         ];
         $list = $kind === 'ban' ? 'bans' : 'comms';
-        $id = $this->db()->transaction(static function (Connection $db) use ($kind, $row, $type, $server): int {
+        $store = fn (): int => $this->db()->transaction(static function (Connection $db) use ($kind, $row, $type, $server): int {
             if ($kind === 'ban') {
                 $db->insert('bans', $row + ['BanType' => $type, 'GlobalBan' => $server === null]);
             } else {
@@ -83,6 +87,13 @@ final readonly class Penalties
             }
 
             return $db->lastInsertId();
+        });
+        // Two people banning at once take turns: each ban would have to be lifted by itself.
+        $id = $kind !== 'ban' ? $store() : $this->lock->run('bans', function () use ($row, $type, $server, $store): int {
+            $until = $row['ExpiresAt'] === 0 ? 0 : $row['ExpiresAt'] - self::SAME_END_MS;
+            $ban = $this->punishments->activeBan($type, $type === self::BY_IP ? $row['PlayerIp'] : $row['SteamId64'], $server, $until);
+
+            return $ban === null ? $store() : throw new Refusal('admins.no.banned', ['number' => $ban->number()]);
         });
 
         return $this->punishments->find($list, $id) ?? throw new Refusal('admins.no.readback');

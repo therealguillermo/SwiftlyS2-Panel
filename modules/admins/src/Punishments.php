@@ -61,6 +61,32 @@ final class Punishments
         return $this->read($list, 'WHERE t.id = :id OR t.last_id = :other', ['id' => $id, 'other' => $id])[0] ?? null;
     }
 
+    /**
+     * The ban that makes another one pointless: on the same SteamID or address, and either given for the same place,
+     * however long, or for every server until then or longer.
+     *
+     * @param int $type BanType, which says what $target is
+     * @param ?string $server null for every server
+     * @param int $until Unix milliseconds; 0 is for ever
+     */
+    public function activeBan(int $type, int|string $target, ?string $server, int $until): ?Punishment
+    {
+        $params = ['type' => $type, 'target' => $target, 'now' => Time::nowMs()];
+        $place = 't.is_global = 1';
+        if ($server !== null) {
+            $place = '(t.is_global = 0 AND t.server = :server OR t.is_global = 1 AND (t.expires_at = 0'
+                . ($until === 0 ? '' : ' OR t.expires_at >= :until') . '))';
+            $params += ['server' => $server] + ($until === 0 ? [] : ['until' => $until]);
+        }
+        $column = is_int($target) ? 't.steam_id' : 't.player_ip';
+
+        return $this->read(
+            'bans',
+            "WHERE t.type = :type AND $column = :target AND (t.expires_at = 0 OR t.expires_at > :now) AND $place ORDER BY t.id LIMIT 1",
+            $params,
+        )[0] ?? null;
+    }
+
     /** @return list<Punishment> bans and comms together, newest first */
     public function recent(int $limit): array
     {
