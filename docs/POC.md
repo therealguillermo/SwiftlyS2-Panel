@@ -740,6 +740,11 @@ grant beats a global one of equal weight. **In game**: players already online ma
 the web refuses that and asks to remove it first. `vip_groups.jsonc` is pasted into the settings,
 which gives the weights, the tiers on `/vip` and the group picker; without it groups are typed.
 
+**A server that is missing from the picker.** VIPCore 1.4.1 adds its row to `vip_servers` once, when Steam
+starts, and only if the server knows its public address by then. Otherwise the table stays empty and grants
+"on this server" are impossible on both sides. Reloading the plugin while the server runs
+(`sw plugins reload VIPCore`) a minute or so after it started adds the row; it stays.
+
 ### 8.5 Economy
 
 Table `balance`: unique `(steam_id, wallet_kind)`, `balance DECIMAL(18,2)`; wallets are the
@@ -748,7 +753,7 @@ Table `balance`: unique `(steam_id, wallet_kind)`, `balance DECIMAL(18,2)`; wall
 | Economy | Consequence for the web |
 |---|---|
 | Loads a player's balances when Steam authorises them and keeps them in memory while they play | The in-game balance does not see a web change until the player rejoins |
-| Saves on disconnect, at round end with `SaveOnRoundEnd`, or from its queue every `SaveQueueIntervalSeconds` (default `0`: off). A save adds the session's **change** to the value now in the database, which its code notes "may have been modified externally" | A web change is never overwritten |
+| Saves on disconnect, at round end with `SaveOnRoundEnd`, or from its queue every `SaveQueueIntervalSeconds` (default `0`: off). A save adds the session's **change** to the value now in the database, which its code notes "may have been modified externally" | A web change is not overwritten, except one that lands within the milliseconds of a save: see below |
 | Clamps at `0` unless `AllowNegativeBalance` | Credits taken on the web while the player is online can be spent again in game; the clamp then hides the shortfall |
 
 So credits may be **added at any time**, as an upsert on the unique key (a player who never joined
@@ -759,6 +764,10 @@ under a row lock instead, §8.6.) Offline means no open Admins session and none 
 the last 30 seconds, so Economy's save on the way out lands first; when no module can tell, the
 player counts as playing (`Access\Presence`). The module also shows each
 wallet as a leaderboard.
+
+**Two writes at the same moment.** The panel changes a balance in one statement, but Economy 2.0.3 reads it,
+adds to it and writes the sum back. A change the panel makes between those two steps, a matter of milliseconds, is
+lost. Only the plugin can close that gap.
 
 ### 8.6 ShopCore
 
@@ -1306,11 +1315,15 @@ On a local CS2 server with SwiftlyS2 1.5.6 and MySQL 8.0, with simulated players
 | Admins 1.0.1 | Bans, IP bans, gags, mutes, silences, admins and groups reach the plugin, and what is typed on the server reaches the panel |
 | Servers | Heartbeat, map and player counts over A2S, and an empty server that sleeps (§13) |
 | Ranks 1.5.0 | The panel and the plugin agree on the order and points of the same rows |
+| Economy 2.0.3 | Adding while somebody plays, taking while they are off, and what the game earns and spends meanwhile add up; for two writes at the same moment see §8.5 |
+| VIPCore 1.4.1 | Grants, extensions and removals both ways, the highest group wins, another server's grant does not count, and old rows with a SteamID64 work |
+| WeaponSkins 0.11.1 | Weapons with wear, seed, tag, StatTrak, stickers and charm, knives, gloves, agents, music, pins and graffiti load in the plugin as saved, and a skin picked in the plugin shows on the web |
+| ShopCore 1.2.1, Cookies 1.0.15 | Same items and prices as the game; buying, selling, gifts, staff credits and items, rented items running out, and ten clicks at once |
+| Online check | Without Admins: half a minute after the server is empty the shop opens; an unreachable server keeps it shut |
 | A custom module | Runs, and one that throws leaves the rest of the site up |
 | Database outage | Pages answer 503 and recover by themselves |
-| **Open:** live run | Real players: a web ban kicking someone who is online, and played rounds saving their figures |
+| **Open:** live run | Real players: a web ban kicking someone who is online, and played rounds saving their figures. The full list: [What a person still has to test](LIVE-TESTS.md) |
 | **Open:** several servers | Real servers sharing one database, under load and behind a firewall |
-| **Open:** Economy, Shop, VIPCore, WeaponSkins, Online check | Not yet run beside their plugins on a game server |
 
 The files follow §5, with fewer of them: a module's classes lie directly in `src/`, and what §5 splits
 over several files is often one, such as `Db\Dialect`.

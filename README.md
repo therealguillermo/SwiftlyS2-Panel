@@ -35,8 +35,8 @@ Supported by this panel out of the box from day one:
 ## Modules
 
 All eight are built and tested against the tables their plugins create, on MySQL or MariaDB,
-PostgreSQL and SQLite. Servers, Admins and Ranks have also run beside a local CS2 server with simulated players.
-[A live run with real players and some of the plan](docs/POC.md#22-state-of-the-code) are still to come.
+PostgreSQL and SQLite. They have also run beside a local CS2 server and those plugins, with simulated players.
+[A live run with real players](docs/LIVE-TESTS.md) and [some of the plan](docs/POC.md#22-state-of-the-code) are still to come.
 
 | Module | Plugin tables it uses | Pages |
 |---|---|---|
@@ -78,6 +78,7 @@ Once there is a second one, the owner chooses the site's language and each playe
 | Path | What it is |
 |---|---|
 | [`docs/POC.md`](docs/POC.md) | Toolset, architecture, file and database structure, module system, each plugin's table contract, roles and permissions, theming and layout, security, install and update, roadmap, open questions |
+| [`docs/LIVE-TESTS.md`](docs/LIVE-TESTS.md) | What still has to be tested by a person in the game, as a checklist |
 | [`docs/MODULES.md`](docs/MODULES.md) | How to write a module for your own plugin, with [an example](docs/examples/playtime) to start from |
 | [`skills/`](skills/README.md) | Step-by-step skills for agents and people: adding a module, and shipping one with the panel |
 | [`design/mockups/`](design/mockups/index.html) | Static mockups: landing, servers, punishments, leaderboard, player profile, skin changer, shop, admin dashboard, roles, theme editor, layout editor, admins and groups, shop administration, design system |
