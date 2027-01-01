@@ -859,7 +859,7 @@
   "servers.connection.admins": "Admins database",
   "servers.permission.manage": "Name, tag, order and hide servers on the website, and upload map pictures",
   "servers.setting.a2s": "Ask the servers for map and player counts",
-  "servers.setting.a2s.help": "Over UDP. Turn this off if the web host blocks outgoing UDP: players then come from the Admins sessions alone.",
+  "servers.setting.a2s.help": "Over UDP. Turn this off if the web host blocks outgoing UDP: players then come from the Admins sessions alone, and an empty server that sleeps shows as offline.",
   "servers.setting.hideStaff": "Leave staff out of the player lists",
   "servers.setting.hideStaff.help": "Admins hidden in game are listed otherwise. They still count towards the number of players.",
   "servers.setting.hideAfterDays": "Hide a server after this many days without a report",

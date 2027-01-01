@@ -11,8 +11,8 @@ use App\Core\Support\{Cache, Time};
 defined('SP_ROOT') || exit;
 
 /**
- * Which servers are up comes from Admins' heartbeat, map and counts from A2S, and who is on from Admins' open
- * sessions (POC §13).
+ * Which servers are up comes from Admins' heartbeat or, for one that sleeps while it is empty, from its answer to A2S.
+ * Map and counts come from A2S, and who is on from Admins' open sessions (POC §13).
  */
 final class ServerList
 {
@@ -84,9 +84,13 @@ final class ServerList
         }
         $isUp = static fn (array $r): bool => (int) $r['LastSeenAt'] > $now - self::HEARTBEAT_MS;
         $asked = array_map($this->queried(...), $rows);
+        $newest = []; // address => the latest report from it
+        foreach ($asked as $i => $address) {
+            $newest[$address] = max($newest[$address] ?? 0, (int) $rows[$i]['LastSeenAt']);
+        }
         $reachable = [];
         foreach ($asked as $i => $address) {
-            if ($isUp($rows[$i]) && filter_var(explode(':', $address)[0], FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false) {
+            if (filter_var(explode(':', $address)[0], FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false) {
                 $reachable[] = $address;
             }
         }
@@ -97,15 +101,21 @@ final class ServerList
         $servers = [];
         foreach ($rows as $i => $r) {
             $answer = $live[$asked[$i]] ?? null;
+            // CS2 sleeps while nobody is on, and the heartbeat stops with it, but it still answers. The name and the latest
+            // report keep a server that is gone from passing for the one at its address now.
+            $isAsleep = !$isUp($r) && $answer !== null && time() - $answer['at'] <= 2 * self::REFRESH_SECONDS
+                && $answer['info']['name'] === (string) $r['Hostname'] && (int) $r['LastSeenAt'] === $newest[$asked[$i]];
+            $online = $isUp($r) || $isAsleep;
+            $answer = $online ? $answer : null;
             $about = $this->about((string) $r['GUID']);
-            $on = $isUp($r) ? $sessions[(string) $r['GUID']] ?? [] : [];
+            $on = $online ? $sessions[(string) $r['GUID']] ?? [] : [];
             $servers[] = new Server(
                 (string) $r['GUID'],
                 (string) $r['IP'],
                 (int) $r['Port'],
                 $about['name'] === '' ? (string) $r['Hostname'] : $about['name'],
                 (int) $r['LastSeenAt'],
-                $isUp($r),
+                $online,
                 $answer['info'] ?? null,
                 $answer['at'] ?? 0,
                 array_values(array_diff_key($on, $staff)),
@@ -154,7 +164,7 @@ final class ServerList
      * the time it is from.
      *
      * @param list<string> $addresses
-     * @return array<string, array{at: int, info: array{map: string, players: int, max: int, bots: int}}>
+     * @return array<string, array{at: int, info: array{name: string, map: string, players: int, max: int, bots: int}}>
      */
     private function live(array $addresses): array
     {

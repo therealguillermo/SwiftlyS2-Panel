@@ -86,6 +86,39 @@ final class ServersTest extends PluginTestCase
     }
 
     #[DataProvider('databases')]
+    public function testAnEmptyServerThatSleepsIsOnline(string $uri): void
+    {
+        $settings = $this->pluginModule($uri, 'servers', 'admins', 'admins');
+        $db = $settings->connection('admins');
+        $now = Time::nowMs();
+        foreach ([
+            'asleep' => ['10.0.0.1', 'Northside | Duels', 3_600_000],
+            'replaced' => ['10.0.0.1', 'Northside | Duels', 7_200_000], // the same server before it was installed again
+            'gone' => ['10.0.0.2', 'Northside | Old', 3_600_000], // somebody else's server has its address now
+            'silent' => ['10.0.0.3', 'Northside | Crashed', 3_600_000],
+        ] as $guid => [$ip, $name, $ago]) {
+            $db->insert('servers', ['GUID' => $guid, 'IP' => $ip, 'Port' => 27015, 'Hostname' => $name, 'LastSeenAt' => $now - $ago]);
+        }
+        $answer = ['map' => 'de_dust2', 'players' => 0, 'max' => 64, 'bots' => 2];
+        $answers = ['10.0.0.1:27015' => ['name' => 'Northside | Duels'] + $answer, '10.0.0.2:27015' => ['name' => 'Elsewhere', 'players' => 9] + $answer];
+
+        $list = $this->servers($settings, $answers);
+        /** @var array<string, Server> $by */
+        $by = array_column($list->all(), null, 'guid');
+        self::assertSame('asleep', array_key_first($by));
+        self::assertSame(
+            ['asleep' => true, 'gone' => false, 'replaced' => false, 'silent' => false],
+            array_map(static fn (Server $s): bool => $s->online, ['asleep' => $by['asleep'], 'gone' => $by['gone'], 'replaced' => $by['replaced'], 'silent' => $by['silent']]),
+        );
+        self::assertSame(['a2s', 0, 'dust2', false], [$by['asleep']->source(), $by['asleep']->count(), $by['asleep']->mapTitle(), $by['asleep']->isFull()]);
+        self::assertSame([null, 0], [$by['gone']->live, $by['gone']->count()], "Nothing of somebody else's server is shown");
+        self::assertSame([[0, 64], [1, 1]], [$list->playing(), $list->answering()]);
+
+        self::assertSame([], $settings->save(['a2s' => '0']));
+        self::assertSame([0, 0], $this->servers($settings, $answers)->answering(), 'Without queries only the heartbeat tells');
+    }
+
+    #[DataProvider('databases')]
     public function testTheOwnerNamesOrdersAndHidesServers(string $uri): void
     {
         $settings = $this->pluginModule($uri, 'servers', 'admins', 'admins');
