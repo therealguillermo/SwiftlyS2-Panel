@@ -5,9 +5,12 @@
 /.gitattributes export-ignore
 /.github export-ignore
 /.gitignore export-ignore
+/AGENTS.md export-ignore
+/CLAUDE.md export-ignore
 /composer.json export-ignore
 /composer.lock export-ignore
 /design export-ignore
 /phpstan.neon export-ignore
 /phpunit.xml export-ignore
+/skills export-ignore
 /tests export-ignore

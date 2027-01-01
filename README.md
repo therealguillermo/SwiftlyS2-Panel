@@ -79,6 +79,7 @@ Once there is a second one, the owner chooses the site's language and each playe
 |---|---|
 | [`docs/POC.md`](docs/POC.md) | Toolset, architecture, file and database structure, module system, each plugin's table contract, roles and permissions, theming and layout, security, install and update, roadmap, open questions |
 | [`docs/MODULES.md`](docs/MODULES.md) | How to write a module for your own plugin, with [an example](docs/examples/playtime) to start from |
+| [`skills/`](skills/README.md) | Step-by-step skills for agents and people: adding a module, and shipping one with the panel |
 | [`design/mockups/`](design/mockups/index.html) | Static mockups: landing, servers, punishments, leaderboard, player profile, skin changer, shop, admin dashboard, roles, theme editor, layout editor, admins and groups, shop administration, design system |
 
 ## Viewing the mockups
